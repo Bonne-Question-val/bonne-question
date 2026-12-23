@@ -22,7 +22,7 @@ body:has(.gribouille) .entete{display:none}
 .g-devine .g-ticket{align-self:end}.g-devine .g-ticket textarea{font-size:38px}.g-devine .g-valide{align-self:start}
 
 /* dessiner */
-.g-atelier{--large:min(100%,calc((100vh - 362px) * 1.54 + 76px));display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;width:max(480px,var(--large));max-width:100%;margin:0 auto}
+.g-atelier{--large:min(100%,calc((100vh - 376px) * 1.54 + 76px));display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;width:max(480px,var(--large));max-width:100%;margin:0 auto}
 .g-sujet{grid-column:1/3;text-align:center;line-height:1.1}.g-sujet span{font-weight:600;color:#ff8b9a;margin-right:12px}.g-sujet strong{font:900 clamp(28px,3vw,42px)/1.1 var(--titre);overflow-wrap:anywhere}.g-sujet .long{font-size:clamp(22px,2vw,28px)}
 .g-outils{display:flex;flex-direction:column;gap:4px;height:0;min-height:100%}.g-outils hr{width:100%;border:0;border-top:2px solid var(--filet);margin:4px 0}
 .g-outils button{display:grid;place-items:center;flex:0 1 52px;min-height:0;padding:0;border:0;background:var(--bloc);color:#fff}.g-outils button:hover:not(:disabled){background:var(--borne)}.g-outils button[aria-pressed=true]{background:var(--neon);color:var(--noir)}.g-outils button:disabled{color:#6b4a53;cursor:default}

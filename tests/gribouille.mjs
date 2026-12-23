@@ -28,7 +28,8 @@ await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locato
 /* 2. dessiner */
 await Promise.all(la.map((p) => p.waitForSelector('.g-feuille', { timeout: 40_000 }))); ok('le temps écoulé envoie la phrase en cours', true);
 const sujets = await Promise.all(la.map((p) => texte(p, '.g-sujet strong'))); ok('quatre phrases différentes, texte échappé', new Set(sujets).size === 4 && sujets.some((s) => s.includes('<img')), sujets);
-const cadre = await hote.evaluate(() => ({ h: document.documentElement.scrollHeight, v: innerHeight })); ok('l’écran de dessin tient sans défiler (1366 x 768)', cadre.h <= cadre.v + 1, cadre);
+/* la phrase reçue est tirée au sort : on mesure avec les plus encombrantes, sur deux lignes */
+const cadres = await hote.evaluate(() => { const s = document.querySelector('.g-sujet strong'), avant = [s.textContent, s.className]; const r = [avant[0], 'Une grand-mère championne du monde de skate en montagne', 'Un câble '.repeat(11)].map((x) => { s.textContent = x; s.className = x.length > 55 ? 'long' : ''; return document.documentElement.scrollHeight; }); [s.textContent, s.className] = avant; return { r, v: innerHeight }; }); ok('l’écran de dessin tient sans défiler (1366 x 768)', cadres.r.every((h) => h <= cadres.v + 1), cadres);
 const trait = async (p, a, z) => { const r = await p.locator('.g-feuille').boundingBox(); await p.mouse.move(r.x + a[0] * r.width, r.y + a[1] * r.height); await p.mouse.down(); await p.mouse.move(r.x + z[0] * r.width, r.y + z[1] * r.height, { steps: 5 }); await p.mouse.up(); };
 await deux.click('[data-g=fini]'); ok('feuille vide refusée', await attend(deux, '.g-dit', /vide/));
 await trait(quatre, [.1, .1], [.5, .5]); await dort(600); await quatre.reload(); await quatre.waitForSelector('.g-feuille');
