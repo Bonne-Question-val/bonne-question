@@ -38,6 +38,10 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | `public/jeux/` | Les jeux de NEON GAMES, repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
 | `ami/` | Ce que le site NEON GAMES doit ajouter pour lier un ancien pseudo. |
 
+## Tailles d'écran
+
+Les tailles s'écrivent en `rem` (1 rem = 16 px jusqu'au 1080p), jamais en `px`, sauf les filets de 1 à 3 px : tout grandit alors tout seul sur les écrans 1440p, larges et 4K. Les jeux solo, faits pour un écran ordinaire, sont agrandis d'autant par `taille()` dans `public/js/app.js`. Les essais vérifient les pages de 390 à 3840 px de large.
+
 ## Ajouter un mini-jeu
 
 1. Régler son entrée dans `catalogue.js` (joueurs, règles, records) et mettre `ouvert: 'essai'`, jouable seulement avec `npm run jouer`. Passer à `true` quand le jeu est prêt pour le vrai site.
