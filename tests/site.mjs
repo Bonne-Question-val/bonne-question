@@ -12,12 +12,18 @@ const dort = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; ; i++) { try { if ((await fetch(U)).ok) break; } catch (e) { /* pas encore prêt */ } if (i > 60) { console.log(fs.readFileSync(B + '/dev.log', 'utf8')); process.exit(1); } await dort(1000); }
 
 const b = await chromium.launch(), erreurs = [];
-const neuf = async (qui, vue = { width: 1440, height: 1000 }) => { const c = await b.newContext({ viewport: vue }); if (qui) await c.addCookies([{ name: 'faux', value: qui, domain: 'localhost', path: '/' }]); const p = await c.newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load|navigator\.vibrate/.test(m.text()) && erreurs.push(m.text())); return p; };
-const va = async (p, h) => { const u = `${U}/${h}`; if (p.url() === u) await p.reload(); else await p.goto(u); await p.waitForTimeout(500); };
+/* On attend la fin des échanges avec le serveur, pas une durée fixe : la machine de GitHub est parfois lente. LENT=800 imite ce cas (réponses retardées, en millisecondes). */
+const LENT = Number(process.env.LENT) || 0, enCours = new Map(), suit = (p) => { const s = new Set(); enCours.set(p, s); p.on('request', (q) => q.url().startsWith(U + '/api/') && s.add(q)); for (const n of ['requestfinished', 'requestfailed']) p.on(n, (q) => s.delete(q)); };
+const calme = async (p) => { for (let i = 0, vide = 0; i < 400 && vide < 4; i++) { vide = enCours.get(p).size ? 0 : vide + 1; await dort(50); } };
+const neuf = async (qui, vue = { width: 1440, height: 1000 }) => { const c = await b.newContext({ viewport: vue }); if (qui) await c.addCookies([{ name: 'faux', value: qui, domain: 'localhost', path: '/' }]); if (LENT) await c.route(U + '/api/**', async (x) => { await dort(LENT); await x.continue().catch(() => {}); }); const p = await c.newPage(); suit(p); await p.addInitScript(() => { window.avisVus = []; new MutationObserver(() => { const t = document.getElementById('avis')?.textContent; if (t && t !== window.avisVus.at(-1)) window.avisVus.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); }); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load|navigator\.vibrate/.test(m.text()) && erreurs.push(m.text())); return p; };
+const va = async (p, h) => { const u = `${U}/${h}`; if (p.url() === u) await p.reload(); else await p.goto(u); await p.waitForTimeout(500); await calme(p); };
 const api = (p, m, r, c) => p.evaluate(async ([m, r, c]) => { const x = await fetch('/api/' + r, { method: m, body: c && JSON.stringify(c) }); return { code: x.status, ...(await x.json()) }; }, [m, r, c]);
-const entre = async (p, h = '') => { await va(p, h); await p.click('.entete [data-act=connexion]'); await p.waitForSelector('.moi'); await p.waitForTimeout(500); if (await p.locator('#ancien').count() && await p.locator('dialog[open]').count()) await p.click('dialog .lien'); };
+const entre = async (p, h = '') => { await va(p, h); await p.click('.entete [data-act=connexion]'); await p.waitForSelector('.moi'); await p.waitForTimeout(500); await calme(p); if (await p.locator('#ancien').count() && await p.locator('dialog[open]').count()) await p.click('dialog .lien'); };
 const texte = (p, s = 'body') => p.locator(s).first().innerText();
-const attend = async (p, s, re) => { for (let i = 0; i < 50; i++) { if (re.test(await texte(p, s).catch(() => ''))) return true; await dort(100); } return false; };
+const attend = async (p, s, re) => { for (let i = 0; i < 150; i++) { if (re.test(await texte(p, s).catch(() => ''))) return true; await dort(100); } return false; };
+
+/* un avis s'efface au bout de 5 secondes : on regarde tous ceux qui ont été montrés sur la page */
+const averti = async (p, re) => { for (let i = 0; i < 150; i++) { if ((await p.evaluate(() => window.avisVus).catch(() => [])).some((t) => re.test(t))) return true; await dort(100); } return false; };
 
 const a = await neuf('1'), c = await neuf('2');
 await va(a, ''); ok('accueil sans compte', /Aucune partie ouverte/.test(await texte(a)) && await a.locator('.borne').count() === JEUX.length + SOLO.length); ok('présence Discord', /7 en ligne, 2 en vocal/.test(await texte(a, '.entete')), await texte(a, '.entete'));
@@ -39,12 +45,12 @@ await entre(c); ok('partie privée pas dans la liste', (await api(c, 'GET', 'bor
 await va(c, '#borne-quiz'); await c.fill('#code', 'ZZZZ'); await c.click('[data-form=code] .bouton'); ok('mauvais code refusé', await attend(c, '#faute', /Aucune partie/));
 await c.fill('#code', code.toLowerCase()); await c.click('[data-form=code] .bouton'); ok('entrée avec le code', await attend(c, '#combien', /2 joueurs/)); ok('les deux se voient', await attend(a, '#places', /Joueur 2/));
 ok('l’hôte attend les autres', await a.locator('[data-act=lancer]').isDisabled()); await c.click('[data-act=pret]'); ok('« prêt » reçu', await attend(a, '#lancer', /Tout le monde est prêt/));
-await a.click('[data-act=lancer]'); ok('jeu pas construit : c’est dit', await attend(a, '#avis', /pas encore construit/));
+await a.click('[data-act=lancer]'); ok('jeu pas construit : c’est dit', await averti(a, /pas encore construit/));
 await c.fill('#texte', '<img src=x onerror=alert(1)>'); await c.press('#texte', 'Enter'); ok('message reçu et échappé', await attend(a, '#messages', /<img src=x/) && !await a.locator('#messages img').count());
 await a.screenshot({ path: D + 'salon.png' });
 await c.reload(); ok('page rechargée : on revient dans le salon', await attend(c, '#combien', /2 joueurs/) && await attend(c, '#messages', /<img src=x/));
 await va(a, '#accueil'); await a.waitForTimeout(400); ok('départ vu par l’autre', await attend(c, '#combien', /1 joueur,/));
-await dort(11000); ok('l’hôte parti est remplacé', await c.locator('[data-act=lancer]').count() === 1);
+ok('l’hôte parti est remplacé', await c.waitForSelector('[data-act=lancer]', { timeout: 25_000 }).then(() => true, () => false));
 const pub = await api(a, 'POST', 'salles', { jeu: 'cable', publique: true, maximum: 2 }); await va(a, '#salle-' + pub.code); await attend(a, '#combien', /1 joueur/); await va(c, ''); ok('partie publique à l’accueil', await attend(c, '#ouverte', /Câble rouge/) && /il reste 1 place\./.test(await texte(c, '#ouverte')), await texte(c, '#ouverte'));
 await c.screenshot({ path: D + 'accueil.png', fullPage: true }); await c.click('#rejoindre a'); await attend(c, '#combien', /2 joueurs/);
 const d = await neuf('4'); await entre(d, '#salle-' + pub.code); ok('partie complète refusée', await attend(d, '#page', /complète/));
@@ -56,11 +62,11 @@ const ws = await fetch(U + '/api/salle?code=' + pub.code, { headers: { origin: '
 const pj = await api(a, 'POST', 'salles', { jeu: 'cable', publique: true, maximum: 2 }); await va(a, '#salle-' + pj.code); await attend(a, '#combien', /1 joueur/); await va(c, '#salle-' + pj.code); await attend(c, '#combien', /2 joueurs/); await c.click('[data-act=pret]'); await attend(a, '#lancer', /Tout le monde est prêt/); await a.click('[data-act=lancer]');
 ok('partie lancée chez les deux', await attend(a, '#vu', /"faits":0/) && await attend(c, '#vu', /"faits":0/)); ok('partie commencée : plus dans la liste', !(await api(a, 'GET', 'borne?jeu=cable')).salles.some((s) => s.code === pj.code));
 await a.evaluate(() => joue(7)); ok('choix secret : compté, pas montré', await attend(c, '#vu', /"mien":null,"faits":1/) && !/7/.test(await texte(c, '#vu')));
-await c.reload(); ok('page rechargée : on retrouve la partie', await attend(c, '#vu', /"mien":null,"faits":1,"presents":2/)); await va(d, '#salle-' + pj.code); ok('un inconnu n’entre pas en cours de partie', await attend(d, '#page', /déjà commencé/));
-await c.evaluate(() => joue('x')); ok('geste refusé : expliqué', await attend(c, '#avis', /Un nombre/)); ok('minuteur : la partie finit seule', await attend(c, '#vu', /"tous"/), await texte(c, '#vu'));
+await c.reload(); ok('page rechargée : on retrouve la partie', await attend(c, '#vu', /"mien":null,"faits":1,"presents":2/)); await c.evaluate(() => joue('x')); ok('geste refusé : expliqué', await averti(c, /Un nombre/)); await va(d, '#salle-' + pj.code); ok('un inconnu n’entre pas en cours de partie', await attend(d, '#page', /déjà commencé/));
+ok('minuteur : la partie finit seule', await attend(c, '#vu', /"tous"/), await texte(c, '#vu'));
 ok('contexte du jeu : hôte et vue complète', /"hote":true/.test(await texte(a, '#vu')) && await a.evaluate(() => window.complets) === 1, await a.evaluate(() => window.complets));
 ok('points donnés une fois', await (async () => { const l = (await api(a, 'GET', 'classement?jeu=cable')).lignes.map((x) => x.points).join(); return l === '25,10'; })(), (await api(a, 'GET', 'classement?jeu=cable')).lignes);
-ok('badge annoncé', await attend(a, '#avis', /Première victoire/)); ok('l’hôte relance, chacun retourne au salon', await (async () => { await a.click('[data-act=rejouer]'); return await attend(a, '#combien', /2 joueurs/) && await attend(c, '#combien', /2 joueurs/) && await a.evaluate(() => window.quitte) === 1; })());
+ok('badge annoncé', await averti(a, /Première victoire/)); ok('l’hôte relance, chacun retourne au salon', await (async () => { await a.click('[data-act=rejouer]'); return await attend(a, '#combien', /2 joueurs/) && await attend(c, '#combien', /2 joueurs/) && await a.evaluate(() => window.quitte) === 1; })());
 for (const t of ['mois', 'badges', 'soirees']) spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--command', `DELETE FROM ${t}`], { cwd: R, env });
 spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--command', 'UPDATE joueurs SET points = 0, defaites = 0'], { cwd: R, env });
 
@@ -73,8 +79,8 @@ await va(a, '#classements-ligne'); ok('base de NEON GAMES en panne : notre copie
 await va(a, '#borne-gelee'); ok('ancien classement sur la borne', await attend(a, '#records', /Gelatine/)); await a.screenshot({ path: D + 'ancien-borne.png' });
 
 /* hors du serveur, panne de Discord */
-const x = await neuf('3'); await entre(x); ok('hors serveur : prévenu', await attend(x, '#avis', /pas sur le serveur/)); await va(x, '#classements'); ok('hors serveur : classement fermé', /Réservé au serveur/.test(await texte(x, '#page'))); ok('hors serveur : pas de partie', (await api(x, 'POST', 'salles', { jeu: 'quiz', publique: true, maximum: 4 })).code === 403);
-const y = await neuf('9'); await va(y, ''); await y.click('[data-act=connexion]'); ok('panne Discord : pas de connexion', await attend(y, '#avis', /Réessaie/) && !await y.locator('.moi').count());
+const x = await neuf('3'); await entre(x); ok('hors serveur : prévenu', await averti(x, /pas sur le serveur/)); await va(x, '#classements'); ok('hors serveur : classement fermé', /Réservé au serveur/.test(await texte(x, '#page'))); ok('hors serveur : pas de partie', (await api(x, 'POST', 'salles', { jeu: 'quiz', publique: true, maximum: 4 })).code === 403);
+const y = await neuf('9'); await va(y, ''); await y.click('[data-act=connexion]'); ok('panne Discord : pas de connexion', await averti(y, /Réessaie/) && !await y.locator('.moi').count());
 
 /* fins de partie : points, niveau, badges */
 const Z = '100000000000000001', J2 = '100000000000000002', fin = (jeu, t, ...resultats) => api(a, 'POST', 'essai/fin', { jeu, t: Date.parse(t), resultats });
@@ -96,7 +102,7 @@ await a.keyboard.press('Escape'); await a.waitForTimeout(200); ok('Échap ferme 
 await va(a, '#profil-' + J2); ok('profil d’un autre', /Joueur 2/.test(await texte(a, '.bande')) && !await a.locator('.tenue').count());
 await va(c, '#profil'); await c.screenshot({ path: D + 'profil.png', fullPage: true }); ok('tenue de niveau 10 refusée', (await api(c, 'PUT', 'tenue', { tenue: 'echarpe' })).code === 400);
 for (let i = 0; i < 50; i++) await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: true });
-await va(c, '#profil'); await c.click('[data-tenue=echarpe]'); await c.waitForTimeout(600); await va(c, ''); ok('écharpe portée à l’accueil', await c.locator('.beku img[src*=echarpe]').count() === 1);
+await va(c, '#profil'); await c.click('[data-tenue=echarpe]'); await c.waitForTimeout(200); await calme(c); await va(c, ''); ok('écharpe portée à l’accueil', await c.locator('.beku img[src*=echarpe]').count() === 1);
 
 /* ancien pseudo : le navigateur qui a joué est reconnu, un autre se fait envoyer balader */
 const lie = async (p, pseudo) => { await va(p, '#profil'); await p.fill('#ancien', pseudo); await p.click('[data-form=lien] .bouton'); };
@@ -119,8 +125,15 @@ ok('Mutinerie absente du site', (await fetch(U + '/jeux/mutinerie/index.html')).
 ok('autre site refusé', (await fetch(U + '/api/salles', { method: 'POST', headers: { origin: 'https://mechant.example' }, body: '{}' })).status === 403);
 ok('retour Discord forgé refusé', /connexion=erreur/.test((await fetch(U + '/api/retour?code=x&state=y', { redirect: 'manual' })).headers.get('location')));
 ok('essai.js absent du site', (await fetch(U + '/js/essai.js')).status === 404);
-await va(c, '#profil'); await c.click('[data-act=supprimer]'); await c.click('[data-act=supprimer]'); ok('compte supprimé', await attend(c, '#avis', /effacés/) && !(await api(a, 'GET', 'classement')).lignes.some((l) => l.id === J2));
-await a.goto(U + '/#profil'); await a.waitForTimeout(600); await a.click('[data-act=deconnexion]'); ok('déconnexion', await attend(a, '#page', /Connecte-toi d’abord/));
+await va(c, '#profil'); await c.click('[data-act=supprimer]'); await c.click('[data-act=supprimer]'); ok('compte supprimé', await averti(c, /effacés/) && !(await api(a, 'GET', 'classement')).lignes.some((l) => l.id === J2));
+await va(a, '#profil'); await a.click('[data-act=deconnexion]'); ok('déconnexion', await attend(a, '#page', /Connecte-toi d’abord/));
 const m = await neuf('4', { width: 390, height: 800 }); await entre(m); for (const h of ['', '#classements', '#profil', '#borne-mutinerie', '#soiree', '#jeu-slime', '#salle-' + pub.code]) { await va(m, h); const l = await m.evaluate(() => document.documentElement.scrollWidth); ok('téléphone sans débordement ' + h, l <= 390, l); }
+/* toutes les tailles d'écran : rien ne sort sur le côté, et sur un grand écran tout grandit, jeux solo compris */
+{ const etroit = [], tailles = [[390, 780], [820, 1100], [1366, 650], [1920, 950], [2560, 1310], [3840, 2030]], p = await neuf('2'); await entre(p); const corps = [];
+  for (const [width, height] of tailles) { await p.setViewportSize({ width, height }); for (const h of ['#accueil', '#classements', '#profil', '#soiree', '#borne-gribouille', '#jeu-gelee']) { await va(p, h); const l = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.entete *, dialog[open], main, h1')].map((x) => x.getBoundingClientRect().right)) - innerWidth); if (l > 1) etroit.push([width, h, l]); } corps.push(await p.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))); }
+  ok('aucune page ne dépasse, du téléphone à la 4K', !etroit.length, etroit); ok('le texte grandit sur les grands écrans seulement', corps.slice(0, 4).every((x) => x === 18) && corps[4] > 23 && corps[5] > 35, corps);
+  const c4 = await p.locator('#ecran').evaluate((x) => { const r = x.getBoundingClientRect(), q = x.parentElement.getBoundingClientRect(); return { echelle: r.width / x.offsetWidth, bord: Math.abs(r.right - q.right) + Math.abs(r.bottom - q.bottom) }; }); ok('jeu solo agrandi, bord à bord', c4.echelle > 1.9 && c4.bord < 2, c4);
+  await p.click('[data-act=grand]'); await p.waitForTimeout(400); ok('plein écran : le jeu reste agrandi', await p.evaluate(() => document.fullscreenElement?.className === 'ecran' && document.getElementById('ecran').getBoundingClientRect().width > innerWidth - 1)); await p.close(); }
+
 console.log('erreurs de page', erreurs, 'KO', ko); if (ko) console.log(fs.readFileSync(B + '/dev.log', 'utf8').split('\n').filter((l) => /rror/.test(l)).slice(0, 10).join('\n'));
 await b.close(); process.exit(ko || erreurs.length ? 1 : 0);

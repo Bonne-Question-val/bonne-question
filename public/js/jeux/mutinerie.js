@@ -106,7 +106,7 @@ export function monte(zone, { envoie, vif, essai }) {
     if (enJeu() && v.vivant) { if (!panneau || panneau.libre) epave = (o?.b || []).filter((q) => Math.hypot(q[1] - x, q[2] - z) < 3.2).sort((p, q) => Math.hypot(p[1] - x, p[2] - z) - Math.hypot(q[1] - x, q[2] - z))[0] || null; if (v.mutin) victime = proche((q) => !v.joueurs[q[1]]?.mutin, PORTEE[v.regles.portee]); }
     for (const q of o?.b || []) l.push([q[2] - .1, () => { const reste = q[3] < 0 ? 1 : q[3] / 30; sc.ombre(q[1], q[2], .8); sc.robot(v.joueurs[q[0]].tenue, q[1], q[2], 7, 0, { alpha: reste < 1 ? Math.max(.1, Math.round(reste * 8) / 8) : 1, teinte: reste < 1 ? [.3, .9, .3, .5] : null }); }]);
     for (const [cle, q] of autres) {
-      const s = q.s; while (s.length > 2 && s[1][0] <= T) s.shift(); if (Date.now() - q.vu > 350) { autres.delete(cle); continue; } const [A, B] = s, u = B ? Math.max(0, Math.min(1, (T - A[0]) / (B[0] - A[0] || 1))) : 0, X = B ? A[1] + (B[1] - A[1]) * u : A[1], Z = B ? A[2] + (B[2] - A[2]) * u : A[2], j = v.joueurs[q.a]; if (!j) continue; const pas = Math.hypot(X - (q.x ?? X), Z - (q.z ?? Z)); q.pas += pas; q.x = X; q.z = Z; const F = q.f & 2, va = q.f & 1 && pas > .001;
+      const s = q.s; while (s.length > 2 && s[1][0] <= T) s.shift(); if (q.parti && Date.now() - q.parti > 150) { autres.delete(cle); continue; } const [A, B] = s, u = B ? Math.max(0, Math.min(1, (T - A[0]) / (B[0] - A[0] || 1))) : 0, X = B ? A[1] + (B[1] - A[1]) * u : A[1], Z = B ? A[2] + (B[2] - A[2]) * u : A[2], j = v.joueurs[q.a]; if (!j) continue; const pas = Math.hypot(X - (q.x ?? X), Z - (q.z ?? Z)); q.pas += pas; q.x = X; q.z = Z; const F = q.f & 2, va = q.f & 1 && pas > .001;
       l.push([Z, () => { if (!F) sc.ombre(X, Z); sc.robot(j.tenue, X, Z, va ? 1 + Math.floor(q.pas / 1.7 * 6) % 6 : 0, q.d, { alpha: F ? .5 : q.f & 8 ? .35 : 1, haut: F ? .35 + Math.sin(n / 400) * .12 : 0, teinte: victime?.[0] === cle ? [1, .13, .25, .35] : null }); }]); noms.push([X, Z, nomme(j), j.mutin && !F ? '#ff5c70' : F ? '#cfd8ff' : '#fff', q.f]);
     }
     if (!v.trappe && moi()) { const F = enJeu() && !v.vivant, j = v.joueurs[v.deguise ?? v.moi], cache = v.role === 'ombre' && v.actif > t(); l.push([z, () => { if (!F) sc.ombre(x, z); sc.robot(j.tenue, x, z, marche ? 1 + Math.floor(parcouru / 1.7 * 6) % 6 : 0, d, { alpha: F ? .55 : cache ? .4 : 1, haut: F ? .35 + Math.sin(n / 400) * .12 : 0 }); }]); noms.push([x, z, nomme(j), v.mutin ? '#ff5c70' : '#fff', o?.p ? 16 : 0]); }
@@ -157,7 +157,7 @@ export function monte(zone, { envoie, vif, essai }) {
   function vue(n, decalage) {
     const avant = v; dec = decalage; v = n; const id = v.phase === 'prepa' ? ACCUEIL[v.carte] : v.carte; if (id !== idC) { idC = id; C = carte(id); sc.map(C).catch(() => { $('.m-alerte').hidden = false; $('.m-alerte').textContent = 'La map ne s’est pas chargée. Recharge la page.'; }); autres.clear(); }
     if (!avant && prepa()) { if (pref.tenue) envoie({ g: 'tenue', tenue: { ...pref.tenue } }); if (v.hote) { if (pref.regles) envoie({ g: 'regle', toutes: pref.regles }); if (pref.carte) envoie({ g: 'carte', v: pref.carte }); } }
-    if (avant?.phase !== v.phase) { taille(); autres.clear(); zone.dataset.phase = v.phase; if (panneau && !(avant?.phase === 'prepa' && v.phase === 'prepa')) ferme(); if (v.phase === 'jeu') { vision = v.vision; f = -1; } }
+    if (avant?.phase !== v.phase) { taille(); autres.clear(); zone.dataset.phase = v.phase; if (panneau && !(avant?.phase === 'prepa' && v.phase === 'prepa')) ferme(); if (v.phase === 'jeu') vision = v.vision; }
     for (const j of v.joueurs) planche(j.tenue);
     if (enJeu() && avant?.phase === 'jeu') {
       if (avant.vivant && !v.vivant) { ferme(); if (v.par !== undefined) { joue.elimine(); E.mort(v.par); } } if (v.sab && !avant.sab) { if (v.sab.limite) joue.alarme(); if (v.sab.type === 'lumieres') joue.porte(); } if (v.fermees.length > avant.fermees.length) joue.porte();
@@ -167,7 +167,8 @@ export function monte(zone, { envoie, vif, essai }) {
   }
   function direct(n) {
     if (!v || !n) return; o = n; if (n.c[2] !== f) { const saut = Math.hypot(n.c[0] - x, n.c[1] - z); [x, z, f] = n.c; if (saut > 6 && !v.trappe) { cx = x; cz = z; } }
-    const q = Date.now(); for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], vu: q }); a.s.push([q, w[2], w[3]]); if (a.s.length > 12) a.s.shift(); } panneau?.maj?.(true);
+    /* le serveur n'envoie rien tant que rien ne bouge : un robot n'a disparu que s'il manque dans le dernier message */
+    const q = Date.now(), la = new Set((n.v || []).map((w) => w[0])); for (const [k, a] of autres) if (!la.has(k)) a.parti ||= q; for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], parti: 0 }); const der = a.s.at(-1); if (der && q - der[0] > 160) a.s.push([q - 100, der[1], der[2]]); a.s.push([q, w[2], w[3]]); if (a.s.length > 12) a.s.shift(); } panneau?.maj?.(true);
   }
   taille(); requestAnimationFrame(tour); voile.focus({ preventScroll: true });
   return { vue, vif: direct, touches: (o2) => { touches = o2; }, test: envoie, etat: () => ({ x, z, f, v, o, C, S, cible, victime, sc }), quitte() { vit = false; ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };

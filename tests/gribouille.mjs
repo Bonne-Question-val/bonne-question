@@ -24,11 +24,19 @@ await Promise.all(la.map((p) => p.waitForSelector('#g-texte')));
 await quatre.fill('#g-texte', '<img src=x onerror=alert(1)> qui danse'); await quatre.reload(); await quatre.waitForSelector('#g-texte'); ok('page rechargée : la phrase est encore là', /<img/.test(await quatre.inputValue('#g-texte')));
 await Promise.all([hote, deux, trois].map(async (p, i) => { await p.fill('#g-texte', 'Un cactus numéro ' + 'abc'[i] + 'zz'); await p.keyboard.press('Enter'); }));
 ok('on attend le dernier', await attend(hote, '.g-attente', /On attend Joueur 5/), await texte(hote, '.g-attente').catch(() => ''));
-await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locator('.g-attente').count() === 0 && (await dort(400), await deux.locator('.g-joueurs .rendu').count()) === 2); await hote.click('.g-valide .rouge');
+await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locator('.g-attente').count() === 0 && await deux.waitForFunction(() => document.querySelectorAll('.g-joueurs .rendu').length === 2, null, { timeout: 5000 }).then(() => true, () => false)); await hote.click('.g-valide .rouge');
+/* un message parti du serveur avant « Modifier » arrive juste après : l'écran d'attente revient, mais ne doit pas rester */
+ok('« Modifier » croisé avec un message du serveur : pas bloqué', await deux.evaluate(async () => {
+  const { monte } = await import('/js/jeux/gribouille.js'), z = document.createElement('div'); document.body.append(z); const jeu = monte(z, { envoie: () => true });
+  const vue = (rendu) => jeu.vue({ id: 'croise', version: 1, phase: 'tour', etape: 0, rythme: 'normal', moi: 0, hote: true, fin: Date.now() + 60_000, joueurs: [{ id: 1, nom: 'A', la: true, rendu }, { id: 2, nom: 'B', la: true, rendu: false }] }, 0);
+  vue(false); vue(true); const attend = !!z.querySelector('.g-attente'); z.querySelector('[data-g=modifie]').click(); vue(true); vue(false);
+  const libre = !z.querySelector('.g-attente') && !z.querySelector('.g-ecrit').inert; jeu.quitte(); z.remove(); return attend && libre;
+}));
 /* 2. dessiner */
 await Promise.all(la.map((p) => p.waitForSelector('.g-feuille', { timeout: 40_000 }))); ok('le temps écoulé envoie la phrase en cours', true);
 const sujets = await Promise.all(la.map((p) => texte(p, '.g-sujet strong'))); ok('quatre phrases différentes, texte échappé', new Set(sujets).size === 4 && sujets.some((s) => s.includes('<img')), sujets);
-const cadre = await hote.evaluate(() => ({ h: document.documentElement.scrollHeight, v: innerHeight })); ok('l’écran de dessin tient sans défiler (1366 x 768)', cadre.h <= cadre.v + 1, cadre);
+/* la phrase reçue est tirée au sort : on mesure avec les plus encombrantes, sur deux lignes */
+const cadres = await hote.evaluate(() => { const s = document.querySelector('.g-sujet strong'), avant = [s.textContent, s.className]; const r = [avant[0], 'Une grand-mère championne du monde de skate en montagne', 'Un câble '.repeat(11)].map((x) => { s.textContent = x; s.className = x.length > 55 ? 'long' : ''; return document.documentElement.scrollHeight; }); [s.textContent, s.className] = avant; return { r, v: innerHeight }; }); ok('l’écran de dessin tient sans défiler (1366 x 768)', cadres.r.every((h) => h <= cadres.v + 1), cadres);
 const trait = async (p, a, z) => { const r = await p.locator('.g-feuille').boundingBox(); await p.mouse.move(r.x + a[0] * r.width, r.y + a[1] * r.height); await p.mouse.down(); await p.mouse.move(r.x + z[0] * r.width, r.y + z[1] * r.height, { steps: 5 }); await p.mouse.up(); };
 await deux.click('[data-g=fini]'); ok('feuille vide refusée', await attend(deux, '.g-dit', /vide/));
 await trait(quatre, [.1, .1], [.5, .5]); await dort(600); await quatre.reload(); await quatre.waitForSelector('.g-feuille');

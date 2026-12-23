@@ -7,7 +7,7 @@ const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)
 const COULEURS = ['#0a0507', '#5b5560', '#a9a3ad', '#ffffff', '#ff2140', '#94112a', '#ff8b9a', '#ffd3b0', '#c98a5b', '#6b3f22', '#ff8a1f', '#ffd21f', '#a4dd3a', '#1f9d49', '#0d5a36', '#39c7d6', '#2b7bff', '#1b2f8a', '#8b3df0', '#ff5fc4'];
 const NOMS = ['noir', 'gris foncé', 'gris', 'blanc', 'rouge', 'bordeaux', 'rose clair', 'pêche', 'caramel', 'marron', 'orange', 'jaune', 'vert clair', 'vert', 'vert foncé', 'turquoise', 'bleu', 'bleu nuit', 'violet', 'rose'];
 const TAILLES = [3, 6, 14, 32];
-const trait = (d, plus = '') => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/>${plus}</svg>`;
+const trait = (d, plus = '') => `<svg viewBox="0 0 24 24" width="1.75rem" height="1.75rem" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/>${plus}</svg>`;
 const OUTILS = [
   ['crayon', 'Crayon', 'C', trait('M4 20l1-5L16 4l4 4L9 19zM14 6l4 4')], ['gomme', 'Gomme', 'G', trait('M8 20l-5-5L14 4l7 7-9 9zM9 9l7 7M8 20h13')], ['pot', 'Pot de peinture', 'P', trait('M3 12l9-9 8 8-9 9zM3 12h16', '<path d="M21 15q2 3 0 4.500q-2-1.500 0-4.500" fill="currentColor"/>')],
   ['ligne', 'Ligne', 'L', trait('M4 20L20 4')], ['rectangle', 'Rectangle', 'R', trait('M3 6h18v12H3z')], ['rond', 'Rond', 'O', trait('M12 4a8 8 0 1 0 .01 0')],
@@ -42,7 +42,7 @@ export function monte(zone, { envoie }) {
       scene.innerHTML = `<div class="g-atelier"><p class="g-sujet"><span>Dessine</span><strong ${v.sujet.texte.length > 55 ? 'class="long"' : ''}>${e(v.sujet.texte)}</strong></p>
 <div class="g-outils" role="group" aria-label="Outils">${OUTILS.map(([id, nom, touche, d]) => `<button data-outil="${id}" title="${nom} (${touche})" aria-label="${nom}">${d}</button>`).join('')}<hr>${ACTIONS.map(([id, nom, d]) => `<button data-fait="${id}" title="${nom}" aria-label="${nom}">${d}</button>`).join('')}</div>
 <div class="g-feuille"></div>
-<div class="g-couleurs"><div role="group" aria-label="Couleurs">${COULEURS.map((c, i) => `<button data-couleur="${c}" style="background:${c}" aria-label="${NOMS[i]}" title="${NOMS[i]}"></button>`).join('')}<label title="Une autre couleur"><input type="color" value="#ff2140" aria-label="Une autre couleur"></label></div><div class="g-tailles" role="group" aria-label="Épaisseur">${TAILLES.map((t) => `<button data-taille="${t}" aria-label="Épaisseur ${t}"><i style="width:${Math.max(5, t * .9)}px;height:${Math.max(5, t * .9)}px"></i></button>`).join('')}</div><button class="bouton rouge" data-g="fini">J’ai fini</button></div></div>`;
+<div class="g-couleurs"><div role="group" aria-label="Couleurs">${COULEURS.map((c, i) => `<button data-couleur="${c}" style="background:${c}" aria-label="${NOMS[i]}" title="${NOMS[i]}"></button>`).join('')}<label title="Une autre couleur"><input type="color" value="#ff2140" aria-label="Une autre couleur"></label></div><div class="g-tailles" role="group" aria-label="Épaisseur">${TAILLES.map((t) => `<button data-taille="${t}" aria-label="Épaisseur ${t}"><i style="width:${Math.max(5, t * .9) / 16}rem;height:${Math.max(5, t * .9) / 16}rem"></i></button>`).join('')}</div><button class="bouton rouge" data-g="fini">J’ai fini</button></div></div>`;
       let attente; f = feuille($('.g-feuille'), brouillon, { plein: () => dit('Plus d’encre ! Annule un peu ou valide ton dessin.'), change: () => { boutons(); clearTimeout(attente); const k = cle(); attente = setTimeout(() => f && garde.ecrit(k, f.traits()), 400); } });
       boutons();
     } else {
@@ -77,8 +77,10 @@ export function monte(zone, { envoie }) {
     envoye = true; if (!$('.g-attente')) { bulle = pioche(DIT.attente); scene.insertAdjacentHTML('beforeend', `<div class="g-attente">${beku(bulle)}<h2></h2><button class="bouton" data-g="modifie">Modifier</button></div>`); scene.firstElementChild.inert = true; }
     const qui = v.joueurs.filter((j) => !j.rendu && j.id !== v.joueurs[v.moi].id).map((j) => j.nom);
     $('.g-attente h2').textContent = fini ? 'Temps écoulé !' : qui.length > 3 ? `On attend encore ${qui.length} joueurs` : qui.length ? `On attend ${liste(qui)}` : 'Tout le monde a fini';
-    $('.g-attente button').hidden = !!fini || Date.now() + decalage > v.fin - 2000;
+    $('.g-attente').dataset.fini = !!fini; $('.g-attente button').hidden = !!fini || Date.now() + decalage > v.fin - 2000;
   }
+
+  function rouvre() { envoye = false; $('.g-attente')?.remove(); scene.firstElementChild.inert = false; }
 
   /* ---- la relecture : chaque histoire sort de la machine comme un long ticket */
   const feuillet = (x) => { const j = v.joueurs[x.par]; return `<li class="g-page ${x.quoi} ${x.reconnu ? 'reconnu' : ''}" data-page="${x.histoire}-${x.etape}"><p class="g-qui">${photo(j)}<b>${e(j.nom)}</b> ${{ ecrire: 'écrit', dessiner: 'dessine', decrire: 'voit' }[x.quoi]}</p>${x.quoi === 'dessiner' ? '<div class="g-dessin"></div>' : `<p class="g-phrase">${e(x.texte)}</p>`}${x.vide ? `<p class="g-note">${{ ecrire: 'Rien d’écrit : la machine a choisi à sa place.', dessiner: 'Rien de dessiné.', decrire: 'Rien d’écrit : on a repris la phrase d’avant.' }[x.quoi]}</p>` : ''}${x.reconnu ? '<p class="g-note g-gagne">Reconnu du premier coup</p>' : ''}</li>`; };
@@ -142,7 +144,7 @@ export function monte(zone, { envoie }) {
   /* ---- gestes */
   const ACTES = {
     fini: () => rend(), idee() { const t = $('#g-texte'), autres = PHRASES.filter((p) => p !== t.value); t.value = pioche(autres); compteLettres(); garde.ecrit(cle(), t.value); t.focus(); },
-    modifie() { if (envoie({ g: 'reprend' }) === false) return; envoye = false; $('.g-attente')?.remove(); scene.firstElementChild.inert = false; },
+    modifie() { if (envoie({ g: 'reprend' }) === false) return; rouvre(); },
     suite: () => envoie({ g: 'suite', histoire: v.histoire, page: v.page }),
     async copie(b) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': planche(+b.dataset.h) })]); dit('Image copiée. Colle-la dans Discord avec Ctrl + V.'); } catch (x) { dit('La copie est refusée ici. Essaie « Enregistrer ».'); } },
     async image(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(await planche(+b.dataset.h)); a.download = `gribouille-${+b.dataset.h + 1}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
@@ -184,7 +186,7 @@ export function monte(zone, { envoie }) {
       decalage = d; v = { ...n, sujet: n.sujet || (change ? null : avant?.sujet) }; version = n.version;
       for (const x of n.pages || []) if (!page(x.histoire, x.etape)) pages.push(x);
       zone.dataset.phase = v.phase; bandeau(); if (change) $('.g-dit').textContent = '';
-      if (v.phase === 'tour') { if (change) tour(); else if (v.joueurs[v.moi]?.rendu) attente(); else if (!$('.g-attente')) envoye = false; }   // pas reçu par le serveur : on peut renvoyer
+      if (v.phase === 'tour') { if (change) tour(); else if (v.joueurs[v.moi]?.rendu) attente(); else if ($('.g-attente')?.dataset.fini !== 'true') rouvre(); }   // pas reçu par le serveur, ou repris avec « Modifier » : on peut renvoyer
       else { f = null; if (v.phase === 'lecture') { if (change) lecture(avant?.phase !== 'lecture'); else hote(); } else if (v.phase === 'vote') vote(); else if (change) resultat(); }
       horloge();
     },

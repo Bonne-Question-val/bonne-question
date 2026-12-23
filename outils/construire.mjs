@@ -1,4 +1,4 @@
-/* Embarque les fichiers de public/ dans le serveur (paquet/). N'y vont pas : essai.js, qui invente des joueurs, et Mutinerie, base de travail du Traître. */
+/* Embarque les fichiers de public/ dans le serveur (paquet/). N'y vont pas : essai.js, qui invente des joueurs, et l'ancien Mutinerie de NEON GAMES, qui n'est plus utilisé. */
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';
 const R = path.join(import.meta.dirname, '..'), P = R + '/public', Q = R + '/paquet';
 export const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
