@@ -13,6 +13,7 @@
     "@fontsource/big-shoulders-display": "^5.3.1",
     "@fontsource/saira": "^5.3.1",
     "playwright": "^1.63.0",
+    "three": "^0.160.1",
     "wrangler": "^4.177.0"
   }
 }
