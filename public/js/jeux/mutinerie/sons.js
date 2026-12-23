@@ -1,8 +1,10 @@
 /* Les sons de Mutinerie, fabriqués sur place : aucun fichier à charger. */
 let a = null, sortie = null; export const son = { coupe: false };
-function pret() { if (son.coupe) return null; try { a ||= new AudioContext(); if (!sortie) { sortie = a.createGain(); sortie.gain.value = .22; sortie.connect(a.destination); } if (a.state === 'suspended') a.resume(); return a; } catch (x) { return null; } }
+function pret() { if (son.coupe) return null; try { a ||= new AudioContext(); if (!sortie) { sortie = a.createGain(); sortie.gain.value = .22; sortie.connect(a.destination); } if (a.state !== 'running') a.resume(); return a; } catch (x) { return null; } }
 function note(f, F, d, { t = 0, type = 'square', v = 1 } = {}) { const c = pret(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), q = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, q); o.frequency.exponentialRampToValueAtTime(Math.max(20, F), q + d); g.gain.setValueAtTime(v, q); g.gain.exponentialRampToValueAtTime(.001, q + d); o.connect(g); g.connect(sortie); o.start(q); o.stop(q + d); }
 function souffle(d, { t = 0, f = 1200, v = 1 } = {}) { const c = pret(); if (!c) return; const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), l = b.getChannelData(0); for (let i = 0; i < l.length; i++) l[i] = (Math.random() * 2 - 1) * (1 - i / l.length) ** 2; const s = c.createBufferSource(), k = c.createBiquadFilter(), g = c.createGain(); k.type = 'lowpass'; k.frequency.value = f; g.gain.value = v; s.buffer = b; s.connect(k); k.connect(g); g.connect(sortie); s.start(c.currentTime + t); }
+/* un téléphone ne laisse sortir les sons qu'après un toucher, et les coupe quand on change d'application */
+for (const q of ['pointerup', 'touchend', 'keydown']) globalThis.addEventListener?.(q, () => { if (a && a.state !== 'running' || !a) pret(); }, { passive: true });
 export const joue = {
   pas: () => souffle(.05, { f: 500, v: .35 }), clic: () => note(620, 480, .05, { v: .3 }), fait: () => { note(523, 523, .1, { v: .5 }); note(784, 784, .18, { t: .09, v: .5 }); },
   elimine: () => { souffle(.35, { f: 2600, v: 1.4 }); note(300, 40, .5, { type: 'sawtooth' }); note(90, 30, .7, { t: .1, v: 1.2 }); }, trappe: () => { souffle(.18, { f: 900 }); note(200, 90, .15, { v: .5 }); },

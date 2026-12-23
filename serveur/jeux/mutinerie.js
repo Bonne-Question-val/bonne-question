@@ -1,7 +1,7 @@
 /* Les règles de Mutinerie. Tout se décide ici : qui est mutin, qui voit qui, qui peut éliminer. Le navigateur n'apprend que ce que son joueur a le droit de savoir.
    Jeu « direct » (voir README) : les déplacements arrivent par recoit(), tic() fait avancer le temps dix fois par seconde, instant() dit ce que chacun voit bouger.
    p : phase (prepa, annonce, jeu, reunion, exil, fin), fin (heure de fin de la phase), j (les joueurs, par identifiant), corps (les épaves), sab (le sabotage en cours). */
-import { ACCUEIL, CHANCES, DUREE_PORTES, MAPS, PORTEE, PRES, REGLES, ROLES, TRAPPE, VISION, VITESSE, avance, carte, dedans, maxMutins, passe, regleValable, salleDe, trajet, voit } from '../../public/js/jeux/mutinerie/commun.js';
+import { ACCUEIL, CHANCES, MAPS, PORTEE, PRES, REGLES, ROLES, TRAPPE, VISION, VITESSE, avance, carte, dedans, maxMutins, passe, regleValable, salleDe, trajet, voit } from '../../public/js/jeux/mutinerie/commun.js';
 import { COULEURS, tenueValable } from '../../public/js/jeux/mutinerie/tenues.js';
 
 const S = 1000, ANNONCE = 6.5 * S, CRITIQUE = 45 * S, REPOS_SABOTAGE = 25 * S, REPOS_PORTES = 30 * S, ABSENCE = 20 * S, DEPOUILLE = 6 * S, EXIL = 6.5 * S, CACHE = 200 * S, FINALE = 45 * S;
@@ -132,7 +132,7 @@ const GESTES = {
   },
   sabote(p, j, m, c) {
     const t = c.maintenant, l = laCarte(p); if (!j.mutin || cache(p)) return;
-    if (m.quoi === 'portes') { if (!l.portes.some((x) => x.s === m.salle)) return; if (critique(p)) return 'Pas de portes pendant une alerte.'; if ((p.pretPortes[m.salle] || 0) > t) return 'Ces portes ne sont pas prêtes.'; p.portes[m.salle] = t + DUREE_PORTES; p.pretPortes[m.salle] = t + REPOS_PORTES; return; }
+    if (m.quoi === 'portes') { if (!l.portes.some((x) => x.s === m.salle)) return; if (critique(p)) return 'Pas de portes pendant une alerte.'; if ((p.pretPortes[m.salle] || 0) > t) return 'Ces portes ne sont pas prêtes.'; { const d = (p.regles.portes || 10) * S; p.portes[m.salle] = t + d; p.pretPortes[m.salle] = t + d + REPOS_PORTES - 10 * S; } return; }
     if (!Object.hasOwn(l.sabotages, m.quoi)) return; if (p.sab) return 'Un sabotage est déjà en cours.'; if (t < p.pretSab) return 'Le sabotage n’est pas encore prêt.';
     p.sab = { type: m.quoi, debut: t, ...(m.quoi === 'tenir' || m.quoi === 'codes' ? { limite: t + CRITIQUE } : {}), ...(m.quoi === 'lumieres' ? { inter: Array.from({ length: 5 }, (_, i) => i > 2 ? false : hasard(2) > 0).sort(() => Math.random() - .5) } : {}), ...(m.quoi === 'codes' ? { code: String(10000 + hasard(90000)), faits: [] } : {}), ...(m.quoi === 'tenir' ? { mains: {} } : {}), ...(m.quoi === 'radio' ? { but: 10 + hasard(80) } : {}) };
     p.portes = {};
@@ -172,7 +172,7 @@ export default {
     if (!Number.isFinite(m.x) || !Number.isFinite(m.z) || j.trappe || m.f !== j.f) return;
     if (cache(p) && j.mutin && p.phase === 'jeu' && t < p.fin - CACHE + 10 * S && !p.finale) { j.f++; return; }
     const l = laCarte(p), v = vitesse(p, j), f = p.phase === 'jeu' ? fermees(p) : [], fantome = p.phase === 'jeu' && !j.vivant, d = Math.hypot(m.x - j.x, m.z - j.z);
-    j.marge = Math.min(3, j.marge + v * 1.15 * Math.min(2, (t - j.vu) / S)); j.vu = t; j.d = (m.d | 0) & 7; j.m = m.p ? 1 : 0;
+    j.marge = Math.min(3, j.marge + v * 1.15 * Math.min(2, (t - j.vu) / S)); j.vu = t; if (Number.isFinite(m.t)) { const q = t - m.t; j.ecart = j.ecart === undefined || q < j.ecart || q - j.ecart > 3000 ? q : j.ecart + Math.min(.5, q - j.ecart); j.quand = m.t + j.ecart; } else j.quand = t; /* l'heure où il était là, d'après sa propre horloge : sa connexion irrégulière ne le fait pas trembler */ j.d = (m.d | 0) & 7; j.m = m.p ? 1 : 0;
     if (d < .005) return; if (d > j.marge + .1 || !dedans(l, m.x, m.z)) { j.f++; return; }
     if (!fantome && !trajet(l, j.x, j.z, m.x, m.z, f)) { const [x, z] = avance(l, j.x, j.z, m.x - j.x, m.z - j.z, f); if (!passe(l, m.x, m.z, f) || Math.hypot(x - m.x, z - m.z) > .5) { j.x = x; j.z = z; j.f++; return; } }
     j.marge -= d; j.x = m.x; j.z = m.z; if (j.scan && d > .05) j.scan = 0;
@@ -201,7 +201,7 @@ export default {
   instant(p, id, c) {
     const j = p.j[id], t = c.maintenant; if (!j) return null; const l = laCarte(p), prepa = p.phase === 'prepa', o = { c: [arrondi(j.x), arrondi(j.z), j.f] };
     if (!prepa && p.phase !== 'jeu') return o;
-    const montre = (x) => [x.k, x.deguise ?? x.i, arrondi(x.x), arrondi(x.z), x.d, x.m | (!prepa && !x.vivant ? 2 : 0) | (x.scan && p.regles.visibles ? 4 : 0) | (x.role === 'ombre' && x.actif > t ? 8 : 0) | (x.protege > t && (!j.vivant || x === j) ? 16 : 0)];
+    const montre = (x) => [x.k, x.deguise ?? x.i, arrondi(x.x), arrondi(x.z), x.d, x.m | (!prepa && !x.vivant ? 2 : 0) | (x.scan && p.regles.visibles ? 4 : 0) | (x.role === 'ombre' && x.actif > t ? 8 : 0) | (x.protege > t && (!j.vivant || x === j) ? 16 : 0), x.m ? Math.min(400, Math.max(0, Math.round(t - (x.quand || x.vu)))) : 0];   // le dernier : âge de la position, en ms
     o.v = liste(p).filter((x) => x !== j && !(prepa ? x.absent : x.parti) && (prepa || (x.vivant ? !x.trappe && (!invisible(x, t) || j.mutin || !j.vivant) && apercoit(p, l, j, x) : !j.vivant))).map(montre);
     if (prepa) return o;
     o.b = p.corps.filter((x) => apercoit(p, l, j, x)).map((x) => [x.i, arrondi(x.x), arrondi(x.z), x.fond ? Math.max(0, Math.round((x.fond - t) / 100)) : -1]);

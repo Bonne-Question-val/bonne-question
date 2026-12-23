@@ -4,7 +4,7 @@ import CARTES from './cartes.js';
 export const VITESSE = 6.2, PORTEE = { courte: 1.5, moyenne: 2.1, longue: 2.9 }, VISION = 7.5, PRES = 2.3;
 export const MAPS = ['lycee', 'centrale', 'vaisseau'];
 export const ACCUEIL = { lycee: 'accueilLycee', centrale: 'accueilCentrale', vaisseau: 'accueilVaisseau' };
-export const TRAPPE = 1.6, DUREE_PORTES = 10_000;
+export const TRAPPE = 1.6;
 
 /* Les pouvoirs. camp : équipage ou mutins. L'ange n'arrive qu'à un membre d'équipage éliminé. */
 export const ROLES = {
@@ -29,6 +29,7 @@ export const REGLAGES = [
   { titre: 'Mutins', lignes: [
     ['attente', 'Attente entre deux éliminations', [[10, '10 s'], [15, '15 s'], [20, '20 s'], [25, '25 s'], [30, '30 s'], [40, '40 s'], [60, '60 s']], 25],
     ['portee', 'Distance pour éliminer', [['courte', 'Courte'], ['moyenne', 'Moyenne'], ['longue', 'Longue']], 'moyenne'],
+    ['portes', 'Portes fermées pendant', [[5, '5 s'], [10, '10 s'], [15, '15 s'], [20, '20 s'], [30, '30 s']], 10],
     ['trappes', 'Trappes', [[true, 'Oui'], [false, 'Non']], true]] },
   { titre: 'Réunions', lignes: [
     ['urgences', 'Réunions d’urgence par joueur', [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [5, '5']], 1],

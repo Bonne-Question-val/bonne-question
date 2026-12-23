@@ -1,17 +1,18 @@
 /* Mutinerie, l'écran du jeu. Les règles sont sur le serveur (serveur/jeux/mutinerie.js) ; ici on affiche ce qu'il veut bien dire, et l'on envoie ce que fait le joueur.
    Dessin de la map et des robots : mutinerie/rendu.js. Petits jeux : mutinerie/missions.js. Écrans (vestiaire, règles, plan, réunion, fin) : mutinerie/ecrans.js. */
-import { ACCUEIL, DUREE_PORTES, PORTEE, PRES, ROLES, TRAPPE, VITESSE, avance, carte, regard, salleDe } from './mutinerie/commun.js';
-import { developpe, planche, scene2d, vignette, CO, SI } from './mutinerie/rendu.js';
+import { ACCUEIL, PORTEE, PRES, ROLES, TRAPPE, VITESSE, avance, carte, regard, salleDe } from './mutinerie/commun.js';
+import { developpe, planche, scene2d, trie, vignette, CO, SI } from './mutinerie/rendu.js';
 import { JEUX, REPARE } from './mutinerie/missions.js';
 import { ecrans } from './mutinerie/ecrans.js';
 import { joue, son } from './mutinerie/sons.js';
 import { COULEURS } from './mutinerie/tenues.js';
+import { horloge, note, place } from './mutinerie/suivi.js';
 
-const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pi = Math.PI, RETARD = 130;
+const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pi = Math.PI;
 const ico = (d) => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICO = {
   utiliser: ico('<path d="M18 26V10a4 4 0 0 1 8 0v12l9 3c4 1 5 4 4 8l-2 9H20L9 29c-2-4 3-7 6-4z"/>'), signaler: ico('<path d="M8 20v8h8l14 9V11L16 20zM36 18q5 6 0 12M12 28l3 12h6l-3-10"/>'), tuer: ico('<path d="M38 6L18 26l4 4L42 10zM14 24l10 10M17 31L7 41"/>'),
-  trappe: ico('<rect x="7" y="14" width="34" height="22"/><path d="M14 21h20M14 29h20"/>'), saboter: ico('<path d="M27 5L11 27h11l-3 16 18-24H25z"/>'), pouvoir: ico('<path d="M24 5l5 13 14 1-11 9 4 14-12-8-12 8 4-14L5 19l14-1z"/>'),
+  plein: ico('<path d="M8 18V8h10M30 8h10v10M40 30v10H30M18 40H8V30"/>'), trappe: ico('<rect x="7" y="14" width="34" height="22"/><path d="M14 21h20M14 29h20"/>'), saboter: ico('<path d="M27 5L11 27h11l-3 16 18-24H25z"/>'), pouvoir: ico('<path d="M24 5l5 13 14 1-11 9 4 14-12-8-12 8 4-14L5 19l14-1z"/>'),
   plan: ico('<path d="M6 11l12-4 12 4 12-4v30l-12 4-12-4-12 4zM18 7v30M30 11v30"/>'), reglages: ico('<circle cx="24" cy="24" r="6"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l5 5M32 32l5 5M37 11l-5 5M16 32l-5 5"/>'), vestiaire: ico('<path d="M17 8l-11 7 4 8 5-2v20h18V21l5 2 4-8-11-7q-7 6-14 0z"/>'), regles: ico('<path d="M10 6h28v36H10zM17 16h14M17 24h14M17 32h8"/>'),
 };
 const TOUCHES = { KeyW: 'h', ArrowUp: 'h', KeyS: 'b', ArrowDown: 'b', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd' };
@@ -20,21 +21,21 @@ const garde = { lit() { try { return JSON.parse(localStorage.getItem('bq-mutiner
 /* pas d'affichage 3D pour l'instant : on le dit, et l'on réessaie tout seul, avec la dernière vue reçue */
 function patiente(zone, outils) {
   zone.innerHTML = '<p class="attente">L’affichage 3D (WebGL) ne répond pas, je réessaie… Si ça dure, active l’accélération matérielle de ton navigateur, puis recharge la page.</p>'; let page = null, vue = null, direct = null;
-  const essaie = setInterval(() => { const g = document.createElement('canvas').getContext('webgl'); if (!g) return; g.getExtension('WEBGL_lose_context')?.loseContext(); clearInterval(essaie); page = monte(zone, outils); if (vue) page.vue(...vue); if (direct) page.vif(direct); }, 1500);
-  return { vue(...a) { vue = a; page?.vue(...a); }, vif(o) { direct = o; page?.vif(o); }, quitte() { clearInterval(essaie); page?.quitte(); } };
+  const essaie = setInterval(() => { const g = document.createElement('canvas').getContext('webgl'); if (!g) return; g.getExtension('WEBGL_lose_context')?.loseContext(); clearInterval(essaie); page = monte(zone, outils); if (vue) page.vue(...vue); if (direct) page.vif(...direct); }, 1500);
+  return { vue(...a) { vue = a; page?.vue(...a); }, vif(...a) { direct = a; page?.vif(...a); }, quitte() { clearInterval(essaie); page?.quitte(); } };
 }
 export function monte(zone, { envoie, vif, essai }) {
   zone.classList.add('mutinerie');
   zone.innerHTML = `<canvas class="m-monde"></canvas><canvas class="m-voile" tabindex="0" aria-label="La map"></canvas><div class="m-rouge" hidden></div>
 <section class="m-missions ${innerHeight < 480 || innerWidth < 600 ? 'replie' : ''}" hidden><button class="m-replie" aria-expanded="true"><span>Missions</span><b class="m-avance"><i></i></b></button><ul></ul></section>
-<nav class="m-coin"><button data-m="reglages" title="Affichage et sons" aria-label="Affichage et sons">${ICO.reglages}</button><button data-m="plan" title="Plan (Tab)" aria-label="Plan">${ICO.plan}</button></nav>
+<nav class="m-coin"><button data-m="reglages" title="Affichage et sons" aria-label="Affichage et sons">${ICO.reglages}</button><button data-m="plan" title="Plan (Tab)" aria-label="Plan">${ICO.plan}</button>${document.fullscreenEnabled && matchMedia('(pointer:coarse)').matches ? `<button data-m="plein" title="Plein écran" aria-label="Plein écran">${ICO.plein}</button>` : ''}</nav>
 <p class="m-alerte" role="alert" hidden></p><p class="m-role" hidden></p><div class="m-fleches"></div><div class="m-actions"></div><div class="m-prepa" hidden></div>
 <section class="m-bavarde" hidden><ul class="m-messages" aria-label="Messages"></ul><form data-m-dit><input maxlength="140" autocomplete="off" placeholder="Écrire (Entrée)" aria-label="Ton message"><button aria-label="Envoyer">➤</button></form></section>
 <div class="m-manche" hidden><i></i></div><div class="m-couche" hidden></div><div class="m-panneau" hidden></div>`;
   const $ = (s) => zone.querySelector(s), monde = $('.m-monde'), voile = $('.m-voile'), g = voile.getContext('2d'), ombre = document.createElement('canvas'), og = ombre.getContext('2d'); let sc = scene2d(monde);
   if (!sc) return patiente(zone, { envoie, vif, essai });
   const pref = { couleurs: false, son: true, ...garde.lit() }; son.coupe = !pref.son;
-  let v = null, dec = 0, o = null, C = null, idC = '', x = 0, z = 0, f = -1, d = 0, marche = false, parcouru = 0, envoi = 0, arrete = true, vit = true, W = 1, H = 1, R = 1, S = 40, cx = 0, cz = 0, vision = 8, prec = performance.now(), autres = new Map(), touches = {}, manche = null, souris = null, panneau = null, cible = null, victime = null, epave = null, hud = 0, dernierPas = 0, secousse = 0, fixe = false, net0 = 1, lentes = 0, vues = 0;
+  let v = null, dec = 0, o = null, C = null, idC = '', x = 0, z = 0, f = -1, d = 0, marche = false, parcouru = 0, envoi = 0, arrete = true, vit = true, W = 1, H = 1, R = 1, S = 40, cx = 0, cz = 0, vision = 8, prec = performance.now(), autres = new Map(), touches = {}, manche = null, souris = null, panneau = null, cible = null, victime = null, epave = null, hud = 0, dernierPas = 0, secousse = 0, fixe = false, net0 = 1, lentes = 0, vues = 0, heure = horloge(), cleTenues = '';
   const t = () => Date.now() + dec, moi = () => v.joueurs[v.moi], couleur = (id) => COULEURS.find(([k]) => k === id), nomme = (j) => pref.couleurs ? couleur(j.tenue.couleur)[1] : j.nom, prepa = () => v.phase === 'prepa', enJeu = () => v.phase === 'jeu', peutAgir = () => enJeu() && moi() && !moi().parti;
   const jeu = { e, zone, $, envoie, vif, essai, pref, ICO, nomme, couleur, t, moi, get v() { return v; }, get o() { return o; }, get ici() { return [x, z]; }, ouvre, ferme, habille, garde: () => garde.ecrit(pref), get sc() { return sc; }, cible: () => cible };
   const E = ecrans(jeu);
@@ -63,7 +64,7 @@ export function monte(zone, { envoie, vif, essai }) {
     signaler() { if (epave) envoie({ g: 'signale', i: epave[0] }); },
     tuer() { if (victime && t() >= v.tue) { envoie({ g: 'tue', k: victime[0] }); joue.elimine(); } },
     trappe() { if (v.trappe) envoie({ g: 'trappe', sort: 1 }); else envoie({ g: 'trappe' }); joue.trappe(); },
-    saboter() { panneau?.id === 'plan' ? ferme() : E.plan(true); }, plan() { panneau?.id === 'plan' ? ferme() : E.plan(false); }, reglages() { E.reglages(); },
+    saboter() { panneau?.id === 'plan' ? ferme() : E.plan(true); }, plan() { panneau?.id === 'plan' ? ferme() : E.plan(false); }, reglages() { E.reglages(); }, plein() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); },
     pouvoir() { const r = v.role, actif = v.actif > t(); if (r === 'infirmier' && actif) return E.constantes(); if (r === 'usurpateur' && !actif) { if (t() >= v.pret) E.copie(); return; } if (!actif && t() < v.pret) return; const k = r === 'pisteur' || r === 'ange' ? proche(() => true, 4.4)?.[0] : undefined; envoie({ g: 'pouvoir', k }); joue.pouvoir(); if (r === 'infirmier') E.constantes(); },
   };
   function mission(T) { const J = JEUX[T.j]; let r = null, fait = false; const p = ouvre({ titre: T.n, classe: 'm-mission', html: `<p class="m-aide">${J.aide}</p><div class="m-boite"></div>`, quitte: () => typeof r === 'function' && r() }); r = J.monte(p.dedans.querySelector('.m-boite'), () => { if (fait) return; fait = true; envoie({ g: 'tache', t: T.id }); joue.fait(); setTimeout(() => panneau === p && ferme(), 260); }, { envoie }); }
@@ -79,11 +80,12 @@ export function monte(zone, { envoie, vif, essai }) {
     if (panneau) { if (ev.code === 'KeyE' && panneau.id !== 'plan') { ferme(); ev.preventDefault(); } if (panneau.id !== 'plan') return; }
     const a = { KeyE: 'utiliser', Space: 'utiliser', KeyR: 'signaler', KeyF: 'tuer', KeyC: 'pouvoir', KeyV: 'trappe', KeyX: 'saboter' }[ev.code]; if (!a) return; ev.preventDefault(); const b = $(`.m-actions [data-m=${a}]`); if (b && !b.disabled && !b.hidden) AGIT[a](); else if (a === 'utiliser') AGIT.utiliser();
   }
-  const relache = (ev) => { if (TOUCHES[ev.code]) touches[TOUCHES[ev.code]] = 0; }, tout = () => { touches = {}; souris = manche = null; };
+  const relache = (ev) => { if (TOUCHES[ev.code]) touches[TOUCHES[ev.code]] = 0; }, tout = () => { touches = {}; souris = manche = null; leve(); };
   addEventListener('keydown', touche); addEventListener('keyup', relache); addEventListener('blur', tout);
-  voile.addEventListener('pointerdown', (ev) => { voile.setPointerCapture(ev.pointerId); voile.focus({ preventScroll: true }); const r = zone.getBoundingClientRect(), q = [ev.clientX - r.left, ev.clientY - r.top]; if (ev.pointerType === 'mouse') { if (ev.button === 0) souris = q; } else { manche = { id: ev.pointerId, x: q[0], y: q[1], a: 0, b: 0 }; const m = $('.m-manche'); m.hidden = false; m.style.left = q[0] + 'px'; m.style.top = q[1] + 'px'; m.firstChild.style.transform = ''; } });
+  voile.addEventListener('pointerdown', (ev) => { voile.setPointerCapture(ev.pointerId); voile.focus({ preventScroll: true }); const r = zone.getBoundingClientRect(), q = [ev.clientX - r.left, ev.clientY - r.top]; if (ev.pointerType === 'mouse') { if (ev.button === 0) souris = q; } else { if (manche) return; manche = { id: ev.pointerId, x: q[0], y: q[1], a: 0, b: 0 }; const m = $('.m-manche'); m.hidden = false; m.classList.remove('repos'); m.style.left = q[0] + 'px'; m.style.top = q[1] + 'px'; m.firstChild.style.transform = ''; } });
   voile.addEventListener('pointermove', (ev) => { const r = zone.getBoundingClientRect(), a = ev.clientX - r.left, b = ev.clientY - r.top; if (souris) souris = [a, b]; if (manche?.id === ev.pointerId) { const l = Math.hypot(a - manche.x, b - manche.y), k = Math.min(1, 48 / (l || 1)); manche.a = (a - manche.x) / 48; manche.b = (b - manche.y) / 48; $('.m-manche').firstChild.style.transform = `translate(${(a - manche.x) * k}px,${(b - manche.y) * k}px)`; } });
-  const leve = () => { souris = null; manche = null; $('.m-manche').hidden = true; }; voile.addEventListener('pointerup', leve); voile.addEventListener('pointercancel', leve);
+  const doigts = matchMedia('(pointer:coarse)').matches, repos = () => { const m = $('.m-manche'); m.hidden = !doigts || !v || !(prepa() || enJeu()); m.classList.add('repos'); m.style.left = m.style.top = ''; m.firstChild.style.transform = ''; };
+  const leve = (ev) => { if (ev?.pointerType === 'mouse' || !ev) souris = null; if (ev && manche && manche.id !== ev.pointerId) return; manche = null; repos(); }; voile.addEventListener('pointerup', leve); voile.addEventListener('pointercancel', leve);
   zone.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) { if (ev.target.classList.contains('m-panneau')) ferme(); return; } if (b.classList.contains('m-ferme')) return ferme(); if (b.classList.contains('m-replie')) { const s = $('.m-missions'), k = s.classList.toggle('replie'); b.setAttribute('aria-expanded', !k); return; } if (b.dataset.m && !b.disabled) AGIT[b.dataset.m]?.(); if (b.dataset.vers !== undefined) { envoie({ g: 'trappe', vers: +b.dataset.vers }); joue.trappe(); } E.clic(b, ev); });
   zone.addEventListener('submit', (ev) => { if (!('mDit' in ev.target.dataset)) return; ev.preventDefault(); const i = ev.target.querySelector('input'); if (i.value.trim()) envoie({ g: 'dit', texte: i.value }); i.value = ''; if (v.phase !== 'reunion') voile.focus(); });
 
@@ -100,19 +102,19 @@ export function monte(zone, { envoie, vif, essai }) {
     if (bouge) { a = (touches.d || 0) - (touches.g || 0); b = (touches.b || 0) - (touches.h || 0); if (manche && Math.hypot(manche.a, manche.b) > .25) { a = manche.a; b = manche.b / CO; } else if (souris && !a && !b) { const [X, Y] = ecran(x, z, 1); a = souris[0] - X; b = (souris[1] - Y) / CO; if (Math.hypot(a, b) < 16) a = b = 0; } }
     const l = Math.hypot(a, b), fantome = enJeu() && !v.vivant; marche = false;
     if (l) { const p = (v.vitesse || VITESSE * v.regles.vitesse) * passe, X = x, Z = z; [x, z] = avance(C, x, z, a / l * p, b / l * p, enJeu() ? v.fermees : [], fantome); d = Math.round(Math.atan2(a, b) / pi * 4 + 8) % 8; const q = Math.hypot(x - X, z - Z); parcouru += q; marche = q > p * .15; if (marche && !fantome && parcouru - dernierPas > 1) { dernierPas = parcouru; joue.pas(); } }
-    if (f >= 0 && (marche ? n - envoi > 85 : !arrete && n - envoi > 40)) { vif({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, d, p: marche ? 1 : 0, f }); envoi = n; arrete = !marche; }
+    if (f >= 0 && (marche ? n - envoi > 95 : !arrete && n - envoi > 40)) { vif({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, d, p: marche ? 1 : 0, f, t: Math.round(n) }); envoi = n; arrete = !marche; }
     /* la caméra */
     const k = v.trappe ? 1 - Math.exp(-dt * 9) : 1; if (fixe) { cx = 14; cz = 8.6 + 55 / S / CO; } else { cx += (x - cx) * k; cz += (z - cz) * k; }
     secousse = Math.max(0, secousse - dt * 3); sc.vue(cx + (Math.random() - .5) * secousse * .5, cz + (Math.random() - .5) * secousse * .5, S * R);
-    if (['prepa', 'jeu'].includes(v.phase) && sc.pret === idC) anime(n, dt); else g.clearRect(0, 0, W, H);
+    if (['prepa', 'jeu'].includes(v.phase) && sc.pret === idC) anime(n, dt, passe * 1000); else g.clearRect(0, 0, W, H);
     if (n - hud > 90) { hud = n; affiche(); }
   }
-  function anime(n, dt) {
-    const T = Date.now() - RETARD, l = [], noms = []; cible = cherche(); epave = null; victime = null; g.clearRect(0, 0, W, H);
+  function anime(n, dt, brut) {
+    const T = heure.avance(Date.now(), brut), l = [], noms = []; cible = cherche(); epave = null; victime = null; g.clearRect(0, 0, W, H);
     if (enJeu() && v.vivant) { if (!panneau || panneau.libre) epave = (o?.b || []).filter((q) => Math.hypot(q[1] - x, q[2] - z) < 3.2).sort((p, q) => Math.hypot(p[1] - x, p[2] - z) - Math.hypot(q[1] - x, q[2] - z))[0] || null; if (v.mutin) victime = proche((q) => !v.joueurs[q[1]]?.mutin, PORTEE[v.regles.portee]); }
     for (const q of o?.b || []) l.push([q[2] - .1, () => { const reste = q[3] < 0 ? 1 : q[3] / 30; sc.ombre(q[1], q[2], .8); sc.robot(v.joueurs[q[0]].tenue, q[1], q[2], 7, 0, { alpha: reste < 1 ? Math.max(.1, Math.round(reste * 8) / 8) : 1, teinte: reste < 1 ? [.3, .9, .3, .5] : null }); }]);
     for (const [cle, q] of autres) {
-      const s = q.s; while (s.length > 2 && s[1][0] <= T) s.shift(); if (q.parti && Date.now() - q.parti > 150) { autres.delete(cle); continue; } const [A, B] = s, u = B ? Math.max(0, Math.min(1, (T - A[0]) / (B[0] - A[0] || 1))) : 0, X = B ? A[1] + (B[1] - A[1]) * u : A[1], Z = B ? A[2] + (B[2] - A[2]) * u : A[2], j = v.joueurs[q.a]; if (!j) continue; const pas = Math.hypot(X - (q.x ?? X), Z - (q.z ?? Z)); q.pas += pas; q.x = X; q.z = Z; const F = q.f & 2, va = q.f & 1 && pas > .001;
+      if (q.parti && Date.now() - q.parti > 150) { autres.delete(cle); continue; } const [X, Z] = place(q.s, T, q.f & 1), j = v.joueurs[q.a]; if (!j) continue; const pas = Math.hypot(X - (q.x ?? X), Z - (q.z ?? Z)); q.pas += pas; q.x = X; q.z = Z; const F = q.f & 2, va = q.f & 1 && pas > .001;
       l.push([Z, () => { if (!F) sc.ombre(X, Z); sc.robot(j.tenue, X, Z, va ? 1 + Math.floor(q.pas / 1.7 * 6) % 6 : 0, q.d, { alpha: F ? .5 : q.f & 8 ? .35 : 1, haut: F ? .35 + Math.sin(n / 400) * .12 : 0, teinte: victime?.[0] === cle ? [1, .13, .25, .35] : null }); }]); noms.push([X, Z, nomme(j), j.mutin && !F ? '#ff5c70' : F ? '#cfd8ff' : '#fff', q.f]);
     }
     if (!v.trappe && moi()) { const F = enJeu() && !v.vivant, j = v.joueurs[v.deguise ?? v.moi], cache = v.role === 'ombre' && v.actif > t(); l.push([z, () => { if (!F) sc.ombre(x, z); sc.robot(j.tenue, x, z, marche ? 1 + Math.floor(parcouru / 1.7 * 6) % 6 : 0, d, { alpha: F ? .55 : cache ? .4 : 1, haut: F ? .35 + Math.sin(n / 400) * .12 : 0 }); }]); noms.push([x, z, nomme(j), v.mutin ? '#ff5c70' : '#fff', o?.p ? 16 : 0]); }
@@ -163,21 +165,24 @@ export function monte(zone, { envoie, vif, essai }) {
   function vue(n, decalage) {
     const avant = v; dec = decalage; v = n; const id = v.phase === 'prepa' ? ACCUEIL[v.carte] : v.carte; if (id !== idC) { idC = id; C = carte(id); sc.map(C).catch(() => { $('.m-alerte').hidden = false; $('.m-alerte').textContent = 'La map ne s’est pas chargée. Recharge la page.'; }); autres.clear(); }
     if (!avant && prepa()) { if (pref.tenue) envoie({ g: 'tenue', tenue: { ...pref.tenue } }); if (v.hote) { if (pref.regles) envoie({ g: 'regle', toutes: pref.regles }); if (pref.carte) envoie({ g: 'carte', v: pref.carte }); } }
-    if (avant?.phase !== v.phase) { taille(); autres.clear(); zone.dataset.phase = v.phase; if (panneau && !(avant?.phase === 'prepa' && v.phase === 'prepa')) ferme(); if (v.phase === 'jeu') vision = v.vision; }
-    for (const j of v.joueurs) planche(j.tenue);
+    if (avant?.phase !== v.phase) { taille(); autres.clear(); zone.dataset.phase = v.phase; if (!manche) repos(); if (panneau && !(avant?.phase === 'prepa' && v.phase === 'prepa')) ferme(); if (v.phase === 'jeu') vision = v.vision; }
+    if (cleTenues !== (cleTenues = v.joueurs.map((j) => JSON.stringify(j.tenue)).join())) { trie(v.joueurs.map((j) => j.tenue), sc); for (const j of v.joueurs) planche(j.tenue); }
     if (enJeu() && avant?.phase === 'jeu') {
       if (avant.vivant && !v.vivant) { ferme(); if (v.par !== undefined) { joue.elimine(); E.mort(v.par); } } if (v.sab && !avant.sab) { if (v.sab.limite) joue.alarme(); if (v.sab.type === 'lumieres') joue.porte(); } if (v.fermees.length > avant.fermees.length) joue.porte();
       if (v.eclat && avant.eclat?.t !== v.eclat.t) { secousse = .6; joue.pouvoir(); }
     }
     panneau?.maj?.(); dessineMissions(); dessineTrappes(); E.vue(avant);
   }
-  function direct(n) {
+  function direct(n, h) {
     if (!v || !n) return; o = n; if (n.c[2] !== f) { const saut = Math.hypot(n.c[0] - x, n.c[1] - z); [x, z, f] = n.c; if (saut > 6 && !v.trappe) { cx = x; cz = z; } }
     /* le serveur n'envoie rien tant que rien ne bouge : un robot n'a disparu que s'il manque dans le dernier message */
-    const q = Date.now(), la = new Set((n.v || []).map((w) => w[0])); for (const [k, a] of autres) if (!la.has(k)) a.parti ||= q; for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], parti: 0 }); const der = a.s.at(-1); if (der && q - der[0] > 160) a.s.push([q - 100, der[1], der[2]]); a.s.push([q, w[2], w[3]]); if (a.s.length > 12) a.s.shift(); } panneau?.maj?.(true);
+    const q = Date.now(); h ??= q; heure.recu(q, h, Math.max(0, ...(n.v || []).map((w) => w[6] || 0))); const la = new Set((n.v || []).map((w) => w[0])); for (const [k, a] of autres) if (!la.has(k)) a.parti ||= q; for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], parti: 0 }); note(a.s, h - (w[6] || 0), w[2], w[3]); } panneau?.maj?.(true);
   }
+  /* au téléphone : l'écran reste allumé, et rien ne reste enfoncé quand on revient d'une autre application */
+  let eveil = null; const veille = async () => { if (document.hidden) return tout(); prec = performance.now(); try { if (vit && doigts && (!eveil || eveil.released)) eveil = await navigator.wakeLock?.request('screen'); if (!vit) eveil?.release(); } catch (x) { /* refusé : tant pis */ } };
+  document.addEventListener('visibilitychange', veille); veille(); zone.addEventListener('contextmenu', (q) => q.preventDefault());
   /* la carte graphique peut redémarrer en pleine partie : on refait la scène au lieu de laisser un écran noir */
   monde.addEventListener('webglcontextlost', (q) => { if (vit) q.preventDefault(); }); monde.addEventListener('webglcontextrestored', () => { if (!vit) return; sc = scene2d(monde); if (C) sc.map(C).catch(() => {}); });
   taille(); requestAnimationFrame(tour); voile.focus({ preventScroll: true });
-  return { vue, vif: direct, touches: (o2) => { touches = o2; }, test: envoie, etat: () => ({ x, z, f, v, o, C, S, cible, victime, sc }), quitte() { vit = false; ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };
+  return { vue, vif: direct, touches: (o2) => { touches = o2; }, test: envoie, etat: () => ({ x, z, f, v, o, C, S, cible, victime, sc }), quitte() { vit = false; document.removeEventListener('visibilitychange', veille); eveil?.release(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };
 }

@@ -4,12 +4,13 @@ import { T, prepare, robot } from './robots.js';
 import { tenueValable } from './tenues.js';
 
 export const CO = Math.cos(Math.PI / 5), SI = Math.sin(Math.PI / 5);   // vue inclinée de 36°
-const CL = 200, CH = 232, ECH = 64, PIED = 40, POSES = 8, TAILLE = .8;   // une photo de robot : largeur, hauteur, pixels par unité, hauteur des pieds
+const PETIT = globalThis.matchMedia?.('(pointer:coarse)').matches ? .625 : 1;   // sur un téléphone, des photos plus petites : deux fois et demie moins de mémoire
+const CL = 200 * PETIT, CH = 232 * PETIT, ECH = 64 * PETIT, PIED = 40 * PETIT, POSES = 8, TAILLE = .8;   // une photo de robot : largeur, hauteur, pixels par unité, hauteur des pieds
 
 /* ---- le photographe */
 let rd = null, scene, cam, attente = []; const planches = new Map();
 function studio() {
-  rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setSize(CL * 8, CH, false); rd.autoClear = false; prepare(rd);
+  rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setSize(CL, CH, false); rd.autoClear = false; prepare(rd);
   scene = new T.Scene(); scene.add(new T.HemisphereLight('#ffffff', '#4a2630', 1.5)); const d = new T.DirectionalLight('#ffffff', 2); d.position.set(-3, 7, 4); scene.add(d); const e = new T.DirectionalLight('#ff5a6c', .7); e.position.set(5, 3, -4); scene.add(e);
   cam = new T.OrthographicCamera(-CL / 2 / ECH, CL / 2 / ECH, (CH - PIED) / ECH, -PIED / ECH, -50, 50); cam.position.set(0, 10 * CO, 10 * SI); cam.lookAt(0, 0, 0);
 }
@@ -19,6 +20,8 @@ export function planche(tenue) {
   const k = cle(tenue); if (planches.has(k)) return planches.get(k);
   const c = document.createElement('canvas'); c.width = CL * 8; c.height = CH * POSES; const p = { c, g: c.getContext('2d'), fait: 0, n: 0, tenue: tenueValable(tenue) }; planches.set(k, p); attente.push(p); return p;
 }
+/* ne garde que les tenues portées en ce moment : une planche pèse lourd */
+export function trie(tenues, sc) { const la = new Set(tenues.map(cle)); for (const [k, p] of planches) if (!la.has(k)) { planches.delete(k); attente = attente.filter((q) => q !== p); if (rang?.p === p) { rang.tilt.traverse((o) => o.geometry?.dispose()); rang = null; } sc.oublie(p); p.c.width = p.c.height = 0; } }
 /* poses : 0 immobile, 1 à 6 un pas de marche, 7 en panne, visage de mutin, joie, puis un portrait.
    Une rangée se fait d'un coup sur une carte graphique normale, et photo par photo, avec des pauses, sur un ordinateur lent. */
 const SPECIALES = [{ etat: 'ko' }, { etat: 'mutin' }, { etat: 'joie' }, { etat: 'ko' }]; let rang = null, libre = 0;
@@ -26,12 +29,12 @@ export function developpe() {
   const debut = performance.now(); if (!attente.length || debut < libre) return false; if (!rd) studio();
   if (rd.getContext().isContextLost()) { if (rang) rang.i = 0; return false; }
   if (!rang) { const p = attente.reduce((a, b) => b.fait < a.fait ? b : a), tilt = new T.Group(); rang = { p, tilt, i: 0, g: p.fait < 7 ? robot(tilt, p.tenue, { taille: TAILLE, tourne: 0, pas: p.fait ? (p.fait - 1) / 6 : null }) : null }; p.g.clearRect(0, p.fait * CH, CL * 8, CH); }
-  const { p, tilt, g } = rang, n = p.fait, total = g ? 8 : SPECIALES.length, de = rang.i; scene.add(tilt); rd.setClearColor(0, 0); rd.setScissorTest(true);
+  const { p, tilt, g } = rang, n = p.fait, total = g ? 8 : SPECIALES.length; scene.add(tilt); rd.setClearColor(0, 0);
   do {
     const i = rang.i++; let o = null; tilt.rotation.x = -.42; if (g) g.rotation.y = i * Math.PI / 4; else { o = robot(tilt, p.tenue, { taille: TAILLE, tourne: i === 1 ? .3 : 0, ...SPECIALES[i] }); if (!i || i === 3) tilt.rotation.x = 0; }
-    rd.setViewport(i * CL, 0, CL, CH); rd.setScissor(i * CL, 0, CL, CH); rd.clear(); rd.render(scene, cam); if (o) { tilt.remove(o); o.traverse((q) => q.geometry?.dispose()); }
+    rd.clear(); rd.render(scene, cam); p.g.drawImage(rd.domElement, i * CL, n * CH); if (o) { tilt.remove(o); o.traverse((q) => q.geometry?.dispose()); }
   } while (rang.i < total && performance.now() - debut < 8);
-  const l = (rang.i - de) * CL; p.g.drawImage(rd.domElement, de * CL, 0, l, CH, de * CL, n * CH, l, CH); scene.remove(tilt);
+  scene.remove(tilt);
   if (rang.i >= total) { tilt.traverse((o) => o.geometry?.dispose()); rang = null; p.fait++; p.n++; if (p.fait >= POSES) attente = attente.filter((q) => q !== p); }
   const fin = performance.now(); if (fin - debut > 12) libre = fin + (fin - debut); return true;
 }
@@ -40,7 +43,7 @@ export function portrait(g, tenue, x, y, h, pose = 0, col = 0) { const p = planc
 
 /* la photo d'une tenue, une seule, pour les choix du vestiaire */
 const vignettes = new Map();
-export function vignette(tenue) { const k = cle(tenue); if (vignettes.has(k)) return vignettes.get(k); if (!rd) studio(); const c = document.createElement('canvas'); c.width = CL; c.height = CH; const g = robot(scene, tenueValable(tenue), { taille: TAILLE, tourne: .35 }); rd.setScissorTest(true); rd.setClearColor(0, 0); rd.setViewport(0, 0, CL, CH); rd.setScissor(0, 0, CL, CH); rd.clear(); g.rotation.x = -.42; rd.render(scene, cam); c.getContext('2d').drawImage(rd.domElement, 0, 0); scene.remove(g); g.traverse((o) => o.geometry?.dispose()); vignettes.set(k, c); return c; }
+export function vignette(tenue) { const k = cle(tenue); if (vignettes.has(k)) return vignettes.get(k); if (!rd) studio(); const c = document.createElement('canvas'); c.width = CL; c.height = CH; const g = robot(scene, tenueValable(tenue), { taille: TAILLE, tourne: .35 }); rd.setClearColor(0, 0); rd.clear(); g.rotation.x = -.42; rd.render(scene, cam); c.getContext('2d').drawImage(rd.domElement, 0, 0); scene.remove(g); g.traverse((o) => o.geometry?.dispose()); vignettes.set(k, c); return c; }
 
 /* une vue libre d'un robot, pour le vestiaire : tourne et montre la tenue de près */
 export function cabine(canvas) {
@@ -58,18 +61,24 @@ export function scene2d(canvas) {
   const U = Object.fromEntries(['r', 't', 'v', 'i', 'z', 'q', 'c', 'o', 'w'].map((k) => [k, g.getUniformLocation(P, k)])), b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW); const la = g.getAttribLocation(P, 'a'); g.enableVertexAttribArray(la); g.vertexAttribPointer(la, 2, g.FLOAT, false, 0, 0);
   g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE); g.uniform1i(U.i, 0); g.uniform1i(U.z, 1);
   const texture = (src, net) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, net ? g.NEAREST : g.LINEAR], [g.TEXTURE_MAG_FILTER, net ? g.NEAREST : g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); return t; };
-  const images = new Map(), charge = (u) => new Promise((ok, non) => { const m = new Image(); m.onload = () => ok(m); m.onerror = non; m.src = 'images/mutinerie/' + u; });
-  let M = null, S = 60, ox = 0, oy = 0; const tex = new Map(), doux = document.createElement('canvas'); doux.width = doux.height = 64; { const q = doux.getContext('2d'), r = q.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const ombre = texture(doux);
+  const charge = (u) => new Promise((ok, non) => { const m = new Image(); m.onload = () => ok(m); m.onerror = non; m.src = 'images/mutinerie/' + u; }), souffle = () => new Promise((r) => setTimeout(r, 30));
+  /* l'image est décodée à côté du jeu, sans le bloquer, quand le navigateur sait le faire */
+  const legere = async (m) => { try { return await createImageBitmap(m, { colorSpaceConversion: 'none' }); } catch (x) { return m; } };
+  let M = null, S = 60, ox = 0, oy = 0; const tex = new Map(), doux = document.createElement('canvas'), loupe = new Map(); let demande = '', vivante = true; doux.width = doux.height = 64; { const q = doux.getContext('2d'), r = q.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const ombre = texture(doux);
   const quad = (t, x, y, w, h, sx, sy, sw, sh2, z = -1, c = [0, 0, 0, 0]) => { g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.uniform4f(U.r, x, y, w, h); g.uniform4f(U.t, sx, sy, sw, sh2); g.uniform1f(U.w, z); g.uniform4f(U.c, ...c); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); };
   const o = {
     /* charge une map et l'affiche dès qu'elle est prête */
     async map(c) {
-      if (images.has(c.id)) { M = images.get(c.id); o.pret = c.id; return; } const n = c.image, l = [];
-      const z = charge(c.id + '-z.png'); for (let j = 0; j < n.ny; j++) for (let i = 0; i < n.nx; i++) l.push(charge(`${c.id}-${j}${i}.webp`).then((m) => ({ m, x: n.x + i * n.carre, y: n.y + j * n.carre, w: Math.min(n.carre, n.l - i * n.carre), h: Math.min(n.carre, n.h - j * n.carre) })));
-      const t = await Promise.all(l), zi = await z; for (const q of t) q.t = texture(q.m); M = { t, z: texture(zi, true), n }; images.set(c.id, M); o.pret = c.id;
+      if (demande === c.id) return; demande = c.id; o.pret = ''; loupe.clear(); if (M) { for (const q of [...M.t.map((k) => k.t), M.z]) g.deleteTexture(q); M = null; }   // une seule map en mémoire à la fois
+      const n = c.image, t = [], toutes = [], perime = () => demande !== c.id || !vivante; try {
+        const zi = charge(c.id + '-z.png'); for (let j = 0; j < n.ny; j++) for (let i = 0; i < n.nx; i++) toutes.push([charge(`${c.id}-${j}${i}.webp`), { x: n.x + i * n.carre, y: n.y + j * n.carre, w: Math.min(n.carre, n.l - i * n.carre), h: Math.min(n.carre, n.h - j * n.carre) }]);
+        await Promise.all([zi, ...toutes.map((q) => q[0])]); for (const [m, q] of toutes) { const b = await legere(await m); if (perime()) return b.close?.(); g.activeTexture(g.TEXTURE0); t.push({ ...q, t: texture(b) }); b.close?.(); await souffle(); }
+        const z = await zi; if (perime()) return; g.activeTexture(g.TEXTURE1); M = { t, z: texture(z, true), n, id: c.id }; o.pret = c.id;
+      } catch (x) { if (demande === c.id) demande = ''; throw x; } finally { if (!M || M.t !== t) for (const q of t) g.deleteTexture(q.t); }
     },
     pret: '', /* recopie un morceau de la map dans un canevas ordinaire, pour les caméras */
-    extrait(q, x, y, w, h, W, H) { q.fillStyle = '#0a0507'; q.fillRect(0, 0, W, H); for (const t of M?.t || []) q.drawImage(t.m, (t.x - x) * W / w, (t.y - y) * H / h, t.w * W / w, t.h * H / h); },
+    extrait(q, x, y, w, h, W, H) { q.fillStyle = '#0a0507'; q.fillRect(0, 0, W, H); if (!M) return; const n = M.n; for (let j = 0; j < n.ny; j++) for (let i = 0; i < n.nx; i++) { const X = n.x + i * n.carre, Y = n.y + j * n.carre, l = Math.min(n.carre, n.l - i * n.carre), k = Math.min(n.carre, n.h - j * n.carre); if (X > x + w || X + l < x || Y > y + h || Y + k < y) continue; const u = `${M.id}-${j}${i}.webp`; let m = loupe.get(u); if (!m) { loupe.set(u, m = {}); charge(u).then((z) => { m.i = z; }).catch(() => loupe.delete(u)); } if (m.i) q.drawImage(m.i, (X - x) * W / w, (Y - y) * H / h, l * W / w, k * H / h); } },
+    range() { loupe.clear(); }, oublie(p) { const t = tex.get(p); if (t) { g.deleteTexture(t.t); tex.delete(p); } },
     /* place la caméra. s : pixels par unité */
     vue(x, z, s) { const w = canvas.width, h = canvas.height; S = s; ox = Math.round((x - w / 2 / s) * s) / s; oy = Math.round((z * CO - 1 * SI - h / 2 / s) * s) / s; g.viewport(0, 0, w, h); g.uniform2f(U.v, w, h); g.clearColor(.039, .02, .027, 1); g.clear(g.COLOR_BUFFER_BIT); if (!M) return; g.uniform4f(U.q, M.n.x, M.n.y, M.n.l, M.n.h); g.uniform3f(U.o, ox, oy, 1 / s); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, M.z); for (const t of M.t) quad(t.t, (t.x - ox) * s, (t.y - oy) * s, t.w * s, t.h * s, 0, 0, 1, 1); },
     ecran: (x, z, y = 0) => [(x - ox) * S, (z * CO - y * SI - oy) * S], monde: (X, Y) => [X / S + ox, (Y / S + oy) / CO],
@@ -81,7 +90,7 @@ export function scene2d(canvas) {
     },
     /* une image posée au sol ou debout : x, z au centre du bas, en unités. debout : hauteur, pour savoir ce qui passe devant */
     pose(nom, dessin, x, y, w, h, z = -1, alpha = 1) { let t = tex.get(nom); if (!t) { const c = document.createElement('canvas'); c.width = Math.ceil(w * 64); c.height = Math.ceil(h * 64); dessin(c.getContext('2d'), c.width, c.height); g.activeTexture(g.TEXTURE0); t = { t: texture(c) }; tex.set(nom, t); } quad(t.t, (x - ox) * S, (y - oy) * S, w * S, h * S, 0, 0, 1, 1, z); },
-    ferme() { g.getExtension('WEBGL_lose_context')?.loseContext(); },
+    ferme() { vivante = false; g.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
   /* un fantôme : la même photo, rendue transparente, gardée à part */
   const voiles = new Map(); function fantome(p, a, pose, col) { const k = cle(p.tenue) + a + pose + col + p.n; let t = voiles.get(k); if (t) return t; const c = document.createElement('canvas'); c.width = CL; c.height = CH; const q = c.getContext('2d'); q.globalAlpha = a; q.drawImage(p.c, col * CL, pose * CH, CL, CH, 0, 0, CL, CH); g.activeTexture(g.TEXTURE0); t = texture(c); voiles.set(k, t); if (voiles.size > 300) { const [k1, v] = voiles.entries().next().value; g.deleteTexture(v); voiles.delete(k1); } return t; }

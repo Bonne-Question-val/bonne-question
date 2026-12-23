@@ -41,7 +41,7 @@ export function salon(code, recoit) {
   function bat() {
     if (etat !== 'partie') return; const c = contexte(); if (regles.tic(jeu, c)) avance(); if (etat !== 'partie') return;
     for (const id in cerveaux || {}) { if (vues[id]?.n !== version) vues[id] = { n: version, v: structuredClone(regles.vue(jeu, id, c)) }; for (const m of cerveaux[id].pense(vues[id].v, regles.instant(jeu, id, c), c.maintenant)) { if (m.vif) regles.recoit(jeu, id, m.vif, c); else { regles.geste(jeu, id, m, c); avance(); } if (etat !== 'partie') return; } }
-    recoit({ t: 'vif', v: structuredClone(regles.instant(jeu, 'toi', contexte())) });
+    recoit({ t: 'vif', h: c.maintenant, v: structuredClone(regles.instant(jeu, 'toi', c)) });
   }
   function avance(complet) {
     version++;

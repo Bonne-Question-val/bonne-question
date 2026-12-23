@@ -117,7 +117,7 @@ export class Salle extends DurableObject {
     const { s, p } = this; if (!s || !p || s.etat !== 'partie') return; const regles = this.regles(s), la = this.presents(); if (!la.length) return this.arrete();
     const c = this.contexte(s); if (regles.tic(p, c)) await this.avance(s, p);
     if (this.p !== p) return;
-    for (const { w, id } of la) { const t = JSON.stringify(regles.instant(p, id, c)); if (this.vus.get(w) === t) continue; this.vus.set(w, t); try { w.send(`{"t":"vif","v":${t}}`); } catch (e) { /* connexion qui se ferme */ } }
+    for (const { w, id } of la) { const t = JSON.stringify(regles.instant(p, id, c)); if (this.vus.get(w) === t) continue; this.vus.set(w, t); try { w.send(`{"t":"vif","h":${c.maintenant},"v":${t}}`); } catch (e) { /* connexion qui se ferme */ } }
   }
   async montre(s, p, sauf, neuf) {
     const regles = this.regles(s), c = this.contexte(s, sauf);
