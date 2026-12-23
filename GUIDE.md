@@ -63,6 +63,8 @@ Un jeu solo tout fait, dans une seule page, est plus simple : ajoute-le dans `ou
 
 Le site a un problème depuis une modification ? Ouvre-la dans l'onglet **Pull requests**, puis **Closed** (fermées), et clique sur **Revert** (annuler) en bas de la page. GitHub prépare la modification inverse : accepte-la, et l'ancienne version revient après les essais.
 
+Pour remettre le site en ligne sans rien changer, par exemple après une panne : onglet **Actions**, **Essais et mise en ligne**, puis **Run workflow** (lancer).
+
 ## À ne jamais faire
 
 - Écrire une clé, un mot de passe ou des données de joueurs dans un fichier : **tout le monde peut lire ce dépôt**, y compris ses anciennes versions.
