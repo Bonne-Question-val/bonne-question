@@ -88,12 +88,12 @@ export function monte(zone, { envoie, vif, essai }) {
 
   /* ---- une image */
   function tour(n) {
-    if (!vit) return; requestAnimationFrame(tour); const dt = Math.min(.05, (n - prec) / 1000); prec = n; developpe(); if (!v || !C || document.hidden) return;
+    if (!vit) return; requestAnimationFrame(tour); const passe = Math.min(.25, (n - prec) / 1000), dt = Math.min(.05, passe); /* la marche suit le vrai temps, même sur un ordinateur lent */ prec = n; developpe(); if (!v || !C || document.hidden) return;
     /* marcher */
     const bouge = (prepa() || enJeu()) && moi() && !v.trappe && (!panneau || panneau.libre) && v.moi >= 0 && $('.m-couche').hidden; let a = 0, b = 0;
     if (bouge) { a = (touches.d || 0) - (touches.g || 0); b = (touches.b || 0) - (touches.h || 0); if (manche && Math.hypot(manche.a, manche.b) > .25) { a = manche.a; b = manche.b / CO; } else if (souris && !a && !b) { const [X, Y] = ecran(x, z, 1); a = souris[0] - X; b = (souris[1] - Y) / CO; if (Math.hypot(a, b) < 16) a = b = 0; } }
     const l = Math.hypot(a, b), fantome = enJeu() && !v.vivant; marche = false;
-    if (l) { const p = (v.vitesse || VITESSE * v.regles.vitesse) * dt, X = x, Z = z; [x, z] = avance(C, x, z, a / l * p, b / l * p, enJeu() ? v.fermees : [], fantome); d = Math.round(Math.atan2(a, b) / pi * 4 + 8) % 8; const q = Math.hypot(x - X, z - Z); parcouru += q; marche = q > p * .15; if (marche && !fantome && parcouru - dernierPas > 1) { dernierPas = parcouru; joue.pas(); } }
+    if (l) { const p = (v.vitesse || VITESSE * v.regles.vitesse) * passe, X = x, Z = z; [x, z] = avance(C, x, z, a / l * p, b / l * p, enJeu() ? v.fermees : [], fantome); d = Math.round(Math.atan2(a, b) / pi * 4 + 8) % 8; const q = Math.hypot(x - X, z - Z); parcouru += q; marche = q > p * .15; if (marche && !fantome && parcouru - dernierPas > 1) { dernierPas = parcouru; joue.pas(); } }
     if (f >= 0 && (marche ? n - envoi > 85 : !arrete && n - envoi > 40)) { vif({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, d, p: marche ? 1 : 0, f }); envoi = n; arrete = !marche; }
     /* la caméra */
     const k = v.trappe ? 1 - Math.exp(-dt * 9) : 1; if (fixe) { cx = 14; cz = 8.6 + 55 / S / CO; } else { cx += (x - cx) * k; cz += (z - cz) * k; }

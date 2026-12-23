@@ -13,6 +13,8 @@ const la = await Promise.all(['1', '2', '4', '5'].map(neuf)), [hote, ...autres] 
 const { code } = await hote.evaluate(async () => (await fetch('/api/salles', { method: 'POST', body: JSON.stringify({ jeu: 'mutinerie', publique: false, maximum: 6 }) })).json());
 for (const p of la) { await p.goto(`${U}/#salle-${code}`); await p.waitForSelector('#lancer button'); } for (const p of autres) await p.click('[data-act=pret]'); await hote.click('[data-act=lancer]:not([disabled])');
 ok('tout le monde est dans l’avant-salle', (await Promise.all(la.map((p) => attend(p, () => window.v?.phase === 'prepa' && window.o?.v.length === 3)))).every(Boolean));
+/* le décor finit de se charger : cinq images de suite sans blocage */
+ok('décor chargé, affichage fluide', (await Promise.all(la.map((p) => p.evaluate(() => new Promise((r) => { const debut = performance.now(); let avant = debut, bien = 0; requestAnimationFrame(function f(n) { bien = n - avant < 200 ? bien + 1 : 0; avant = n; if (bien >= 5 || n - debut > 25_000) r(bien >= 5); else requestAnimationFrame(f); }); }))))).every(Boolean));
 /* un déplacement au clavier est vu par un autre */
 const ou = (p, moi) => p.evaluate((i) => o.v.find((q) => q[1] === i)?.[2], moi), i0 = await hote.evaluate(() => v.moi), x0 = await ou(autres[0], i0); await hote.bringToFront(); await hote.locator('.m-voile').focus(); await hote.keyboard.down('KeyD'); await dort(500);
 { const n = await autres[0].evaluate(() => nb); await dort(1000); const k = await autres[0].evaluate(() => nb) - n; ok('jusqu’à dix images du jeu par seconde', k >= 3 && k <= 12, k); } await hote.keyboard.up('KeyD'); await dort(500); ok('déplacement vu par les autres', await ou(autres[0], i0) > x0 + 1, [x0, await ou(autres[0], i0)]);
