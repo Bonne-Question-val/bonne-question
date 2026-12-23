@@ -77,8 +77,10 @@ export function monte(zone, { envoie }) {
     envoye = true; if (!$('.g-attente')) { bulle = pioche(DIT.attente); scene.insertAdjacentHTML('beforeend', `<div class="g-attente">${beku(bulle)}<h2></h2><button class="bouton" data-g="modifie">Modifier</button></div>`); scene.firstElementChild.inert = true; }
     const qui = v.joueurs.filter((j) => !j.rendu && j.id !== v.joueurs[v.moi].id).map((j) => j.nom);
     $('.g-attente h2').textContent = fini ? 'Temps écoulé !' : qui.length > 3 ? `On attend encore ${qui.length} joueurs` : qui.length ? `On attend ${liste(qui)}` : 'Tout le monde a fini';
-    $('.g-attente button').hidden = !!fini || Date.now() + decalage > v.fin - 2000;
+    $('.g-attente').dataset.fini = !!fini; $('.g-attente button').hidden = !!fini || Date.now() + decalage > v.fin - 2000;
   }
+
+  function rouvre() { envoye = false; $('.g-attente')?.remove(); scene.firstElementChild.inert = false; }
 
   /* ---- la relecture : chaque histoire sort de la machine comme un long ticket */
   const feuillet = (x) => { const j = v.joueurs[x.par]; return `<li class="g-page ${x.quoi} ${x.reconnu ? 'reconnu' : ''}" data-page="${x.histoire}-${x.etape}"><p class="g-qui">${photo(j)}<b>${e(j.nom)}</b> ${{ ecrire: 'écrit', dessiner: 'dessine', decrire: 'voit' }[x.quoi]}</p>${x.quoi === 'dessiner' ? '<div class="g-dessin"></div>' : `<p class="g-phrase">${e(x.texte)}</p>`}${x.vide ? `<p class="g-note">${{ ecrire: 'Rien d’écrit : la machine a choisi à sa place.', dessiner: 'Rien de dessiné.', decrire: 'Rien d’écrit : on a repris la phrase d’avant.' }[x.quoi]}</p>` : ''}${x.reconnu ? '<p class="g-note g-gagne">Reconnu du premier coup</p>' : ''}</li>`; };
@@ -142,7 +144,7 @@ export function monte(zone, { envoie }) {
   /* ---- gestes */
   const ACTES = {
     fini: () => rend(), idee() { const t = $('#g-texte'), autres = PHRASES.filter((p) => p !== t.value); t.value = pioche(autres); compteLettres(); garde.ecrit(cle(), t.value); t.focus(); },
-    modifie() { if (envoie({ g: 'reprend' }) === false) return; envoye = false; $('.g-attente')?.remove(); scene.firstElementChild.inert = false; },
+    modifie() { if (envoie({ g: 'reprend' }) === false) return; rouvre(); },
     suite: () => envoie({ g: 'suite', histoire: v.histoire, page: v.page }),
     async copie(b) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': planche(+b.dataset.h) })]); dit('Image copiée. Colle-la dans Discord avec Ctrl + V.'); } catch (x) { dit('La copie est refusée ici. Essaie « Enregistrer ».'); } },
     async image(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(await planche(+b.dataset.h)); a.download = `gribouille-${+b.dataset.h + 1}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
@@ -184,7 +186,7 @@ export function monte(zone, { envoie }) {
       decalage = d; v = { ...n, sujet: n.sujet || (change ? null : avant?.sujet) }; version = n.version;
       for (const x of n.pages || []) if (!page(x.histoire, x.etape)) pages.push(x);
       zone.dataset.phase = v.phase; bandeau(); if (change) $('.g-dit').textContent = '';
-      if (v.phase === 'tour') { if (change) tour(); else if (v.joueurs[v.moi]?.rendu) attente(); else if (!$('.g-attente')) envoye = false; }   // pas reçu par le serveur : on peut renvoyer
+      if (v.phase === 'tour') { if (change) tour(); else if (v.joueurs[v.moi]?.rendu) attente(); else if ($('.g-attente')?.dataset.fini !== 'true') rouvre(); }   // pas reçu par le serveur, ou repris avec « Modifier » : on peut renvoyer
       else { f = null; if (v.phase === 'lecture') { if (change) lecture(avant?.phase !== 'lecture'); else hote(); } else if (v.phase === 'vote') vote(); else if (change) resultat(); }
       horloge();
     },
