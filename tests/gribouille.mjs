@@ -24,7 +24,7 @@ await Promise.all(la.map((p) => p.waitForSelector('#g-texte')));
 await quatre.fill('#g-texte', '<img src=x onerror=alert(1)> qui danse'); await quatre.reload(); await quatre.waitForSelector('#g-texte'); ok('page rechargée : la phrase est encore là', /<img/.test(await quatre.inputValue('#g-texte')));
 await Promise.all([hote, deux, trois].map(async (p, i) => { await p.fill('#g-texte', 'Un cactus numéro ' + 'abc'[i] + 'zz'); await p.keyboard.press('Enter'); }));
 ok('on attend le dernier', await attend(hote, '.g-attente', /On attend Joueur 5/), await texte(hote, '.g-attente').catch(() => ''));
-await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locator('.g-attente').count() === 0 && (await dort(400), await deux.locator('.g-joueurs .rendu').count()) === 2); await hote.click('.g-valide .rouge');
+await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locator('.g-attente').count() === 0 && await deux.waitForFunction(() => document.querySelectorAll('.g-joueurs .rendu').length === 2, null, { timeout: 5000 }).then(() => true, () => false)); await hote.click('.g-valide .rouge');
 /* 2. dessiner */
 await Promise.all(la.map((p) => p.waitForSelector('.g-feuille', { timeout: 40_000 }))); ok('le temps écoulé envoie la phrase en cours', true);
 const sujets = await Promise.all(la.map((p) => texte(p, '.g-sujet strong'))); ok('quatre phrases différentes, texte échappé', new Set(sujets).size === 4 && sujets.some((s) => s.includes('<img')), sujets);
