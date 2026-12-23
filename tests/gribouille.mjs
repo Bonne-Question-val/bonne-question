@@ -25,6 +25,13 @@ await quatre.fill('#g-texte', '<img src=x onerror=alert(1)> qui danse'); await q
 await Promise.all([hote, deux, trois].map(async (p, i) => { await p.fill('#g-texte', 'Un cactus numéro ' + 'abc'[i] + 'zz'); await p.keyboard.press('Enter'); }));
 ok('on attend le dernier', await attend(hote, '.g-attente', /On attend Joueur 5/), await texte(hote, '.g-attente').catch(() => ''));
 await hote.click('[data-g=modifie]'); ok('modifier sa phrase', await hote.locator('.g-attente').count() === 0 && await deux.waitForFunction(() => document.querySelectorAll('.g-joueurs .rendu').length === 2, null, { timeout: 5000 }).then(() => true, () => false)); await hote.click('.g-valide .rouge');
+/* un message parti du serveur avant « Modifier » arrive juste après : l'écran d'attente revient, mais ne doit pas rester */
+ok('« Modifier » croisé avec un message du serveur : pas bloqué', await deux.evaluate(async () => {
+  const { monte } = await import('/js/jeux/gribouille.js'), z = document.createElement('div'); document.body.append(z); const jeu = monte(z, { envoie: () => true });
+  const vue = (rendu) => jeu.vue({ id: 'croise', version: 1, phase: 'tour', etape: 0, rythme: 'normal', moi: 0, hote: true, fin: Date.now() + 60_000, joueurs: [{ id: 1, nom: 'A', la: true, rendu }, { id: 2, nom: 'B', la: true, rendu: false }] }, 0);
+  vue(false); vue(true); const attend = !!z.querySelector('.g-attente'); z.querySelector('[data-g=modifie]').click(); vue(true); vue(false);
+  const libre = !z.querySelector('.g-attente') && !z.querySelector('.g-ecrit').inert; jeu.quitte(); z.remove(); return attend && libre;
+}));
 /* 2. dessiner */
 await Promise.all(la.map((p) => p.waitForSelector('.g-feuille', { timeout: 40_000 }))); ok('le temps écoulé envoie la phrase en cours', true);
 const sujets = await Promise.all(la.map((p) => texte(p, '.g-sujet strong'))); ok('quatre phrases différentes, texte échappé', new Set(sujets).size === 4 && sujets.some((s) => s.includes('<img')), sujets);
