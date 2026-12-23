@@ -79,9 +79,9 @@ const y = await neuf('9'); await va(y, ''); await y.click('[data-act=connexion]'
 /* fins de partie : points, niveau, badges */
 const Z = '100000000000000001', J2 = '100000000000000002', fin = (jeu, t, ...resultats) => api(a, 'POST', 'essai/fin', { jeu, t: Date.parse(t), resultats });
 const T = new Date().toISOString().slice(0, 10);
-let r = await fin('traitre', T + 'T14:00:00Z', { joueur: Z, gagne: true, badges: ['traitre', 'picasso'], records: { sabotages: 4, inconnu: 9 } }, { joueur: J2, gagne: false, records: { votes: 2 } });
-ok('première victoire et traître parfait, pas Picasso', JSON.stringify(r[Z]) === '["premiere","traitre"]' && !r[J2], r);
-await fin('traitre', T + 'T14:10:00Z', { joueur: Z, gagne: false, records: { sabotages: 2 } });
+let r = await fin('mutinerie', T + 'T14:00:00Z', { joueur: Z, gagne: true, badges: ['mutin', 'picasso'], records: { eliminations: 4, inconnu: 9 } }, { joueur: J2, gagne: false, records: { votes: 2 } });
+ok('première victoire et mutin parfait, pas Picasso', JSON.stringify(r[Z]) === '["premiere","mutin"]' && !r[J2], r);
+await fin('mutinerie', T + 'T14:10:00Z', { joueur: Z, gagne: false, records: { eliminations: 2 } });
 let p = await api(a, 'GET', 'profil'); ok('points : 25 + 10', p.points === 35 && p.place.rang === 1 && p.place.points === 35, p); ok('record gardé', p.records.length === 1 && p.records[0].valeur === 4, p.records);
 for (let i = 0; i < 3; i++) await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false });
 r = await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false }); ok('Bonne question à la 5e défaite d’affilée', r[J2]?.[0] === 'question', r);
@@ -91,7 +91,7 @@ ok('10 soirées et première victoire', (await api(c, 'GET', 'profil')).badges.i
 r = await fin('gribouille', T + 'T15:00:00Z', { joueur: J2, gagne: true, badges: ['picasso'] }); ok('Picasso et tous les jeux', JSON.stringify(r[J2]) === '["tous","picasso"]', r);
 ok('joueur inconnu ignoré', JSON.stringify(await fin('quiz', T + 'T15:00:00Z', { joueur: '5', gagne: true })) === '{"code":200}');
 await va(a, '#classements'); ok('classement général', (await texte(a, '.podium .p1')).includes('Joueur 2')); await a.screenshot({ path: D + 'classement.png' });
-await va(a, '#classements-traitre'); ok('classement d’un jeu', (await texte(a, '.podium .p1')).includes('Zoé')); await va(a, '#borne-traitre'); ok('records de la borne', await attend(a, '#records', /Meilleur traître\s*<b>Zoé<\/b> & co, 4 sabotages/), await texte(a, '#records'));
+await va(a, '#classements-mutinerie'); ok('classement d’un jeu', (await texte(a, '.podium .p1')).includes('Zoé')); await va(a, '#borne-mutinerie'); ok('records de la borne', await attend(a, '#records', /Meilleur mutin\s*<b>Zoé<\/b> & co, 4 éliminations/), await texte(a, '#records'));
 await a.keyboard.press('Escape'); await a.waitForTimeout(200); ok('Échap ferme la borne', /#accueil$/.test(a.url()) && !await a.locator('dialog[open]').count(), a.url());
 await va(a, '#profil-' + J2); ok('profil d’un autre', /Joueur 2/.test(await texte(a, '.bande')) && !await a.locator('.tenue').count());
 await va(c, '#profil'); await c.screenshot({ path: D + 'profil.png', fullPage: true }); ok('tenue de niveau 10 refusée', (await api(c, 'PUT', 'tenue', { tenue: 'echarpe' })).code === 400);
@@ -121,6 +121,6 @@ ok('retour Discord forgé refusé', /connexion=erreur/.test((await fetch(U + '/a
 ok('essai.js absent du site', (await fetch(U + '/js/essai.js')).status === 404);
 await va(c, '#profil'); await c.click('[data-act=supprimer]'); await c.click('[data-act=supprimer]'); ok('compte supprimé', await attend(c, '#avis', /effacés/) && !(await api(a, 'GET', 'classement')).lignes.some((l) => l.id === J2));
 await a.goto(U + '/#profil'); await a.waitForTimeout(600); await a.click('[data-act=deconnexion]'); ok('déconnexion', await attend(a, '#page', /Connecte-toi d’abord/));
-const m = await neuf('4', { width: 390, height: 800 }); await entre(m); for (const h of ['', '#classements', '#profil', '#borne-traitre', '#soiree', '#jeu-slime', '#salle-' + pub.code]) { await va(m, h); const l = await m.evaluate(() => document.documentElement.scrollWidth); ok('téléphone sans débordement ' + h, l <= 390, l); }
+const m = await neuf('4', { width: 390, height: 800 }); await entre(m); for (const h of ['', '#classements', '#profil', '#borne-mutinerie', '#soiree', '#jeu-slime', '#salle-' + pub.code]) { await va(m, h); const l = await m.evaluate(() => document.documentElement.scrollWidth); ok('téléphone sans débordement ' + h, l <= 390, l); }
 console.log('erreurs de page', erreurs, 'KO', ko); if (ko) console.log(fs.readFileSync(B + '/dev.log', 'utf8').split('\n').filter((l) => /rror/.test(l)).slice(0, 10).join('\n'));
 await b.close(); process.exit(ko || erreurs.length ? 1 : 0);

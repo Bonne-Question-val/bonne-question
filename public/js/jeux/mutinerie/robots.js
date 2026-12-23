@@ -1,11 +1,8 @@
 /* Les cousins de Bé-Ku, en volume : le corps, les couleurs et les cosmétiques. Sert au vestiaire, aux images du jeu et aux décors.
-   Un cosmétique = une entrée dans COSMETIQUES : son nom, et une fonction qui pose des pièces sur le robot. */
+   Un cosmétique = un nom dans tenues.js, et ici, sous le même identifiant, une fonction qui pose des pièces sur le robot. */
 import * as T from './three.js';
 
-export const COULEURS = [
-  ['blanc', 'Blanc', '#e9e8ea'], ['rouge', 'Rouge', '#e0182c'], ['bleu', 'Bleu', '#2f6bff'], ['jaune', 'Jaune', '#f5bd1f'], ['vert', 'Vert', '#28b463'], ['orange', 'Orange', '#f0761a'],
-  ['violet', 'Violet', '#8b5cf0'], ['cyan', 'Cyan', '#25c3d8'], ['rose', 'Rose', '#f277b0'], ['gris', 'Gris', '#6d7482'], ['marron', 'Marron', '#8a5532'], ['menthe', 'Menthe', '#9be8c0'],
-];
+import { COULEURS, TENUE, tenueValable } from './tenues.js';
 const TEINTE = Object.fromEntries(COULEURS.map(([id, , c]) => [id, c]));
 
 /* ---- matières et formes */
@@ -59,79 +56,77 @@ const dev = .33, raye = (p, y, c, l = .905) => rbox(l, .07, .645, .03, mat(c, .8
 const SIGNE = (p, c, y = .06, k = 1, z = dev) => { trait(() => z, [[-.09, .07], [-.07, .13], [0, .165], [.07, .13], [.085, .06], [.03, 0], [0, -.05]].map(([a, b]) => [a * k, y + b * k]), .026 * k, lum(c), p, .012); boule(p, .036 * k, lum(c), 0, y - .125 * k, z + .012); };
 const aile = (pts, c, ep = .05) => (r) => deux((s) => { const o = plat(pts.map(([a, b]) => [a * s, b]), ep, mat(c, .7), r.corps, s * .12, .1, -.42); o.rotation.y = s * .42; });
 
-export const COSMETIQUES = {
-  tete: { nom: 'Tête', choix: {
-    rien: ['Rien', null],
-    hautdeforme: ['Haut-de-forme', ({ tete: t }) => { cyl(t, .8, .8, .06, mat(NO, .5), 0, .56).scale.z = .9; cyl(t, .44, .5, .66, mat(NO, .5), 0, .9); cyl(t, .465, .47, .15, mat(RO, .7), 0, .67); }],
-    halo: ['Halo', ({ tete: t }) => { const o = anneau(t, .46, .055, lum('#ffe9a8'), 0, 1.0); o.rotation.x += .12; const h = anneau(t, .46, .12, verre('#ffd76a', .25), 0, 1.0); h.rotation.x += .12; }],
-    casquette: ['Casquette', ({ tete: t }) => { coque(t, mat(RO, .8)); rbox(1.0, .07, .62, .03, mat(RO, .8), t, 0, .33, .82); boule(t, .06, mat(BL), 0, .68); }],
-    couronne: ['Couronne', ({ tete: t }) => { cyl(t, .44, .48, .24, mat(OR, .25, .75), 0, .72, 0, true); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; cone(t, .1, .3, mat(OR, .25, .75), Math.sin(a) * .46, .94, Math.cos(a) * .46, 4); if (i % 2) boule(t, .05, mat(RO, .2), Math.sin(a) * .48, .72, Math.cos(a) * .48); } }],
-    question: ['La question', ({ tete: t }) => { tube([[-.2, 1.16], [-.17, 1.33], [0, 1.42], [.17, 1.33], [.19, 1.16], [.07, 1.02], [0, .9]].map(([x, y]) => V(x, y)), .075, lum('#ff2140'), t); boule(t, .09, lum('#ff2140'), 0, .73); }],
-    cornes: ['Cornes', ({ tete: t }) => deux((s) => tube([V(s * .42, .45), V(s * .6, .7), V(s * .62, .95), V(s * .5, 1.12)], .1, mat('#b01024', .4), t))],
-    bonnet: ['Bonnet', ({ tete: t }) => { coque(t, mat('#24262e', .95), 1.08, 1.15); { const o = anneau(t, .72, .1, mat(RO, .95), 0, .3); o.scale.set(1.1, .92, 1); } boule(t, .17, mat(BL, .95), 0, .8); }],
-    cone: ['Cône de chantier', ({ tete: t }) => { rbox(.92, .07, .92, .03, mat('#f0761a', .6), t, 0, .62, 0); cone(t, .37, .9, mat('#f0761a', .6), 0, 1.08); cyl(t, .235, .165, .17, mat(BL), 0, 1.06); }],
-    casque: ['Casque de chantier', ({ tete: t }) => { coque(t, mat('#f5bd1f', .4), 1.09, 1.2); cyl(t, .95, .95, .06, mat('#f5bd1f', .4), 0, .3, .03).scale.z = .9; rbox(.16, .1, 1.0, .04, mat('#f5bd1f', .4), t, 0, .7, 0); }],
-    audio: ['Casque audio', ({ tete: t }) => { tube(Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + i / 12 * Math.PI; return V(Math.sin(a) * .88, .02 + Math.cos(a) * .76); }), .08, mat(NO, .5), t); deux((s) => { const q = cyl(t, .33, .33, .22, mat(RO, .5), s * .86, -.02); q.rotation.z = Math.PI / 2; const u = cyl(t, .18, .18, .05, mat(BL), s * .98, -.02); u.rotation.z = Math.PI / 2; }); }],
-    helice: ['Hélice', ({ tete: t }) => { cyl(t, .05, .05, .32, mat('#8b919c', .3, .7), 0, .76); rbox(1.4, .05, .2, .02, mat(BL), t, 0, .93, 0).rotation.y = .6; boule(t, .1, mat(RO), 0, .96); }],
-    toque: ['Toque', ({ tete: t }) => { cyl(t, .44, .47, .36, mat(BL, .9), 0, .76); for (let i = 0; i < 6; i++) boule(t, .28, mat(BL, .9), Math.cos(i * 1.05) * .28, 1.05, Math.sin(i * 1.05) * .28); }],
-    pousse: ['Petite pousse', ({ tete: t }) => { tube([V(0, .58), V(.03, .8), V(0, .98)], .045, mat('#2f8a4a', .7), t); deux((s) => { const q = boule(t, .22, mat('#45b566', .7), s * .22, 1.05); q.scale.set(1.1, .35, .6); q.rotation.z = s * .5; }); }],
-    crete: ['Crête', ({ tete: t }) => { for (let i = 0; i < 6; i++) { const a = -.75 + i * .34, q = cone(t, .13, .5, mat('#ff2fa0', .6), 0, Math.cos(a) * .74, -Math.sin(a) * .72, 8); q.rotation.x = -a; } }],
-  } },
-  yeux: { nom: 'Yeux', choix: {
-    ronds: ['Tranquilles', yeux((t, f, m) => deux((s) => plaque(f, s * .22, -.02, carre(.075, .13, 3), .02, m, t)))],
-    malins: ['Malins', yeux((t, f, m) => deux((s) => plaque(f, s * .24, -.01, poly([[-.13 * s, .04], [.13 * s, .11], [.11 * s, -.1], [-.11 * s, -.09]]), .02, m, t)))],
-    heureux: ['Heureux', yeux((t, f, m) => deux((s) => trait(f, [[-.11, -.07], [-.06, .04], [0, .075], [.06, .04], [.11, -.07]].map(([x, y]) => [x + s * .23, y]), .034, m, t)))],
-    fatigues: ['Fatigués', yeux((t, f, m) => deux((s) => { trait(f, [[s * .23 - .12, .02], [s * .23 + .12, .02]], .032, m, t); trait(f, [[s * .23 - .08, -.09], [s * .23 + .08, -.09]], .014, m, t); }))],
-    cyclope: ['Cyclope', yeux((t, f, m) => { plaque(f, 0, 0, carre(.2, .2, 2), .02, m, t); plaque((x, y) => f(x, y) + .035, .03, .02, carre(.09, .09, 2), .01, lum('#ff2140'), t); })],
-    coeurs: ['Cœurs', yeux((t, f) => deux((s) => plaque(f, s * .24, -.01, poly([[0, .06], [.05, .12], [.11, .12], [.15, .05], [.1, -.04], [0, -.14], [-.1, -.04], [-.15, .05], [-.11, .12], [-.05, .12]]), .02, lum('#ff5b7d'), t)))],
-    etoiles: ['Étoiles', yeux((t, f) => deux((s) => plaque(f, s * .24, 0, poly(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? .07 : .16; return [Math.cos(a) * k, Math.sin(a) * k]; })), .02, lum('#ffd34d'), t)))],
-    pixels: ['Pixels', yeux((t, f, m) => deux((s) => [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => plaque(f, s * .24 + a * .075, b * .075, carre(.034, .034, 20), .01, m, t))))],
-    colere: ['En colère', yeux((t, f, m) => deux((s) => { plaque(f, s * .23, -.05, carre(.075, .1, 3), .02, m, t); trait(f, [[s * .11, .08], [s * .36, .17]], .028, lum('#ff2140'), t); }))],
-    lunettes: ['Lunettes noires', ({ tete: t, f }) => { const g = (x, y) => f(x, y) + .07; deux((s) => plaque(g, s * .26, -.02, carre(.23, .17, 4), .04, mat('#ff8b1a', .15, .3), t)); trait(g, [[-.1, .05], [.1, .05]], .03, mat('#d8d9de', .3, .6), t); }],
-  } },
-  haut: { nom: 'Haut', choix: {
-    rien: ['Rien', null],
-    bq: ['T-shirt BQ', haut(NO, (c) => SIGNE(c, '#ff2140', .05, .95))],
-    mariniere: ['Marinière', haut(BL, (c) => { [.16, .02, -.12].forEach((y) => raye(c, y, '#24407a')); })],
-    chantier: ['Gilet de chantier', haut('#f0761a', (c) => { raye(c, -.08, '#e6f25a'); deux((s) => rbox(.1, .52, .66, .03, mat('#e6f25a', .8), c, s * .24, .04, 0)); }, null)],
-    cuir: ['Blouson', haut('#26272e', (c) => { deux((s) => plaque(() => dev, s * .14, .13, poly([[-.1 * s, .17], [.13 * s, .17], [.03 * s, -.12]]), .05, mat('#3a3c46', .5), c)); trait(() => dev, [[0, .08], [0, -.26]], .016, mat('#c9ccd4', .3, .7), c); })],
-    smoking: ['Smoking', haut(NO, (c) => { plaque(() => dev, 0, .07, poly([[-.17, .22], [.17, .22], [.02, -.24], [-.02, -.24]]), .04, mat(BL, .7), c); deux((s) => { const q = cone(c, .09, .16, mat(RO), s * .08, .24, dev + .06, 12); q.rotation.z = s * Math.PI / 2; }); })],
-    blouse: ['Blouse de labo', haut(BL, (c) => { cyl(c, .5, .43, .4, mat(BL, .9), 0, -.36, 0, true).scale.z = .75; trait(() => dev, [[0, .22], [0, -.24]], .012, mat('#a9adb8'), c); rbox(.17, .13, .03, .01, mat('#a9adb8'), c, .22, .08, dev); trait(() => dev + .02, [[.2, .1], [.2, .2]], .016, mat(RO), c); })],
-    echarpe: ['Écharpe', ({ corps: c }) => { const o = anneau(c, .31, .13, mat(RO, .95), 0, .36); o.scale.set(1.15, 1, .8); rbox(.2, .5, .1, .04, mat(RO, .95), c, .22, .06, .36).rotation.z = .12; rbox(.21, .07, .11, .02, mat(BL, .95), c, .25, -.12, .37).rotation.z = .12; }],
-    sport: ['Veste de sport', haut('#1f9d63', (c, r) => { trait(() => dev, [[0, .26], [0, -.26]], .014, mat(BL), c); r.bras.forEach((b) => tronc(V(b.userData.cote * .09, .02, .0), V(...b.userData.main).multiplyScalar(.6).add(V(b.userData.cote * .1, 0, 0)), .09, .09, mat(BL, .8), b)); })],
-    plastron: ['Plastron', ({ corps: c }) => { rbox(.92, .56, .66, .16, mat('#8b919c', .25, .85), c, 0, .04, 0); plaque(() => .335, 0, .05, poly([[-.2, .17], [.2, .17], [.16, -.1], [0, -.22], [-.16, -.1]]), .05, mat(OR, .25, .8), c); deux((s) => { const q = boule(c, .24, mat('#8b919c', .25, .85), s * .5, .26, 0, Math.PI / 2); q.rotation.z = -s * .5; }); }],
-  } },
-  bas: { nom: 'Bas', choix: {
-    rien: ['Rien', null],
-    jean: ['Jean et baskets', bas('#2d4f8c', BL)],
-    jogging: ['Jogging', bas('#2a2c34', RO, { plus: ({ jambes }) => jambes.forEach((j) => rbox(.03, .4, .1, .01, mat(BL), j, j.userData.cote * .185, .03, 0)) })],
-    short: ['Short de bain', bas('#f277b0', '#e9c49a', { court: true })],
-    costume: ['Pantalon chic', bas(NO, '#5a3420')],
-    chantier: ['Pantalon de travail', bas('#c98a35', '#4a3018', { plus: ({ corps }) => rbox(.9, .08, .64, .03, mat('#4a3018'), corps, 0, -.17, 0) })],
-    kilt: ['Kilt', ({ corps: c, jambes }) => { cyl(c, .56, .42, .4, mat(RO, .9), 0, -.38, 0, true).scale.z = .8; for (const y of [-.3, -.46]) { const o = anneau(c, y === -.3 ? .47 : .525, .02, mat('#17301f'), 0, y); o.scale.set(1, .8, 1); } jambes.forEach((j) => rbox(.34, .2, .5, .08, mat(NO), j, 0, -.23, .05)); }],
-    palmes: ['Palmes', ({ jambes }) => jambes.forEach((j) => { rbox(.36, .2, .42, .08, mat('#f5bd1f', .5), j, 0, -.2, 0); rbox(.5, .08, .62, .03, mat('#f5bd1f', .5), j, j.userData.cote * .05, -.29, .42); })],
-    armure: ['Jambières', ({ corps: c, jambes }) => { rbox(.86, .18, .62, .07, mat('#8b919c', .25, .85), c, 0, -.24, 0); jambes.forEach((j) => { rbox(.38, .4, .44, .1, mat('#8b919c', .25, .85), j, 0, 0, 0); rbox(.38, .2, .54, .08, mat(OR, .25, .8), j, 0, -.23, .05); }); }],
-  } },
-  dos: { nom: 'Dos', choix: {
-    rien: ['Rien', null],
-    ange: ['Ailes d’ange', (r) => deux((s) => { for (let i = 0; i < 4; i++) { const q = boule(r.corps, .3, mat(BL, .9), s * (.62 + i * .1), .52 - i * .22, -.44); q.scale.set(1.75 - i * .3, .42, .3); q.rotation.z = s * (.75 - i * .32); } })],
-    demon: ['Ailes de chauve-souris', aile([[0, .1], [.35, .62], [1.12, .74], [1.02, .3], [.8, .34], [.76, -.08], [.52, .02], [.42, -.32], [.16, -.12]], '#8c1024')],
-    cape: ['Cape', ({ corps: c }) => { const g = new T.PlaneGeometry(1, 1, 12, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = .5 - P.getY(i), v = P.getX(i); P.setXYZ(i, v * (.8 + u * .55), .34 - u * 1.12, -.36 - u * .32 - Math.cos(v * 9) * .04 * u); } g.computeVertexNormals(); pose(g, mat(RO, .85), c); }],
-    fusee: ['Réacteur dorsal', ({ corps: c }) => deux((s) => { cyl(c, .17, .17, .55, mat('#8b919c', .3, .7), s * .21, .06, -.46); boule(c, .17, mat(RO, .4), s * .21, .34, -.46); cyl(c, .19, .11, .13, mat(NO), s * .21, -.27, -.46); const q = cone(c, .11, .4, lum('#ffa53a'), s * .21, -.52, -.46); q.rotation.x = Math.PI; })],
-    escargot: ['Coquille', ({ corps: c }) => { const q = pose(new T.TorusGeometry(.27, .2, 14, 32), mat('#c98a5b', .5), c, 0, .1, -.52); q.rotation.y = Math.PI / 2; const w = cyl(c, .13, .13, .36, mat('#7d4a2a', .5), 0, .1, -.52); w.rotation.z = Math.PI / 2; }],
-    cle: ['Clé mécanique', ({ corps: c }) => { const q = cyl(c, .05, .05, .4, mat(OR, .3, .8), 0, .06, -.5); q.rotation.x = Math.PI / 2; deux((s) => pose(new T.TorusGeometry(.17, .06, 10, 28), mat(OR, .3, .8), c, s * .2, .06, -.7)); }],
-  } },
-  mains: { nom: 'Mains', choix: {
-    rien: ['Rien', null],
-    griffes: ['Griffes', ({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; for (const k of [-1, 0, 1]) { const q = cone(b, .055, .42, mat('#d9dbe2', .2, .8), x + k * .09, y - .2, z + .12, 8); q.rotation.x = Math.PI - .35; } })],
-    boxe: ['Gants de boxe', ({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .25, mat(RO, .35), x, y - .06, z + .04); cyl(b, .17, .17, .1, mat(BL), x, y + .13, z); })],
-    pinces: ['Pinces', ({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .18, mat('#f0561a', .4), x, y - .02, z); for (const k of [-1, 1]) { const q = boule(b, .2, mat('#f0561a', .4), x + k * .1, y - .22, z + .06); q.scale.set(.45, 1.15, .6); q.rotation.z = -k * .25; } })],
-    moufles: ['Moufles', ({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .2, mat('#3b7fd4', .95), x, y - .05, z).scale.set(.9, 1.1, .9); anneau(b, .14, .06, mat(BL, .95), x, y + .12, z); })],
-    crochet: ['Crochet', ({ bras }) => { const b = bras[1], [x, y, z] = b.userData.main; cyl(b, .15, .12, .14, mat(OR, .3, .8), x, y, z); tube([V(x, y - .06, z), V(x, y - .24, z), V(x + .1, y - .38, z), V(x + .22, y - .3, z), V(x + .22, y - .2, z)], .038, mat('#d9dbe2', .2, .85), b); }],
-  } },
+const PIECES = {
+  tete: {
+    rien: [null],
+    hautdeforme: [({ tete: t }) => { cyl(t, .8, .8, .06, mat(NO, .5), 0, .56).scale.z = .9; cyl(t, .44, .5, .66, mat(NO, .5), 0, .9); cyl(t, .465, .47, .15, mat(RO, .7), 0, .67); }],
+    halo: [({ tete: t }) => { const o = anneau(t, .46, .055, lum('#ffe9a8'), 0, 1.0); o.rotation.x += .12; const h = anneau(t, .46, .12, verre('#ffd76a', .25), 0, 1.0); h.rotation.x += .12; }],
+    casquette: [({ tete: t }) => { coque(t, mat(RO, .8)); rbox(1.0, .07, .62, .03, mat(RO, .8), t, 0, .33, .82); boule(t, .06, mat(BL), 0, .68); }],
+    couronne: [({ tete: t }) => { cyl(t, .44, .48, .24, mat(OR, .25, .75), 0, .72, 0, true); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; cone(t, .1, .3, mat(OR, .25, .75), Math.sin(a) * .46, .94, Math.cos(a) * .46, 4); if (i % 2) boule(t, .05, mat(RO, .2), Math.sin(a) * .48, .72, Math.cos(a) * .48); } }],
+    question: [({ tete: t }) => { tube([[-.2, 1.16], [-.17, 1.33], [0, 1.42], [.17, 1.33], [.19, 1.16], [.07, 1.02], [0, .9]].map(([x, y]) => V(x, y)), .075, lum('#ff2140'), t); boule(t, .09, lum('#ff2140'), 0, .73); }],
+    cornes: [({ tete: t }) => deux((s) => tube([V(s * .42, .45), V(s * .6, .7), V(s * .62, .95), V(s * .5, 1.12)], .1, mat('#b01024', .4), t))],
+    bonnet: [({ tete: t }) => { coque(t, mat('#24262e', .95), 1.08, 1.15); { const o = anneau(t, .72, .1, mat(RO, .95), 0, .3); o.scale.set(1.1, .92, 1); } boule(t, .17, mat(BL, .95), 0, .8); }],
+    cone: [({ tete: t }) => { rbox(.92, .07, .92, .03, mat('#f0761a', .6), t, 0, .62, 0); cone(t, .37, .9, mat('#f0761a', .6), 0, 1.08); cyl(t, .235, .165, .17, mat(BL), 0, 1.06); }],
+    casque: [({ tete: t }) => { coque(t, mat('#f5bd1f', .4), 1.09, 1.2); cyl(t, .95, .95, .06, mat('#f5bd1f', .4), 0, .3, .03).scale.z = .9; rbox(.16, .1, 1.0, .04, mat('#f5bd1f', .4), t, 0, .7, 0); }],
+    audio: [({ tete: t }) => { tube(Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + i / 12 * Math.PI; return V(Math.sin(a) * .88, .02 + Math.cos(a) * .76); }), .08, mat(NO, .5), t); deux((s) => { const q = cyl(t, .33, .33, .22, mat(RO, .5), s * .86, -.02); q.rotation.z = Math.PI / 2; const u = cyl(t, .18, .18, .05, mat(BL), s * .98, -.02); u.rotation.z = Math.PI / 2; }); }],
+    helice: [({ tete: t }) => { cyl(t, .05, .05, .32, mat('#8b919c', .3, .7), 0, .76); rbox(1.4, .05, .2, .02, mat(BL), t, 0, .93, 0).rotation.y = .6; boule(t, .1, mat(RO), 0, .96); }],
+    toque: [({ tete: t }) => { cyl(t, .44, .47, .36, mat(BL, .9), 0, .76); for (let i = 0; i < 6; i++) boule(t, .28, mat(BL, .9), Math.cos(i * 1.05) * .28, 1.05, Math.sin(i * 1.05) * .28); }],
+    pousse: [({ tete: t }) => { tube([V(0, .58), V(.03, .8), V(0, .98)], .045, mat('#2f8a4a', .7), t); deux((s) => { const q = boule(t, .22, mat('#45b566', .7), s * .22, 1.05); q.scale.set(1.1, .35, .6); q.rotation.z = s * .5; }); }],
+    crete: [({ tete: t }) => { for (let i = 0; i < 6; i++) { const a = -.75 + i * .34, q = cone(t, .13, .5, mat('#ff2fa0', .6), 0, Math.cos(a) * .74, -Math.sin(a) * .72, 8); q.rotation.x = -a; } }],
+  },
+  yeux: {
+    ronds: [yeux((t, f, m) => deux((s) => plaque(f, s * .22, -.02, carre(.075, .13, 3), .02, m, t)))],
+    malins: [yeux((t, f, m) => deux((s) => plaque(f, s * .24, -.01, poly([[-.13 * s, .04], [.13 * s, .11], [.11 * s, -.1], [-.11 * s, -.09]]), .02, m, t)))],
+    heureux: [yeux((t, f, m) => deux((s) => trait(f, [[-.11, -.07], [-.06, .04], [0, .075], [.06, .04], [.11, -.07]].map(([x, y]) => [x + s * .23, y]), .034, m, t)))],
+    fatigues: [yeux((t, f, m) => deux((s) => { trait(f, [[s * .23 - .12, .02], [s * .23 + .12, .02]], .032, m, t); trait(f, [[s * .23 - .08, -.09], [s * .23 + .08, -.09]], .014, m, t); }))],
+    cyclope: [yeux((t, f, m) => { plaque(f, 0, 0, carre(.2, .2, 2), .02, m, t); plaque((x, y) => f(x, y) + .035, .03, .02, carre(.09, .09, 2), .01, lum('#ff2140'), t); })],
+    coeurs: [yeux((t, f) => deux((s) => plaque(f, s * .24, -.01, poly([[0, .06], [.05, .12], [.11, .12], [.15, .05], [.1, -.04], [0, -.14], [-.1, -.04], [-.15, .05], [-.11, .12], [-.05, .12]]), .02, lum('#ff5b7d'), t)))],
+    etoiles: [yeux((t, f) => deux((s) => plaque(f, s * .24, 0, poly(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? .07 : .16; return [Math.cos(a) * k, Math.sin(a) * k]; })), .02, lum('#ffd34d'), t)))],
+    pixels: [yeux((t, f, m) => deux((s) => [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => plaque(f, s * .24 + a * .075, b * .075, carre(.034, .034, 20), .01, m, t))))],
+    colere: [yeux((t, f, m) => deux((s) => { plaque(f, s * .23, -.05, carre(.075, .1, 3), .02, m, t); trait(f, [[s * .11, .08], [s * .36, .17]], .028, lum('#ff2140'), t); }))],
+    lunettes: [({ tete: t, f }) => { const g = (x, y) => f(x, y) + .07; deux((s) => plaque(g, s * .26, -.02, carre(.23, .17, 4), .04, mat('#ff8b1a', .15, .3), t)); trait(g, [[-.1, .05], [.1, .05]], .03, mat('#d8d9de', .3, .6), t); }],
+  },
+  haut: {
+    rien: [null],
+    bq: [haut(NO, (c) => SIGNE(c, '#ff2140', .05, .95))],
+    mariniere: [haut(BL, (c) => { [.16, .02, -.12].forEach((y) => raye(c, y, '#24407a')); })],
+    chantier: [haut('#f0761a', (c) => { raye(c, -.08, '#e6f25a'); deux((s) => rbox(.1, .52, .66, .03, mat('#e6f25a', .8), c, s * .24, .04, 0)); }, null)],
+    cuir: [haut('#26272e', (c) => { deux((s) => plaque(() => dev, s * .14, .13, poly([[-.1 * s, .17], [.13 * s, .17], [.03 * s, -.12]]), .05, mat('#3a3c46', .5), c)); trait(() => dev, [[0, .08], [0, -.26]], .016, mat('#c9ccd4', .3, .7), c); })],
+    smoking: [haut(NO, (c) => { plaque(() => dev, 0, .07, poly([[-.17, .22], [.17, .22], [.02, -.24], [-.02, -.24]]), .04, mat(BL, .7), c); deux((s) => { const q = cone(c, .09, .16, mat(RO), s * .08, .24, dev + .06, 12); q.rotation.z = s * Math.PI / 2; }); })],
+    blouse: [haut(BL, (c) => { cyl(c, .5, .43, .4, mat(BL, .9), 0, -.36, 0, true).scale.z = .75; trait(() => dev, [[0, .22], [0, -.24]], .012, mat('#a9adb8'), c); rbox(.17, .13, .03, .01, mat('#a9adb8'), c, .22, .08, dev); trait(() => dev + .02, [[.2, .1], [.2, .2]], .016, mat(RO), c); })],
+    echarpe: [({ corps: c }) => { const o = anneau(c, .31, .13, mat(RO, .95), 0, .36); o.scale.set(1.15, 1, .8); rbox(.2, .5, .1, .04, mat(RO, .95), c, .22, .06, .36).rotation.z = .12; rbox(.21, .07, .11, .02, mat(BL, .95), c, .25, -.12, .37).rotation.z = .12; }],
+    sport: [haut('#1f9d63', (c, r) => { trait(() => dev, [[0, .26], [0, -.26]], .014, mat(BL), c); r.bras.forEach((b) => tronc(V(b.userData.cote * .09, .02, .0), V(...b.userData.main).multiplyScalar(.6).add(V(b.userData.cote * .1, 0, 0)), .09, .09, mat(BL, .8), b)); })],
+    plastron: [({ corps: c }) => { rbox(.92, .56, .66, .16, mat('#8b919c', .25, .85), c, 0, .04, 0); plaque(() => .335, 0, .05, poly([[-.2, .17], [.2, .17], [.16, -.1], [0, -.22], [-.16, -.1]]), .05, mat(OR, .25, .8), c); deux((s) => { const q = boule(c, .24, mat('#8b919c', .25, .85), s * .5, .26, 0, Math.PI / 2); q.rotation.z = -s * .5; }); }],
+  },
+  bas: {
+    rien: [null],
+    jean: [bas('#2d4f8c', BL)],
+    jogging: [bas('#2a2c34', RO, { plus: ({ jambes }) => jambes.forEach((j) => rbox(.03, .4, .1, .01, mat(BL), j, j.userData.cote * .185, .03, 0)) })],
+    short: [bas('#f277b0', '#e9c49a', { court: true })],
+    costume: [bas(NO, '#5a3420')],
+    chantier: [bas('#c98a35', '#4a3018', { plus: ({ corps }) => rbox(.9, .08, .64, .03, mat('#4a3018'), corps, 0, -.17, 0) })],
+    kilt: [({ corps: c, jambes }) => { cyl(c, .56, .42, .4, mat(RO, .9), 0, -.38, 0, true).scale.z = .8; for (const y of [-.3, -.46]) { const o = anneau(c, y === -.3 ? .47 : .525, .02, mat('#17301f'), 0, y); o.scale.set(1, .8, 1); } jambes.forEach((j) => rbox(.34, .2, .5, .08, mat(NO), j, 0, -.23, .05)); }],
+    palmes: [({ jambes }) => jambes.forEach((j) => { rbox(.36, .2, .42, .08, mat('#f5bd1f', .5), j, 0, -.2, 0); rbox(.5, .08, .62, .03, mat('#f5bd1f', .5), j, j.userData.cote * .05, -.29, .42); })],
+    armure: [({ corps: c, jambes }) => { rbox(.86, .18, .62, .07, mat('#8b919c', .25, .85), c, 0, -.24, 0); jambes.forEach((j) => { rbox(.38, .4, .44, .1, mat('#8b919c', .25, .85), j, 0, 0, 0); rbox(.38, .2, .54, .08, mat(OR, .25, .8), j, 0, -.23, .05); }); }],
+  },
+  dos: {
+    rien: [null],
+    ange: [(r) => deux((s) => { for (let i = 0; i < 4; i++) { const q = boule(r.corps, .3, mat(BL, .9), s * (.62 + i * .1), .52 - i * .22, -.44); q.scale.set(1.75 - i * .3, .42, .3); q.rotation.z = s * (.75 - i * .32); } })],
+    demon: [aile([[0, .1], [.35, .62], [1.12, .74], [1.02, .3], [.8, .34], [.76, -.08], [.52, .02], [.42, -.32], [.16, -.12]], '#8c1024')],
+    cape: [({ corps: c }) => { const g = new T.PlaneGeometry(1, 1, 12, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = .5 - P.getY(i), v = P.getX(i); P.setXYZ(i, v * (.8 + u * .55), .34 - u * 1.12, -.36 - u * .32 - Math.cos(v * 9) * .04 * u); } g.computeVertexNormals(); pose(g, mat(RO, .85), c); }],
+    fusee: [({ corps: c }) => deux((s) => { cyl(c, .17, .17, .55, mat('#8b919c', .3, .7), s * .21, .06, -.46); boule(c, .17, mat(RO, .4), s * .21, .34, -.46); cyl(c, .19, .11, .13, mat(NO), s * .21, -.27, -.46); const q = cone(c, .11, .4, lum('#ffa53a'), s * .21, -.52, -.46); q.rotation.x = Math.PI; })],
+    escargot: [({ corps: c }) => { const q = pose(new T.TorusGeometry(.27, .2, 14, 32), mat('#c98a5b', .5), c, 0, .1, -.52); q.rotation.y = Math.PI / 2; const w = cyl(c, .13, .13, .36, mat('#7d4a2a', .5), 0, .1, -.52); w.rotation.z = Math.PI / 2; }],
+    cle: [({ corps: c }) => { const q = cyl(c, .05, .05, .4, mat(OR, .3, .8), 0, .06, -.5); q.rotation.x = Math.PI / 2; deux((s) => pose(new T.TorusGeometry(.17, .06, 10, 28), mat(OR, .3, .8), c, s * .2, .06, -.7)); }],
+  },
+  mains: {
+    rien: [null],
+    griffes: [({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; for (const k of [-1, 0, 1]) { const q = cone(b, .055, .42, mat('#d9dbe2', .2, .8), x + k * .09, y - .2, z + .12, 8); q.rotation.x = Math.PI - .35; } })],
+    boxe: [({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .25, mat(RO, .35), x, y - .06, z + .04); cyl(b, .17, .17, .1, mat(BL), x, y + .13, z); })],
+    pinces: [({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .18, mat('#f0561a', .4), x, y - .02, z); for (const k of [-1, 1]) { const q = boule(b, .2, mat('#f0561a', .4), x + k * .1, y - .22, z + .06); q.scale.set(.45, 1.15, .6); q.rotation.z = -k * .25; } })],
+    moufles: [({ bras }) => bras.forEach((b) => { const [x, y, z] = b.userData.main; boule(b, .2, mat('#3b7fd4', .95), x, y - .05, z).scale.set(.9, 1.1, .9); anneau(b, .14, .06, mat(BL, .95), x, y + .12, z); })],
+    crochet: [({ bras }) => { const b = bras[1], [x, y, z] = b.userData.main; cyl(b, .15, .12, .14, mat(OR, .3, .8), x, y, z); tube([V(x, y - .06, z), V(x, y - .24, z), V(x + .1, y - .38, z), V(x + .22, y - .3, z), V(x + .22, y - .2, z)], .038, mat('#d9dbe2', .2, .85), b); }],
+  },
 };
-export const TENUE = { couleur: 'blanc', tete: 'rien', yeux: 'ronds', haut: 'rien', bas: 'rien', dos: 'rien', mains: 'rien' };
-export const tenueValable = (t) => { const o = {}; o.couleur = TEINTE[t?.couleur] ? t.couleur : TENUE.couleur; for (const k in COSMETIQUES) o[k] = Object.hasOwn(COSMETIQUES[k].choix, t?.[k]) ? t[k] : TENUE[k]; return o; };
 
 /* Le robot. pas : 0 à 1, l'avancée dans un cycle de marche (null : immobile). etat : 'ko' (en panne), 'mutin' (visage rouge), 'joie', 'fantome'. */
 export function robot(p, tenue, { pas = null, etat = '', tourne = 0, x = 0, z = 0, taille = 1 } = {}) {
@@ -148,23 +143,9 @@ export function robot(p, tenue, { pas = null, etat = '', tourne = 0, x = 0, z = 
   if (etat === 'fantome') jambes.forEach((j) => { j.visible = false; });
   const r = { tete: t, f: h.f, corps, bras, jambes, c, ko, mutin: etat === 'mutin' };
   if (ko) deux((s) => { const f = (a, b) => h.f(a, b) + .05; trait(f, [[s * .23 - .09, -.1], [s * .23 + .09, .08]], .03, lum('#fff'), t); trait(f, [[s * .23 - .09, .08], [s * .23 + .09, -.1]], .03, lum('#fff'), t); });
-  for (const k in COSMETIQUES) if (!(ko && k === 'yeux')) COSMETIQUES[k].choix[t0[k]][1]?.(r);
+  for (const k in PIECES) if (!(ko && k === 'yeux')) PIECES[k][t0[k]]?.[0]?.(r);
   return g0;
 }
 /* lumières de vestiaire */
 export function studio(s, r = 6) { s.add(new T.HemisphereLight('#ffffff', '#40141c', 1.1)); const d = new T.DirectionalLight('#ffffff', 2.1); d.position.set(-3, 6, 6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); d.shadow.normalBias = .03; s.add(d); const e = new T.DirectionalLight('#ff3048', 1.6); e.position.set(5, 3, -5); s.add(e); }
 export { T };
-
-/* Des ensembles entiers, de la tête aux pieds : un clic et tout est mis. Le joueur garde sa couleur. */
-export const ENSEMBLES = {
-  soiree: ['Grande soirée', { tete: 'hautdeforme', yeux: 'malins', haut: 'smoking', bas: 'costume', dos: 'rien', mains: 'rien' }],
-  ange: ['Ange', { tete: 'halo', yeux: 'heureux', haut: 'blouse', bas: 'rien', dos: 'ange', mains: 'rien' }],
-  demon: ['Démon', { tete: 'cornes', yeux: 'colere', haut: 'cuir', bas: 'costume', dos: 'demon', mains: 'griffes' }],
-  chantier: ['Chantier', { tete: 'casque', yeux: 'fatigues', haut: 'chantier', bas: 'chantier', dos: 'rien', mains: 'moufles' }],
-  chevalier: ['Chevalier', { tete: 'couronne', yeux: 'ronds', haut: 'plastron', bas: 'armure', dos: 'cape', mains: 'rien' }],
-  gamer: ['Gamer', { tete: 'audio', yeux: 'pixels', haut: 'bq', bas: 'jogging', dos: 'rien', mains: 'rien' }],
-  plage: ['Plage', { tete: 'casquette', yeux: 'lunettes', haut: 'rien', bas: 'short', dos: 'rien', mains: 'rien' }],
-  mer: ['Fruit de mer', { tete: 'bonnet', yeux: 'cyclope', haut: 'mariniere', bas: 'palmes', dos: 'escargot', mains: 'pinces' }],
-  boxeur: ['Boxeur', { tete: 'crete', yeux: 'colere', haut: 'sport', bas: 'jogging', dos: 'rien', mains: 'boxe' }],
-  jouet: ['Jouet mécanique', { tete: 'helice', yeux: 'etoiles', haut: 'echarpe', bas: 'jean', dos: 'cle', mains: 'rien' }],
-};

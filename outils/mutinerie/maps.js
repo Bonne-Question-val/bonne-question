@@ -235,3 +235,29 @@ export const lycee = {
     plante(63.4, 34.6); plante(26.8, 31.6); caisse(79.2, 49.1, .9); caisse(45.6, 52.2, .9);
   },
 };
+
+/* L'avant-salle, une par map : mêmes murs et mêmes postes, décor différent. */
+const avant = (o) => ({ w: 28, h: 16, bouton: [14, 8.4], depart: [14, 8.6], trappes: [], cameras: [], taches: [], couloirs: [], cloisons: [[8.2, 2, .5, 3.4], [19.3, 2, .5, 3.4], [8.2, 11, .5, 3], [19.3, 11, .5, 3]],
+  postes: [{ id: 'vestiaire', x: 4.8, z: 5 }, { id: 'carte', x: 14, z: 4.4 }, { id: 'regles', x: 23.2, z: 5 }], ...o });
+const planche = (w) => new T.MeshBasicMaterial({ map: tex(768, 174, (g, W, H) => { g.fillStyle = '#14060a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ff2140'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); g.lineWidth = 6; g.strokeStyle = '#ece7ea'; for (const [x, y, a, b] of [[60, 30, 120, 60], [230, 26, 150, 50], [430, 30, 110, 64], [600, 24, 110, 54], [90, 112, 130, 40], [300, 96, 170, 56], [540, 110, 150, 40]]) g.strokeRect(x, y, a, b); g.beginPath(); g.moveTo(180, 60); g.lineTo(230, 50); g.moveTo(380, 50); g.lineTo(430, 60); g.moveTo(540, 50); g.lineTo(600, 50); g.moveTo(220, 132); g.lineTo(300, 126); g.moveTo(470, 126); g.lineTo(540, 130); g.stroke(); g.fillStyle = '#ff2140'; g.beginPath(); g.arc(385, 124, 14, 0, 7); g.fill(); }) });
+const miroir = (x, z) => { bx(x, z, 1.5, .25, 2.1, K.boisC); mur(x + .75, z + .21, 1.2, 1.8, new T.MeshBasicMaterial({ color: '#bcd6ea' }), .15); };
+export const accueilLycee = avant({
+  nom: 'Hall du lycée', mur: ['#5a4a46', '#7d6a63'], sol: ['damier', '#c9c0b8', '#a89d95', 2],
+  salles: [{ id: 'hall', n: 'Hall', r: [2, 2, 24, 12], sol: ['damier', '#d8d0c8', '#a5353f', 2.4], lum: '#ffe6c8', li: 24, neon: G.rouge }],
+  deco() {
+    casiers(2.4, 2.1, 3, K.rouge); miroir(5, 2.1); bx(6.8, 2.1, 1.2, .9, 2, K.boisC); banc(3, 11.6, 3.4); tapis(3.4, 4.2, 3.2, 2.2, '#7d1428');
+    mur(14, 2, 7, 1.6, planche(7), .8); bx(12.6, 2.6, 2.8, 1.1, 1, K.bois); bx(13, 2.8, 2, .7, .06, K.blanc, 1, .01); cy(14, 8.4, .02, .02, K.noir);
+    tapis(11, 6.4, 6, 4.4, '#5a1626'); bx(21.8, 2.3, 2.8, 1.2, 1.05, K.bois); ecran(23.2, 1.6, 2.9, 1.5, .85, G.amb); bx(20.3, 2.1, 1.1, .8, 2, K.gris); mur(25.2, 2, 1.2, 1.1, texte(['RÈGLES'], 1.2, 1.1, { bg: '#ece7ea', c: '#c0132a', pw: 256, f: "900 72px Big" }), 1);
+    assise(21.4, 11.8, 3.6, 1.2, K.rouge, 's'); plante(2.9, 9.6); plante(25.2, 9.6); plante(18.4, 2.9); plante(9.6, 2.9); bx(12, 13, 4, .7, .5, K.gris); bx(12.1, 13.1, 3.8, .5, .6, K.vert, .4); ballon(10.4, 11.6, orange);
+  },
+});
+export const accueilCentrale = avant({
+  nom: 'Sas de la centrale', mur: ['#2f3038', '#4a4d59'], sol: ['tole', '#3b3e49', '#555a69', 3],
+  salles: [{ id: 'hall', n: 'Sas', r: [2, 2, 24, 12], sol: ['tole', '#3d4250', '#5a6274', 3.4], lum: '#cfe0ff', li: 40, neon: G.amb }],
+  deco() {
+    for (let i = 0; i < 2; i++) bx(2.4 + i * 1.15, 2.1, 1.05, 1.1, 2.2, i ? K.gris : K.rouge); miroir(5, 2.1); combi(7.4, 2.9); bande(3.4, 4, 3.2, .35); banc(3, 11.6, 3.4);
+    mur(14, 2, 7, 1.6, planche(7), .8); bx(12.4, 2.6, 3.2, 1.1, 1, K.gris); for (let i = 0; i < 5; i++) bx(12.7 + i * .55, 2.9, .3, .3, .08, [G.rouge, G.amb, G.vert, G.bleu, G.blanc][i], 1, .01);
+    plat(14, 8.6, 2, trefle('#e8b016', '#17171b')); cercle(14, 8.6, 2.3, '#e8b016'); bx(21.8, 2.3, 2.8, 1.2, 1.05, K.gris); ecran(22.5, 1.6, 2.9, 1.2, .8, G.bleu); ecran(23.9, 1.6, 2.9, 1.2, .8, G.rouge); armoire(20.2, 2.1, 1.2, 1, G.vert); armoire(24.8, 2.1, 1.1, 1, G.amb);
+    for (const [X, Z] of [[25.3, 12.9], [24.1, 13.2], [25.2, 11.6]]) bidon(X, Z); caisse(9.4, 12, 1.3); caisse(10.8, 12.3, 1.1); caisse(17.2, 12.2, 1.2); droit([2.3, 2.3, 2.3], [8, 2.3, 2.3], .16, K.rouge); droit([20, 2.3, 2.3], [25.7, 2.3, 2.3], .16, K.inox); bande(11.4, 13.4, 5.2, .4);
+  },
+});

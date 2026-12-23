@@ -1,5 +1,5 @@
 /* Refait les maps de Mutinerie à partir de maps.js : images (public/images/mutinerie/), grille et données (public/js/jeux/mutinerie/cartes.js).
-   « node outils/mutinerie/maps.mjs » (une à deux minutes). Dit aussi si une mission est posée à un endroit inaccessible. */
+   « node outils/mutinerie/maps.mjs », ou avec le nom d'une seule map : lycee, centrale, accueilLycee, accueilCentrale. Dit aussi si une mission est posée à un endroit inaccessible. */
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { chromium } from 'playwright';
 const R = path.join(import.meta.dirname, '..', '..'), I = R + '/public/images/mutinerie', TYPES = { js: 'text/javascript', html: 'text/html', woff2: 'font/woff2' };
 const ECHELLE = 64, CARRE = 32, PROFONDEUR = 24;   // pixels par unité ; taille d'un morceau d'image, en unités
@@ -8,8 +8,9 @@ const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swifts
 await p.goto(`http://localhost:${serveur.address().port}/outils/mutinerie/maps.html`); await p.waitForFunction('window.pret');
 fs.mkdirSync(I, { recursive: true });
 const pose = (f, url) => { const d = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(`${I}/${f}`, d); return d.length; };
-const sortie = {}, X0 = -1.5, Y0 = -3; let faute = 0;
+const sortie = fs.existsSync(R + '/public/js/jeux/mutinerie/cartes.js') ? { ...(await import('../../public/js/jeux/mutinerie/cartes.js')).default } : {}, seules = process.argv.slice(2), X0 = -1.5, Y0 = -3; let faute = 0;
 for (const id of await p.evaluate(() => Object.keys(M))) {
+  if (seules.length && !seules.includes(id)) continue;
   const d = await p.evaluate((id) => { const { deco, salles, ...m } = M[id]; return JSON.parse(JSON.stringify({ ...m, salles: salles.map(({ id, n, r, plus }) => ({ id, n, r, plus })) })); }, id);
   const L = d.w + 3, H = Math.ceil((d.h + 1.5) * .809 - Y0), nx = Math.ceil(L / CARRE), ny = Math.ceil(H / CARRE); let poids = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const w = Math.min(CARRE, L - i * CARRE), h = Math.min(CARRE, H - j * CARRE); poids += pose(`${id}-${j}${i}.webp`, await p.evaluate((a) => image(...a), [id, X0 + i * CARRE, Y0 + j * CARRE, w, h, ECHELLE, .82])); }
