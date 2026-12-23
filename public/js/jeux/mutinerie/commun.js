@@ -14,9 +14,9 @@ export const ROLES = {
   vigie: { nom: 'Vigie', camp: 'equipage', aide: 'Si on t’élimine, une alarme montre à tout le monde où c’est arrivé.' },
   enqueteur: { nom: 'Enquêteur', camp: 'equipage', aide: 'Quand tu signales une épave, tu reçois un indice sur le coupable.' },
   ange: { nom: 'Ange gardien', camp: 'equipage', aide: 'Éliminé, tu peux protéger quelqu’un pendant 10 secondes.', bouton: 'Protéger', duree: 10, attente: 35 },
-  usurpateur: { nom: 'Usurpateur', camp: 'mutins', aide: 'Prends l’apparence d’un autre joueur pendant 20 secondes.', bouton: 'Se déguiser', duree: 20, attente: 20 },
+  usurpateur: { nom: 'Usurpateur', camp: 'mutins', aide: 'Deviens la copie exacte d’un autre joueur pendant 20 secondes : couleur, tenue et pseudo.', bouton: 'Copier', duree: 20, attente: 20 },
   ombre: { nom: 'Ombre', camp: 'mutins', aide: 'Deviens invisible pendant 8 secondes.', bouton: 'Disparaître', duree: 8, attente: 25 },
-  chimiste: { nom: 'Chimiste', camp: 'mutins', aide: 'Les épaves que tu laisses se dissolvent en 20 secondes.' },
+  chimiste: { nom: 'Chimiste', camp: 'mutins', aide: 'Près d’une épave, verse ton acide : elle disparaît en 3 secondes.', bouton: 'Dissoudre', duree: 3, attente: 20 },
 };
 /* Les règles de la partie : [clé, titre, choix possibles, valeur de départ, unité] */
 export const REGLAGES = [

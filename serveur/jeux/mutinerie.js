@@ -72,9 +72,9 @@ function expulse(p, c) { const r = p.reunion, j = r.sorti === null ? null : list
 /* ---- dans la map */
 const peutPasser = (p, j) => p.regles.trappes && (j.mutin && !cache(p) || j.role === 'mecano' && j.vivant);
 function elimine(p, c, j, v) {
-  const t = c.maintenant, chimiste = j.role === 'chimiste'; v.vivant = false; v.mortLe = t; v.par = j.i; v.scan = 0; v.actif = 0; v.ecran = ''; v.trappe = null; j.elims++;
+  const t = c.maintenant; v.vivant = false; v.mortLe = t; v.par = j.i; v.scan = 0; v.actif = 0; v.ecran = ''; v.trappe = null; j.elims++;
   j.tue = t + (cache(p) ? Math.max(4, p.regles.attente / 4) : p.regles.attente) * S;
-  p.corps.push({ i: v.i, a: v.i, x: v.x, z: v.z, t, par: j.id, fond: chimiste ? t + 20 * S : 0 }); if (cache(p)) v.connu = true;
+  p.corps.push({ i: v.i, a: v.i, x: v.x, z: v.z, t, par: j.id, fond: 0 }); if (cache(p)) v.connu = true;
   j.x = v.x; j.z = v.z; j.f++; j.marge = 1;
   if (v.role === 'vigie') p.alerte = { x: arrondi(v.x), z: arrondi(v.z), fin: t + 8 * S };
   if (!v.mutin && p.regles.mode === 'classique' && !liste(p).some((x) => x.role === 'ange') && (c.essai && p.voeux[v.id] === 'ange' || hasard(100) < p.regles.roles.ange)) { v.role = 'ange'; v.pret = t + 8 * S; }
@@ -151,6 +151,7 @@ const GESTES = {
     if (j.role === 'pisteur') { if (!v || loin(j, v) > 4.5) return 'Approche-toi d’un joueur.'; j.cible = v.i; }
     if (ange) { if (!v || loin(j, v) > 5) return 'Approche-toi d’un joueur.'; v.protege = t + r.duree * S; j.cible = v.i; }
     if (j.role === 'usurpateur') { if (!v || v === j || v.parti) return 'Choisis à qui ressembler.'; j.deguise = v.i; j.k = cle(); }
+    if (j.role === 'chimiste') { const x = p.corps.find((q) => !q.fond && loin(j, q) <= 3.4); if (!x) return 'Approche-toi d’une épave.'; x.fond = t + r.duree * S; }
     j.actif = t + r.duree * S; j.pret = j.actif + r.attente * S;
   },
   vote(p, j, m, c) { const r = p.reunion; if (r?.etape !== 'vote' || !j.vivant || r.votes[j.id] !== undefined) return; if (m.pour !== 'passe' && !liste(p)[m.pour]?.vivant) return; r.votes[j.id] = m.pour; if (tousVote(p, c)) depouille(p, c); },
@@ -203,7 +204,7 @@ export default {
     const montre = (x) => [x.k, x.deguise ?? x.i, arrondi(x.x), arrondi(x.z), x.d, x.m | (!prepa && !x.vivant ? 2 : 0) | (x.scan && p.regles.visibles ? 4 : 0) | (x.role === 'ombre' && x.actif > t ? 8 : 0) | (x.protege > t && (!j.vivant || x === j) ? 16 : 0)];
     o.v = liste(p).filter((x) => x !== j && !(prepa ? x.absent : x.parti) && (prepa || (x.vivant ? !x.trappe && (!invisible(x, t) || j.mutin || !j.vivant) && apercoit(p, l, j, x) : !j.vivant))).map(montre);
     if (prepa) return o;
-    o.b = p.corps.filter((x) => apercoit(p, l, j, x)).map((x) => [x.i, arrondi(x.x), arrondi(x.z), x.fond ? Math.max(0, Math.round((x.fond - t) / 2000)) : -1]);
+    o.b = p.corps.filter((x) => apercoit(p, l, j, x)).map((x) => [x.i, arrondi(x.x), arrondi(x.z), x.fond ? Math.max(0, Math.round((x.fond - t) / 100)) : -1]);
     if (j.protege > t) o.p = 1;
     const pist = j.role === 'pisteur' && j.actif > t && j.cible !== null && liste(p)[j.cible]; if (pist) o.g = [pist.i, arrondi(pist.x), arrondi(pist.z)];
     if (cache(p) && p.finale && j.mutin) o.r = vivants(p).filter((x) => !x.mutin).map((x) => [Math.round(x.x / 4) * 4, Math.round(x.z / 4) * 4]);

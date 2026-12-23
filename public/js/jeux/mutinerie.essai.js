@@ -51,6 +51,7 @@ export function cerveau() {
       if (but?.type === 'trappe' && !route?.length) { dit.push({ g: 'trappe' }); oublie(); attend = t + 1500; return dit; }
     }
     if (!mort && v.role === 'usurpateur' && !v.actif && t > v.pret && t > v.tue - 4000 && Math.random() < .004) { const q = v.joueurs.filter((j) => !j.mort && !j.parti && j.i !== v.moi); dit.push({ g: 'pouvoir', i: au(q).i }); }
+    if (!mort && v.role === 'chimiste' && !v.actif && t > v.pret && (o.b || []).some((q) => !q[3] && Math.hypot(q[1] - x, q[2] - z) < 3) && Math.random() < .1) dit.push({ g: 'pouvoir' });
     if (!mort && v.role === 'ombre' && !v.actif && t > v.pret && Math.random() < .003) dit.push({ g: 'pouvoir' });
     if (!mort && v.role === 'pisteur' && t > v.pret && !v.actif && vus.length && Math.hypot(vus[0][2] - x, vus[0][3] - z) < 4) dit.push({ g: 'pouvoir', k: vus[0][0] });
     if (mort && v.role === 'ange' && t > v.pret && !v.actif && vus.length && Math.random() < .02) { const q = vus.find((a) => Math.hypot(a[2] - x, a[3] - z) < 4.5); if (q) dit.push({ g: 'pouvoir', k: q[0] }); }
