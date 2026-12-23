@@ -1,0 +1,83 @@
+# Bonne Question
+
+> **Tous droits réservés.** Ce code est public pour être regardé : tu peux le lire et t'en inspirer. **Il est interdit de le copier, de le réutiliser ou de le republier, en tout ou partie, pour un usage personnel ou commercial, sans accord écrit.** La copie non autorisée est une contrefaçon (articles L122-4, L335-2 et L335-3 du Code de la propriété intellectuelle), punie de peines pouvant aller jusqu'à trois ans d'emprisonnement et 300 000 € d'amende. Détails et exceptions : [LICENSE](LICENSE).
+
+Le site de mini-jeux du serveur Discord Bonne Question, [bonne-question.pages.dev](https://bonne-question.pages.dev) : une salle d'arcade rouge et noire, des parties à plusieurs, un classement du mois et un profil. Hébergement gratuit Cloudflare.
+
+Pour y travailler, commencer par **[GUIDE.md](GUIDE.md)**.
+
+## Lancer sur son ordinateur
+
+Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```
+npm install
+npm run jouer      # version d'essai sur http://localhost:8080, joueurs inventés, sans compte
+npx playwright install chromium
+npm run essai      # tout le site avec un vrai serveur local et un faux Discord
+node tests/gribouille.mjs   # une partie de Gribouille à quatre navigateurs
+node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant toujours le dernier
+```
+
+## Où se trouve quoi
+
+| Fichier | Contenu |
+| --- | --- |
+| `public/js/catalogue.js` | Les jeux, les points, les niveaux, les badges et les tenues. Partagé par le site et le serveur. |
+| `public/js/app.js` | Les pages : accueil, borne, salon, classements, profil. |
+| `public/js/dessins.js` | Les images des bornes, la coupe et les badges. |
+| `public/js/reseau.js` | Les échanges avec le serveur. `essai.js` le remplace dans la version d'essai. |
+| `serveur/index.js` | Connexion Discord, parties, classement, profils. |
+| `serveur/salle.js` | Une salle par partie : joueurs présents, messages, lancement. |
+| `serveur/vocal.js` | Le salon vocal où mène le bouton, d'après le widget Discord. |
+| `serveur/jeux/` | Les règles de chaque jeu à plusieurs. |
+| `serveur/points.js` | Ce qui se passe à la fin d'une partie : points, records, badges. |
+| `serveur/schema.sql` | La base de données. |
+| `public/js/jeux/` | La page de chaque jeu à plusieurs. |
+| `public/js/jeux/gribouille*` | Gribouille : écrans, feuille de dessin, textes et réglages communs avec le serveur (`-commun.js`), robots de la version d'essai. |
+| `public/jeux/` | Les jeux de NEON GAMES, repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
+| `ami/` | Ce que le site NEON GAMES doit ajouter pour lier un ancien pseudo. |
+
+## Ajouter un mini-jeu
+
+1. Régler son entrée dans `catalogue.js` (joueurs, règles, records) et mettre `ouvert: 'essai'`, jouable seulement avec `npm run jouer`. Passer à `true` quand le jeu est prêt pour le vrai site.
+2. Écrire ses règles dans `serveur/jeux/<id>.js` et les ajouter à `serveur/jeux/index.js`. Le serveur décide de tout ; le navigateur envoie des gestes et affiche sa vue. L'export par défaut contient :
+   - `debut(c)` : rend l'état de la partie, en JSON (moins de 1,5 Mo). `c.joueurs`, `c.presents` (identifiants connectés), `c.hote`, `c.reglage` (choix de l'hôte), `c.maintenant` (ms).
+   - `geste(p, id, m, c)` : modifie `p`, ou rend un texte si le geste est refusé (100 000 caractères au plus par geste).
+   - `minuteur(p, c)` : appelé quand l'heure `p.echeance` est passée.
+   - `presence(p, c)`, facultatif : appelé quand quelqu'un part ou revient.
+   - `vue(p, id, c)` : ce que ce joueur a le droit de voir, et rien d'autre. `c.complet` est vrai au lancement et pour une connexion qui vient de s'ouvrir ; les autres fois, un jeu lourd peut n'envoyer que le nouveau.
+   - Fin : `p.resultats = [{ joueur, gagne, records, badges }]`. Points, records et badges sont comptés tout seuls (Traître parfait et Picasso viennent du jeu).
+3. Écrire sa page dans `public/js/jeux/<id>.js` et `<id>.css` : `monte(zone, { envoie, moi, joueurs, essai })` rend `{ vue(v, decalage), quitte() }`. `decalage` : ce qu'il faut ajouter à `Date.now()` pour avoir l'heure du serveur.
+4. Pour la version d'essai, facultatif : `public/js/jeux/<id>.essai.js`, `export function robot(vue, id)` rend `{ dans: ms, geste }` ou `null`. Le vrai jeu tourne alors dans le navigateur, contre des robots.
+
+Un choix de l'hôte dans le salon se déclare dans `catalogue.js` : `reglage: { titre, choix: [[valeur, texte], …], defaut }`.
+
+`serveur/jeux/essai.js` est un exemple complet, utilisé par les essais automatiques.
+
+## Les jeux de NEON GAMES
+
+- **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : scores et sauvegardes restent dans le navigateur, sans points ni classement. Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
+- **Soirée** (`SOIREE`) : Apéro Party et Casino Duel s'ouvrent sur leur site d'origine, où sont leurs salles. Cette salle est réservée aux jeux d'alcool et de casino ; les autres jeux à plusieurs restent dans l'arcade.
+
+## Lier un ancien pseudo de Bubble Merge
+
+Bubble Merge range un identifiant secret dans le navigateur, sous l'adresse de son site. Le profil envoie donc le joueur sur `ami/bonne-question.html`, posé là-bas, qui revient avec l'identifiant. Le serveur demande à la base du jeu quel pseudo va avec (`ami/lecture.sql`). Même pseudo : lié. Sinon : refus.
+
+Éteint si `LIEN_PAGE` ou `LIEN_BASE` est vide dans `wrangler.jsonc`, ou si `LIEN_CLE` (la clé publique de cette base) n'est pas posée (`npx wrangler secret put LIEN_CLE`).
+
+Les mêmes réglages servent à montrer les classements de Bubble Merge et de Ligne, lus dans cette base et copiés dans notre table `anciens`, qui prend le relais si la sienne disparaît (`ancienClassement` dans `serveur/index.js`).
+
+## Mettre en ligne
+
+Automatique : chaque changement sur `main` passe les essais, puis `.github/workflows/site.yml` met le site en ligne et vérifie qu'il répond. Les modifications proposées sont essayées sans jamais recevoir la clé.
+
+Le Worker `bonne-question` fait tout, sans adresse publique : pages, serveur, salles de jeu et tables. Il crée lui-même les tables ajoutées à `serveur/schema.sql`. Le projet Pages `bonne-question` (dossier `facade/`) ne fait que lui donner son adresse, il n'a pas besoin d'être mis à jour avec lui.
+
+Réservé à l'administrateur :
+
+- La clé est dans les secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. Elle ne doit pouvoir modifier que le Worker `bonne-question` (portée « Specified Workers », rôle « Editor »).
+- Changer une table existante : `npx wrangler d1 execute bonne-question --remote --command "…"`.
+- Si `facade/` change : `node facade/publie.mjs`, avec une clé qui a le droit « Cloudflare Pages : Edit ».
+
+Le nombre de connectés et le choix du salon vocal viennent du widget public du serveur Discord. S'il est éteint, le bouton vocal ouvre `VOCAL`, ou le serveur.

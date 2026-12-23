@@ -1,0 +1,58 @@
+# Essaie chaque modification, puis met le site en ligne quand elle arrive sur main.
+name: Essais et mise en ligne
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  essais:
+    name: Essais (${{ matrix.essai }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [essai, essai-gribouille]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run ${{ matrix.essai }}
+  en-ligne:
+    name: Mise en ligne
+    needs: essais
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: { group: en-ligne, cancel-in-progress: false }
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run construire
+      - name: Mettre en ligne
+        id: envoi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Pas de clé Cloudflare dans les secrets du dépôt : le site n'a pas été mis à jour."; exit 0; fi
+          npx wrangler deploy
+          echo "fait=oui" >> "$GITHUB_OUTPUT"
+      - name: Vérifier que le site répond avec la nouvelle version
+        if: steps.envoi.outputs.fait == 'oui'
+        run: |
+          attendu=$(sha256sum public/js/catalogue.js | cut -c1-16)
+          for i in $(seq 1 12); do
+            vu=$(curl -sI https://bonne-question.pages.dev/js/catalogue.js | grep -i '^etag' || true)
+            if echo "$vu" | grep -q "$attendu" && curl -sf https://bonne-question.pages.dev/api/accueil > /dev/null; then echo "En ligne."; exit 0; fi
+            sleep 10
+          done
+          echo "Le site ne montre pas la nouvelle version : $vu"; exit 1

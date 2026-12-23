@@ -1,0 +1,33 @@
+/* Chargé en premier par chaque jeu repris. Comble ce que certaines pages interdisent : la sauvegarde du navigateur et les fenêtres « OK / Annuler ». */
+(() => {
+  try { localStorage.getItem('x'); } catch (e) {   // stockage fermé : la partie dure le temps de la visite
+    const m = new Map(), faux = { getItem: (k) => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: (k) => { m.delete(String(k)); }, clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
+    for (const n of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, n, { value: faux, configurable: true }); } catch (x) { /* le jeu s'en passera */ }
+  }
+  let minuterie, attendue = '', le = 0;
+  function dit(texte) {
+    let b = document.getElementById('bq-dit');
+    if (!b) { b = document.createElement('div'); b.id = 'bq-dit'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;max-width:90vw;background:#fff;color:#0a0507;font:600 16px/1.4 sans-serif;padding:12px 18px;pointer-events:none'; document.body.append(b); }
+    b.textContent = texte; clearTimeout(minuterie); minuterie = setTimeout(() => b.remove(), 5000);
+  }
+  /* « prompt » refusé : même question, dans la page. La réponse arrive trop tard pour le jeu, on lui rejoue donc le clic avec la réponse prête. */
+  const demande = window.prompt?.bind(window); let reponse = null, clic = null;
+  addEventListener('click', (e) => { clic = e.target; }, true);
+  window.prompt = (texte, depart = '') => {
+    if (reponse !== null) { const r = reponse; reponse = null; return r; }
+    const t = performance.now(), r = demande?.(texte, depart); if (r != null || performance.now() - t > 60) return r ?? null;
+    const e0 = clic?.closest?.('[data-act]'), ou = e0 && [...e0.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join(''), cible = () => (clic0.isConnected ? clic0 : ou && document.querySelector(ou)), clic0 = clic, d = document.createElement('dialog'), f = document.createElement('div'), l = document.createElement('label'), i = document.createElement('input'), b = document.createElement('button');
+    l.textContent = texte + ' '; i.value = depart; b.textContent = 'OK'; l.append(i); f.append(l, b); d.append(f); document.body.append(d); d.showModal(); i.select();
+    const finit = () => { const v = i.value; d.remove(); const c = clic0 && cible(); if (c) { reponse = v; c.click(); reponse = null; } };
+    b.type = 'button'; b.addEventListener('click', finit); i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finit(); } });
+    d.addEventListener('close', () => d.remove()); return null;
+  };
+  /* une fenêtre refusée par la page répond aussitôt « non » : on demande alors un deuxième clic */
+  const vraie = window.confirm.bind(window);
+  window.confirm = (texte) => {
+    const t = performance.now(); if (vraie(texte)) return true;
+    if (performance.now() - t > 60) return false;
+    if (attendue === texte && t - le < 5000) { attendue = ''; document.getElementById('bq-dit')?.remove(); return true; }
+    attendue = texte; le = t; dit(texte + ' Clique encore une fois pour confirmer.'); return false;
+  };
+})();

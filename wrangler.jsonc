@@ -1,0 +1,14 @@
+{
+  "name": "bonne-question",
+  "main": "serveur/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "bonne-question", "database_id": "96e2bee6-d770-46fa-a662-f69b8aac7366" }],
+  "durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }],
+  // Les mêmes application et serveur Discord que l'aim training. VOCAL : salon ouvert quand le widget du serveur est éteint.
+  "vars": { "DISCORD_ID": "1585257912933294144", "SERVEUR_ID": "1324510824638976101", "VOCAL": "", "LIEN_PAGE": "https://tomlancereau1-design.github.io/bonne-question.html", "LIEN_BASE": "https://pzaxgimbvztmhnecbzkp.supabase.co" },
+  "observability": { "enabled": true }
+}

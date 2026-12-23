@@ -1,0 +1,79 @@
+/* Ce qui est commun au site et au serveur : les jeux, les points, les niveaux, les badges et les tenues.
+   Pour ajouter une borne : une entrée ici et une image dans dessins.js. */
+
+/* joueurs : [minimum, maximum]. ouvert : true, tout le monde peut le lancer ; 'essai', seulement dans la version d'essai (npm run jouer) ; false, pas encore construit.
+   records : meilleures valeurs du jeu, envoyées par le serveur à la fin d'une partie. petit : la plus petite valeur gagne.
+   reglage : un choix laissé à l'hôte dans le salon, transmis au moteur du jeu. */
+export const JEUX = [
+  { id: 'traitre', nom: 'Le Traître', joueurs: [4, 10], genre: '4 à 10 joueurs', duree: 'environ 10 minutes', ouvert: false,
+    phrase: 'Toute l’équipe travaille, sauf une personne qui sabote en douce. Votez bien.', regles: ['Chacun a des petites tâches à finir.', 'Un traître, choisi au hasard, sabote sans se faire voir.', 'Au vote, l’équipe élimine un suspect. Trompez-vous, et le traître se rapproche de la victoire.'],
+    records: [{ cle: 'sabotages', titre: 'Meilleur traître', unite: 'sabotages' }, { cle: 'votes', titre: 'Meilleur détective', unite: 'bons votes' }] },
+  { id: 'gribouille', nom: 'Gribouille', joueurs: [4, 8], genre: '4 à 8 joueurs', duree: 'environ 10 minutes', ouvert: 'essai',
+    phrase: 'Une phrase, un dessin, une phrase. À la fin, plus rien n’a de sens.', regles: ['Écris une phrase.', 'Dessine celle d’un autre, puis décris le dessin suivant.', 'À la fin, on regarde ce que chaque phrase est devenue, et on vote pour le meilleur dessin.'],
+    reglage: { titre: 'Temps pour dessiner', choix: [['vif', '60 secondes'], ['normal', '90 secondes'], ['tranquille', '2 minutes']], defaut: 'normal' },
+    records: [] },
+  { id: 'quiz', nom: 'La Bonne Question', joueurs: [2, 8], genre: '2 à 8 joueurs', duree: 'environ 10 minutes', ouvert: false, vedette: true,
+    phrase: 'Le quiz du serveur. Les questions, c’est vous qui les écrivez.', regles: ['Une question s’affiche pour tout le monde.', 'Réponds juste, et vite.', 'Le meilleur total gagne la partie.'],
+    records: [{ cle: 'bonnes', titre: 'Meilleure partie', unite: 'bonnes réponses' }] },
+  { id: 'cable', nom: 'Câble rouge', joueurs: [2, 2], genre: '2 joueurs, coop', duree: 'environ 5 minutes', ouvert: false,
+    phrase: 'L’un voit la machine, l’autre a la notice. Il faut se parler.', regles: ['Un joueur voit la machine, l’autre lit la notice.', 'Décrivez, écoutez, coupez.', 'Désamorcez tout avant la fin du temps.'],
+    records: [{ cle: 'temps', titre: 'Meilleur temps', unite: 'temps', petit: true }] },
+  { id: 'rempart', nom: 'Dernier rempart', joueurs: [1, 4], genre: '1 à 4 joueurs, coop', duree: 'environ 15 minutes', ouvert: false,
+    phrase: 'Tenez la tour ensemble, vague après vague.', regles: ['Les ennemis arrivent par vagues.', 'Chacun défend un côté de la tour.', 'Si la tour tombe, c’est fini pour tout le monde.'],
+    records: [{ cle: 'vagues', titre: 'Plus longue défense', unite: 'vagues' }] },
+  { id: 'aim', nom: 'BQ Aim Trainer', enseigne: 'Aim Trainer', joueurs: [1, 1], genre: 'Seul', duree: 'parties courtes', ouvert: true, aPart: true, adresse: 'https://bq-aim-trainer.aimtrainer-fr.workers.dev/',
+    phrase: 'Neuf modes de visée, ta sensibilité Valorant, tes skins.', regles: ['Choisis un mode de visée.', 'Touche les cibles, le centre rapporte le plus.', 'Débloque des skins en montant de niveau.'], records: [] },
+];
+/* Les jeux solo de NEON GAMES, repris par outils/jeux.mjs : un dossier dans jeux/ et une image dans jeux/images/ chacun. Ni salon, ni points.
+   classe : le jeu a un classement sur le site NEON GAMES, repris ici tel quel. */
+export const SOLO = [
+  { id: 'gelee', nom: 'Bubble Merge', classe: true, phrase: 'Lâche les gelées et fusionne les jumelles jusqu’à 2048.', regles: ['Glisse pour viser, relâche pour lâcher.', 'Deux gelées du même nombre fusionnent.', 'Ne laisse pas la pile dépasser la ligne.'] },
+  { id: 'genesis', nom: 'Genesis', phrase: 'Élève des créatures, croise leurs gènes et envoie-les combattre.', regles: ['Produis des ressources dans ton laboratoire.', 'Crée des créatures et modifie leur ADN.', 'Envoie ton escouade dans les donjons.'] },
+  { id: 'ligne', nom: 'Ligne', classe: true, phrase: 'Cours sur les rails le plus loin possible.', regles: ['Change de voie, saute, glisse.', 'Ramasse les pièces.', 'Dépense-les dans la boutique.'] },
+  { id: 'slime', nom: 'Slime Saga', phrase: 'Une équipe de slimes contre des vagues d’ennemis.', regles: ['Tes slimes se battent tout seuls.', 'Compose l’équipe selon les éléments.', 'Améliore-les pour passer les zones.'] },
+  { id: 'ruban', nom: 'Ruban', phrase: 'Grandis, coupe la route aux autres, ne touche personne.', regles: ['Dirige ton ruban vers les orbes.', 'Le turbo sert à couper la route.', 'Toucher un autre ruban, c’est fini.'] },
+  { id: 'brasier', nom: 'Dépasse le Soleil', phrase: 'Nourris ton feu jusqu’à ce qu’il devienne plus grand que le Soleil.', regles: ['Souffle sur le feu pour gagner de la chaleur.', 'Pose du combustible sur les hexagones.', 'Débloque l’arbre et vise le cosmos.'] },
+  { id: 'particules', nom: 'Particle World', phrase: 'Un bac à sable où le sable, l’eau et le feu réagissent entre eux.', regles: ['Choisis une matière.', 'Dessine avec.', 'Regarde ce qui brûle, fond ou explose.'] },
+  { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
+  { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
+];
+/* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade. Ils gardent leurs salles sur le site de NEON GAMES. */
+const NEON = 'https://tomlancereau1-design.github.io/';
+export const SOIREE = [
+  { id: 'apero', nom: 'Apéro Party', genre: 'Chacun sur son téléphone', phrase: 'Cinq jeux à boire : l’autoroute, je n’ai jamais, le plus susceptible de, le cercle des rois et la roulette.', regles: ['Quelqu’un crée la salle et donne le code à 4 lettres.', 'Tout le monde entre avec son prénom.', 'L’hôte choisit le jeu et le nombre de gorgées.'], adresse: NEON + 'Jeu%20d%27alcool/index.html' },
+  { id: 'casino', nom: 'Casino Duel', genre: 'À partir de 2 joueurs', phrase: 'Poker, blackjack, bataille et roulette, avec des jetons pour de faux.', regles: ['Connecte-toi avec un pseudo et un code PIN.', 'Crée une salle et choisis le jeu.', '10 jetons offerts chaque jour.'], adresse: NEON + 'Jeu%20de%20cartes/casino-duel.html' },
+];
+export const jeu = (id) => JEUX.find((j) => j.id === id);
+/* les bornes où l'on ouvre une partie. aPart : l'aim training, un simple lien ; son rang, ses niveaux et ses skins restent chez lui */
+export const BORNES = JEUX.filter((j) => !j.aPart);
+
+/* Chaque partie rapporte des points, même perdue. Le même total sert au niveau (à vie) et au classement (par mois). */
+export const POINTS = { partie: 10, victoire: 15 };
+const cout = (n) => 50 + 25 * (n - 1);   // points pour passer du niveau n au suivant
+export function niveau(points) {
+  let n = 1, reste = Math.max(0, points | 0);
+  while (reste >= cout(n)) reste -= cout(n++);
+  return { niveau: n, dans: reste, sur: cout(n) };
+}
+
+export const TENUES = [
+  { id: 'armure', nom: 'Armure rouge', niveau: 1 },
+  { id: 'gamer', nom: 'Casque de gamer', auto: true },   // mise toute seule pendant une partie
+  { id: 'echarpe', nom: 'Écharpe rouge', niveau: 10 },
+  { id: 'veste', nom: 'Veste d’arcade', niveau: 15 },
+];
+export const tenuePermise = (id, points) => TENUES.some((t) => t.id === id && !t.auto && niveau(points).niveau >= t.niveau);
+
+/* deLui : badge donné par le jeu lui-même. Les autres se calculent à partir de l'historique du joueur. */
+export const BADGES = [
+  { id: 'premiere', nom: 'Première victoire', aide: 'Gagner une partie' },
+  { id: 'tous', nom: 'Tous les jeux essayés', aide: 'Une partie de chaque', sur: BORNES.length },
+  { id: 'traitre', nom: 'Traître parfait', aide: 'Gagner sans être soupçonné', deLui: 'traitre' },
+  { id: 'picasso', nom: 'Picasso', aide: 'Dessin reconnu du premier coup', deLui: 'gribouille' },
+  { id: 'question', nom: 'Bonne question', aide: 'Perdre 5 parties d’affilée', sur: 5 },
+  { id: 'soirees', nom: '10 soirées jouées', aide: 'Jouer 10 soirs différents', sur: 10 },
+  { id: 'tard', nom: 'Couche-tard', aide: 'Jouer après 3 h du matin' },
+];
+
+/* « 72 » en « 1:12 » pour un temps, « 4 sabotages » sinon */
+export const valeur = (r, v) => r.unite === 'temps' ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : `${v} ${r.unite}`;

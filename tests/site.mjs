@@ -1,0 +1,126 @@
+/* Essai complet du site : vrai serveur local, base neuve, faux Discord, navigateurs. « npm run essai » */
+import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { chromium } from 'playwright'; import { choixVocal } from '../serveur/vocal.js'; import { JEUX, SOLO } from '../public/js/catalogue.js';
+const R = path.join(import.meta.dirname, '..'), PORT = 8950, FAUX = 8951, U = `http://localhost:${PORT}`, D = R + '/tests/captures/', B = fs.mkdtempSync(os.tmpdir() + '/bq-'), env = { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, W = R + '/node_modules/wrangler/bin/wrangler.js';
+fs.mkdirSync(D, { recursive: true });
+let ko = 0; const ok = (nom, v, x) => { if (!v) ko++; console.log(v ? 'ok ' : 'KO ', nom, v || x === undefined ? '' : JSON.stringify(x)); };
+spawnSync('node', [R + '/outils/construire.mjs'], { stdio: 'inherit' });
+/* base vide exprès : c'est le serveur qui crée ses tables */
+const journal = fs.openSync(B + '/dev.log', 'w');
+const enfants = [spawn('node', [R + '/tests/faux.mjs'], { env: { ...env, FAUX, SITE: U } }), spawn('node', [W, 'dev', '--local', '--persist-to', B, '--port', PORT, '--inspector-port', '9050', '--var', `DISCORD:http://localhost:${FAUX}`, '--var', 'DISCORD_ID:42', '--var', 'SERVEUR_ID:777', '--var', 'ESSAI:oui', '--var', 'JEU_ESSAI:cable', '--var', `LIEN_PAGE:http://localhost:${FAUX}/ami.html`, '--var', `LIEN_BASE:http://localhost:${FAUX}`, '--var', 'LIEN_CLE:cle'], { cwd: R, env, stdio: ['ignore', journal, journal] })];
+process.on('exit', () => enfants.forEach((p) => p.kill()));
+const dort = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; ; i++) { try { if ((await fetch(U)).ok) break; } catch (e) { /* pas encore prêt */ } if (i > 60) { console.log(fs.readFileSync(B + '/dev.log', 'utf8')); process.exit(1); } await dort(1000); }
+
+const b = await chromium.launch(), erreurs = [];
+const neuf = async (qui, vue = { width: 1440, height: 1000 }) => { const c = await b.newContext({ viewport: vue }); if (qui) await c.addCookies([{ name: 'faux', value: qui, domain: 'localhost', path: '/' }]); const p = await c.newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load|navigator\.vibrate/.test(m.text()) && erreurs.push(m.text())); return p; };
+const va = async (p, h) => { const u = `${U}/${h}`; if (p.url() === u) await p.reload(); else await p.goto(u); await p.waitForTimeout(500); };
+const api = (p, m, r, c) => p.evaluate(async ([m, r, c]) => { const x = await fetch('/api/' + r, { method: m, body: c && JSON.stringify(c) }); return { code: x.status, ...(await x.json()) }; }, [m, r, c]);
+const entre = async (p, h = '') => { await va(p, h); await p.click('.entete [data-act=connexion]'); await p.waitForSelector('.moi'); await p.waitForTimeout(500); if (await p.locator('#ancien').count() && await p.locator('dialog[open]').count()) await p.click('dialog .lien'); };
+const texte = (p, s = 'body') => p.locator(s).first().innerText();
+const attend = async (p, s, re) => { for (let i = 0; i < 50; i++) { if (re.test(await texte(p, s).catch(() => ''))) return true; await dort(100); } return false; };
+
+const a = await neuf('1'), c = await neuf('2');
+await va(a, ''); ok('accueil sans compte', /Aucune partie ouverte/.test(await texte(a)) && await a.locator('.borne').count() === JEUX.length + SOLO.length); ok('présence Discord', /7 en ligne, 2 en vocal/.test(await texte(a, '.entete')), await texte(a, '.entete'));
+await va(a, '#borne-quiz'); ok('borne sans compte : invite à se connecter', /Connecte-toi/.test(await texte(a, '#volet')));
+await va(a, '#borne-aim'); ok('aim training : un lien, même sans compte', await a.locator('#volet a.rouge').getAttribute('href') === 'https://bq-aim-trainer.aimtrainer-fr.workers.dev/'); await a.screenshot({ path: D + 'aim.png' });
+ok('page protégée sans compte', (await api(a, 'GET', 'classement')).code === 401);
+await entre(a, '#classements'); ok('retour sur la page demandée', /#classements$/.test(a.url()) && /Personne n’a encore joué/.test(await texte(a, '#page')), a.url());
+ok('pseudo échappé', (await texte(a, '.moi')).includes('<b>Zoé</b> & co')); ok('témoin invisible aux scripts', !(await a.evaluate(() => document.cookie)).includes('bq_s'));
+
+ok('bouton vocal : le seul salon occupé', (await a.locator('.entete .bouton, .vocal a').count(), await va(a, ''), await a.locator('.entete .droite a.bouton').getAttribute('href')) === 'https://discord.com/channels/777/11');
+{ const s = [{ id: '1', name: 'chill' }, { id: '2', name: 'gaming' }, { id: '3', name: 'travail' }, { id: '4', name: 'Alpha' }, { id: '5', name: 'Omega' }], v = (...m) => choixVocal({ channels: s, members: m.map((id) => ({ channel_id: id })) })?.nom; ok('choix du salon vocal', [v(), v('3'), v('1', '3'), v('4', '5'), v('4', '1')].join() === 'gaming,travail,gaming,gaming,chill' && choixVocal(null) === null, [v(), v('3'), v('1', '3'), v('4', '5'), v('4', '1')]); }
+
+{ const vues = [], q = await a.context().newCDPSession(a); await q.send('Page.enable'); for (const n of ['Page.frameRequestedNavigation', 'Page.navigatedWithinDocument']) q.on(n, (x) => vues.push(x.url)); await a.click('.entete .droite a.bouton'); await a.waitForTimeout(400); ok('bouton vocal : ouvre l’application', vues.includes('discord://-/channels/777/11') && a.url().startsWith(U) && await a.locator('#avis a').getAttribute('href') === 'https://discord.com/channels/777/11', vues); }
+
+/* salons */
+await va(a, '#borne-quiz'); await a.click('[data-act=nouvelle]'); await a.click('[data-act=moins]'); await a.check('input[value=""]'); await a.click('#volet .rouge'); await a.waitForSelector('.code');
+const code = await texte(a, '.code'); ok('partie privée créée', /^[A-Z2-9]{4}$/.test(code) && await attend(a, '#combien', /1 joueur, 7 au maximum/), code);
+await entre(c); ok('partie privée pas dans la liste', (await api(c, 'GET', 'borne?jeu=quiz')).salles.length === 0);
+await va(c, '#borne-quiz'); await c.fill('#code', 'ZZZZ'); await c.click('[data-form=code] .bouton'); ok('mauvais code refusé', await attend(c, '#faute', /Aucune partie/));
+await c.fill('#code', code.toLowerCase()); await c.click('[data-form=code] .bouton'); ok('entrée avec le code', await attend(c, '#combien', /2 joueurs/)); ok('les deux se voient', await attend(a, '#places', /Joueur 2/));
+ok('l’hôte attend les autres', await a.locator('[data-act=lancer]').isDisabled()); await c.click('[data-act=pret]'); ok('« prêt » reçu', await attend(a, '#lancer', /Tout le monde est prêt/));
+await a.click('[data-act=lancer]'); ok('jeu pas construit : c’est dit', await attend(a, '#avis', /pas encore construit/));
+await c.fill('#texte', '<img src=x onerror=alert(1)>'); await c.press('#texte', 'Enter'); ok('message reçu et échappé', await attend(a, '#messages', /<img src=x/) && !await a.locator('#messages img').count());
+await a.screenshot({ path: D + 'salon.png' });
+await c.reload(); ok('page rechargée : on revient dans le salon', await attend(c, '#combien', /2 joueurs/) && await attend(c, '#messages', /<img src=x/));
+await va(a, '#accueil'); await a.waitForTimeout(400); ok('départ vu par l’autre', await attend(c, '#combien', /1 joueur,/));
+await dort(11000); ok('l’hôte parti est remplacé', await c.locator('[data-act=lancer]').count() === 1);
+const pub = await api(a, 'POST', 'salles', { jeu: 'cable', publique: true, maximum: 2 }); await va(a, '#salle-' + pub.code); await attend(a, '#combien', /1 joueur/); await va(c, ''); ok('partie publique à l’accueil', await attend(c, '#ouverte', /Câble rouge/) && /il reste 1 place\./.test(await texte(c, '#ouverte')), await texte(c, '#ouverte'));
+await c.screenshot({ path: D + 'accueil.png', fullPage: true }); await c.click('#rejoindre a'); await attend(c, '#combien', /2 joueurs/);
+const d = await neuf('4'); await entre(d, '#salle-' + pub.code); ok('partie complète refusée', await attend(d, '#page', /complète/));
+ok('réglages impossibles refusés', (await api(a, 'POST', 'salles', { jeu: 'cable', publique: true, maximum: 9 })).code === 400 && (await api(a, 'POST', 'salles', { jeu: 'aim', publique: true, maximum: 1 })).code === 400);
+const ws = await fetch(U + '/api/salle?code=' + pub.code, { headers: { origin: 'https://mechant.example' } }); ok('sans compte, pas de salon', ws.status === 401);
+
+/* moteur de parties : lancement, secret, coupure, retour, minuteur, fin, points, relance */
+{ const src = "export function monte(z,o){z.innerHTML='<output id=vu></output>';window.joue=(n)=>o.envoie({nombre:n});return{vue(v){if(v.complet)window.complets=(window.complets||0)+1;z.firstChild.textContent=JSON.stringify(v)},quitte(){window.quitte=(window.quitte||0)+1}}}"; for (const q of [a, c]) { await q.route('**/js/jeux/cable.js', (r) => r.fulfill({ contentType: 'text/javascript', body: src })); await q.route('**/js/jeux/cable.css', (r) => r.fulfill({ contentType: 'text/css', body: '' })); } }
+const pj = await api(a, 'POST', 'salles', { jeu: 'cable', publique: true, maximum: 2 }); await va(a, '#salle-' + pj.code); await attend(a, '#combien', /1 joueur/); await va(c, '#salle-' + pj.code); await attend(c, '#combien', /2 joueurs/); await c.click('[data-act=pret]'); await attend(a, '#lancer', /Tout le monde est prêt/); await a.click('[data-act=lancer]');
+ok('partie lancée chez les deux', await attend(a, '#vu', /"faits":0/) && await attend(c, '#vu', /"faits":0/)); ok('partie commencée : plus dans la liste', !(await api(a, 'GET', 'borne?jeu=cable')).salles.some((s) => s.code === pj.code));
+await a.evaluate(() => joue(7)); ok('choix secret : compté, pas montré', await attend(c, '#vu', /"mien":null,"faits":1/) && !/7/.test(await texte(c, '#vu')));
+await c.reload(); ok('page rechargée : on retrouve la partie', await attend(c, '#vu', /"mien":null,"faits":1,"presents":2/)); await va(d, '#salle-' + pj.code); ok('un inconnu n’entre pas en cours de partie', await attend(d, '#page', /déjà commencé/));
+await c.evaluate(() => joue('x')); ok('geste refusé : expliqué', await attend(c, '#avis', /Un nombre/)); ok('minuteur : la partie finit seule', await attend(c, '#vu', /"tous"/), await texte(c, '#vu'));
+ok('contexte du jeu : hôte et vue complète', /"hote":true/.test(await texte(a, '#vu')) && await a.evaluate(() => window.complets) === 1, await a.evaluate(() => window.complets));
+ok('points donnés une fois', await (async () => { const l = (await api(a, 'GET', 'classement?jeu=cable')).lignes.map((x) => x.points).join(); return l === '25,10'; })(), (await api(a, 'GET', 'classement?jeu=cable')).lignes);
+ok('badge annoncé', await attend(a, '#avis', /Première victoire/)); ok('l’hôte relance, chacun retourne au salon', await (async () => { await a.click('[data-act=rejouer]'); return await attend(a, '#combien', /2 joueurs/) && await attend(c, '#combien', /2 joueurs/) && await a.evaluate(() => window.quitte) === 1; })());
+for (const t of ['mois', 'badges', 'soirees']) spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--command', `DELETE FROM ${t}`], { cwd: R, env });
+spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--command', 'UPDATE joueurs SET points = 0, defaites = 0'], { cwd: R, env });
+
+/* anciens classements de NEON GAMES */
+spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--command', "INSERT INTO anciens VALUES ('ligne', 'Copie', 777, 1)"], { cwd: R, env });
+await va(a, '#classements-gelee'); ok('ancien classement repris, pseudo échappé', /1\s*<i>Gelatine<\/i>\s*4.096\s*2\s*Zed/.test(await texte(a, '#page .suite')), await texte(a, '#page .suite')); await a.screenshot({ path: D + 'ancien.png' });
+ok('aucun identifiant ne sort', !/secret/.test(JSON.stringify(await api(a, 'GET', 'ancien?jeu=gelee'))) && (await api(a, 'GET', 'ancien?jeu=toString')).code === 400);
+await va(a, '#classements-ligne'); ok('base de NEON GAMES en panne : notre copie prend le relais', /1\s*Copie\s*777/.test(await texte(a, '#page')), await texte(a, '#page'));
+{ const l = spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--json', '--command', "SELECT pseudo, score FROM anciens WHERE jeu = 'gelee' ORDER BY score DESC"], { cwd: R, env, encoding: 'utf8' }).stdout; ok('classement copié chez nous', /Gelatine[^]*4096[^]*Zed[^]*512/.test(l), l); }
+await va(a, '#borne-gelee'); ok('ancien classement sur la borne', await attend(a, '#records', /Gelatine/)); await a.screenshot({ path: D + 'ancien-borne.png' });
+
+/* hors du serveur, panne de Discord */
+const x = await neuf('3'); await entre(x); ok('hors serveur : prévenu', await attend(x, '#avis', /pas sur le serveur/)); await va(x, '#classements'); ok('hors serveur : classement fermé', /Réservé au serveur/.test(await texte(x, '#page'))); ok('hors serveur : pas de partie', (await api(x, 'POST', 'salles', { jeu: 'quiz', publique: true, maximum: 4 })).code === 403);
+const y = await neuf('9'); await va(y, ''); await y.click('[data-act=connexion]'); ok('panne Discord : pas de connexion', await attend(y, '#avis', /Réessaie/) && !await y.locator('.moi').count());
+
+/* fins de partie : points, niveau, badges */
+const Z = '100000000000000001', J2 = '100000000000000002', fin = (jeu, t, ...resultats) => api(a, 'POST', 'essai/fin', { jeu, t: Date.parse(t), resultats });
+const T = new Date().toISOString().slice(0, 10);
+let r = await fin('traitre', T + 'T14:00:00Z', { joueur: Z, gagne: true, badges: ['traitre', 'picasso'], records: { sabotages: 4, inconnu: 9 } }, { joueur: J2, gagne: false, records: { votes: 2 } });
+ok('première victoire et traître parfait, pas Picasso', JSON.stringify(r[Z]) === '["premiere","traitre"]' && !r[J2], r);
+await fin('traitre', T + 'T14:10:00Z', { joueur: Z, gagne: false, records: { sabotages: 2 } });
+let p = await api(a, 'GET', 'profil'); ok('points : 25 + 10', p.points === 35 && p.place.rang === 1 && p.place.points === 35, p); ok('record gardé', p.records.length === 1 && p.records[0].valeur === 4, p.records);
+for (let i = 0; i < 3; i++) await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false });
+r = await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false }); ok('Bonne question à la 5e défaite d’affilée', r[J2]?.[0] === 'question', r);
+r = await fin('cable', T + 'T02:30:00Z', { joueur: J2, gagne: false, records: { temps: 80 } }); const ete = new Date(T + 'T02:30:00Z').toLocaleString('en', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false }); ok(`Couche-tard à ${ete} h`, r[J2]?.[0] === 'tard', r);
+for (let i = 0; i < 10; i++) r = await fin('rempart', `${T.slice(0, 8)}${String(i + 10)}T20:00:00Z`, { joueur: J2, gagne: true });
+ok('10 soirées et première victoire', (await api(c, 'GET', 'profil')).badges.includes('soirees'), r);
+r = await fin('gribouille', T + 'T15:00:00Z', { joueur: J2, gagne: true, badges: ['picasso'] }); ok('Picasso et tous les jeux', JSON.stringify(r[J2]) === '["tous","picasso"]', r);
+ok('joueur inconnu ignoré', JSON.stringify(await fin('quiz', T + 'T15:00:00Z', { joueur: '5', gagne: true })) === '{"code":200}');
+await va(a, '#classements'); ok('classement général', (await texte(a, '.podium .p1')).includes('Joueur 2')); await a.screenshot({ path: D + 'classement.png' });
+await va(a, '#classements-traitre'); ok('classement d’un jeu', (await texte(a, '.podium .p1')).includes('Zoé')); await va(a, '#borne-traitre'); ok('records de la borne', await attend(a, '#records', /Meilleur traître\s*<b>Zoé<\/b> & co, 4 sabotages/), await texte(a, '#records'));
+await a.keyboard.press('Escape'); await a.waitForTimeout(200); ok('Échap ferme la borne', /#accueil$/.test(a.url()) && !await a.locator('dialog[open]').count(), a.url());
+await va(a, '#profil-' + J2); ok('profil d’un autre', /Joueur 2/.test(await texte(a, '.bande')) && !await a.locator('.tenue').count());
+await va(c, '#profil'); await c.screenshot({ path: D + 'profil.png', fullPage: true }); ok('tenue de niveau 10 refusée', (await api(c, 'PUT', 'tenue', { tenue: 'echarpe' })).code === 400);
+for (let i = 0; i < 50; i++) await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: true });
+await va(c, '#profil'); await c.click('[data-tenue=echarpe]'); await c.waitForTimeout(600); await va(c, ''); ok('écharpe portée à l’accueil', await c.locator('.beku img[src*=echarpe]').count() === 1);
+
+/* ancien pseudo : le navigateur qui a joué est reconnu, un autre se fait envoyer balader */
+const lie = async (p, pseudo) => { await va(p, '#profil'); await p.fill('#ancien', pseudo); await p.click('[data-form=lien] .bouton'); };
+await lie(a, 'Gelatine'); ok('navigateur inconnu : refus', await attend(a, '#avis, #faute-lien', /pas le bon navigateur/), a.url());
+const range = async (p, id) => { await p.goto(`http://localhost:${FAUX}/ami.html`); ok('page de l’ami ouverte seule : ne renvoie rien', /Ouvre cette page/.test(await texte(p))); await p.evaluate((i) => localStorage.setItem('gelee_id', i), id); };
+await range(a, '11111111-2222-4333-8444-555555555555'); await lie(a, 'Autre'); ok('mauvais pseudo : refus', await attend(a, '#avis, #faute-lien', /pas le bon navigateur/));
+await lie(a, 'gelatine'); ok('bon navigateur : validé', await attend(a, '#page', /Bubble Merge : Gelatine, record 4\s?096/)); ok('identifiant effacé de l’adresse', a.url() === U + '/#profil', a.url());
+ok('pseudo déjà lié refusé', (await api(c, 'POST', 'lien', { pseudo: 'Gelatine', id: '11111111-2222-4333-8444-555555555555' })).code === 409); ok('retour forgé sans demande : ignoré', await (async () => { await va(c, '#lien-12345678-11111111-2222-4333-8444-555555555555'); return !/Gelatine/.test(await texte(c, '#page')) && c.url() === U + '/#profil'; })());
+
+/* jeux solo et salle Soirée, avec les vraies protections du site */
+const solo = await neuf(), dehors = []; await solo.route((u) => u.hostname !== 'localhost', (r) => { dehors.push(r.request().url()); return r.abort(); });
+for (const [id, attendu] of Object.entries({ gelee: 'Gelée', genesis: 'Laboratoire', ligne: '', slime: 'Boutique', ruban: 'Jouer', brasier: 'SOUFFLER', particules: 'Sable', nuance: 'Mémorise', decharge: 'Vider' })) {
+  await va(solo, '#borne-' + id); await solo.click('#volet a'); const f = solo.frameLocator('#ecran'); let t = ''; for (let i = 0; i < 40 && !(t && t.includes(attendu)); i++) { await dort(100); t = await f.locator('body').innerText().catch(() => '') || (id === 'ligne' && await f.locator('canvas').count() ? 'dessin' : ''); } ok('jeu solo ' + id, t.includes(attendu) && t, t.slice(0, 80)); await dort(500);
+}
+ok('jeux solo : rien ne sort, sauf les polices', dehors.every((u) => u.startsWith('https://fonts.googleapis.com/')), dehors);
+await va(solo, ''); await solo.click('.porte'); await attend(solo, '#page', /Casino Duel/); ok('salle Soirée : deux jeux', await solo.locator('.neons > li').count() === 2 && !/Gribouille|Traître/.test(await texte(solo, '#page')));
+ok('Mutinerie absente du site', (await fetch(U + '/jeux/mutinerie/index.html')).status === 404); ok('cadre refusé aux autres sites', /frame-ancestors 'self'/.test((await fetch(U + '/jeux/gelee/index.html')).headers.get('content-security-policy')));
+
+/* sécurité, compte, téléphone */
+ok('autre site refusé', (await fetch(U + '/api/salles', { method: 'POST', headers: { origin: 'https://mechant.example' }, body: '{}' })).status === 403);
+ok('retour Discord forgé refusé', /connexion=erreur/.test((await fetch(U + '/api/retour?code=x&state=y', { redirect: 'manual' })).headers.get('location')));
+ok('essai.js absent du site', (await fetch(U + '/js/essai.js')).status === 404);
+await va(c, '#profil'); await c.click('[data-act=supprimer]'); await c.click('[data-act=supprimer]'); ok('compte supprimé', await attend(c, '#avis', /effacés/) && !(await api(a, 'GET', 'classement')).lignes.some((l) => l.id === J2));
+await a.goto(U + '/#profil'); await a.waitForTimeout(600); await a.click('[data-act=deconnexion]'); ok('déconnexion', await attend(a, '#page', /Connecte-toi d’abord/));
+const m = await neuf('4', { width: 390, height: 800 }); await entre(m); for (const h of ['', '#classements', '#profil', '#borne-traitre', '#soiree', '#jeu-slime', '#salle-' + pub.code]) { await va(m, h); const l = await m.evaluate(() => document.documentElement.scrollWidth); ok('téléphone sans débordement ' + h, l <= 390, l); }
+console.log('erreurs de page', erreurs, 'KO', ko); if (ko) console.log(fs.readFileSync(B + '/dev.log', 'utf8').split('\n').filter((l) => /rror/.test(l)).slice(0, 10).join('\n'));
+await b.close(); process.exit(ko || erreurs.length ? 1 : 0);

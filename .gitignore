@@ -1,0 +1,8 @@
+node_modules/
+paquet/
+essai/
+.wrangler/
+tests/captures/
+pour-claude.txt
+.dev.vars
+public/jeux/mutinerie/
