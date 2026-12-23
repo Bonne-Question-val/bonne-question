@@ -78,7 +78,7 @@ Un choix de l'hôte dans le salon se déclare dans `catalogue.js` : `reglage: { 
 | `public/js/jeux/mutinerie/tenues.js`, `robots.js`, `rendu.js` | Les cosmétiques, leurs formes, l'affichage |
 | `outils/mutinerie/maps.js` | Les trois maps : salles, décor, missions, trappes |
 
-Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec un seul nom de map) refait les images et la grille, et signale une mission inaccessible. Essais : `npm run essai-mutinerie`.
+Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec un seul nom de map) refait les images et la grille, et signale une mission inaccessible. Essais : `npm run essai-mutinerie` (règles, missions, vrai serveur) et `npm run essai-mutinerie-ecrans` (parties contre les robots, tailles d'écran).
 
 ## Les jeux de NEON GAMES
 

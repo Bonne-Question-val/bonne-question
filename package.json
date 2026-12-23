@@ -6,7 +6,8 @@
     "jouer": "node outils/essai.mjs --montre",
     "essai": "node tests/site.mjs",
     "essai-gribouille": "node tests/gribouille.mjs && node tests/gribouille-essai.mjs",
-    "essai-mutinerie": "node tests/mutinerie-regles.mjs && node tests/mutinerie-missions.mjs && node tests/mutinerie.mjs && node tests/mutinerie-essai.mjs equipage && node tests/mutinerie-essai.mjs mutin && node tests/mutinerie-essai.mjs tailles && node tests/mutinerie-essai.mjs telephones",
+    "essai-mutinerie": "node tests/mutinerie-regles.mjs && node tests/mutinerie-missions.mjs && node tests/mutinerie.mjs",
+    "essai-mutinerie-ecrans": "node tests/mutinerie-essai.mjs equipage && node tests/mutinerie-essai.mjs mutin && node tests/mutinerie-essai.mjs tailles && node tests/mutinerie-essai.mjs telephones",
     "pour-claude": "node outils/pour-claude.mjs",
     "construire": "node outils/construire.mjs"
   },
