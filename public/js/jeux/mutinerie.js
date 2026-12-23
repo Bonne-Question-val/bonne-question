@@ -94,7 +94,7 @@ export function monte(zone, { envoie, vif, essai }) {
 
   /* ---- une image */
   function tour(n) {
-    if (!vit) return; requestAnimationFrame(tour); const passe = Math.min(.25, (n - prec) / 1000), dt = Math.min(.05, passe); /* la marche suit le vrai temps, même sur un ordinateur lent */ { /* trop lent pour cet écran : on dessine moins fin, par paliers */ const p = n - prec; if (!developpe() && p < 600 && !document.hidden) { vues++; if (p > 45) lentes++; if (vues >= 24) { if (lentes > 16 && net0 > .4) { net0 *= .75; taille(); } vues = lentes = 0; } } } prec = n; if (!v || !C || document.hidden) return;
+    if (!vit) return; requestAnimationFrame(tour); if (document.hidden) { prec = n; return; } const passe = Math.min(.25, (n - prec) / 1000), dt = Math.min(.05, passe); /* la marche suit le vrai temps, même sur un ordinateur lent */ { /* trop lent pour cet écran : on dessine moins fin, par paliers */ const p = n - prec; if (!developpe() && p < 600 && !document.hidden) { vues++; if (p > 45) lentes++; if (vues >= 24) { if (lentes > 16 && net0 > .4) { net0 *= .75; taille(); } vues = lentes = 0; } } } prec = n; if (!v || !C || document.hidden) return;
     /* marcher */
     const bouge = (prepa() || enJeu()) && moi() && !v.trappe && (!panneau || panneau.libre) && v.moi >= 0 && $('.m-couche').hidden; let a = 0, b = 0;
     if (bouge) { a = (touches.d || 0) - (touches.g || 0); b = (touches.b || 0) - (touches.h || 0); if (manche && Math.hypot(manche.a, manche.b) > .25) { a = manche.a; b = manche.b / CO; } else if (souris && !a && !b) { const [X, Y] = ecran(x, z, 1); a = souris[0] - X; b = (souris[1] - Y) / CO; if (Math.hypot(a, b) < 16) a = b = 0; } }
