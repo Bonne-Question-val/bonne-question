@@ -19,15 +19,20 @@ export function planche(tenue) {
   const k = cle(tenue); if (planches.has(k)) return planches.get(k);
   const c = document.createElement('canvas'); c.width = CL * 8; c.height = CH * POSES; const p = { c, g: c.getContext('2d'), fait: 0, n: 0, tenue: tenueValable(tenue) }; planches.set(k, p); attente.push(p); return p;
 }
-/* poses : 0 immobile, 1 à 6 un pas de marche, 7 en panne, visage de mutin, joie, puis un portrait */
+/* poses : 0 immobile, 1 à 6 un pas de marche, 7 en panne, visage de mutin, joie, puis un portrait.
+   Une rangée se fait d'un coup sur une carte graphique normale, et photo par photo, avec des pauses, sur un ordinateur lent. */
+const SPECIALES = [{ etat: 'ko' }, { etat: 'mutin' }, { etat: 'joie' }, { etat: 'ko' }]; let rang = null, libre = 0;
 export function developpe() {
-  if (!attente.length) return false; const p = attente.reduce((a, b) => b.fait < a.fait ? b : a); if (!rd) studio();
-  const n = p.fait, tilt = new T.Group(), sujet = (o, tourne) => { const g = robot(tilt, p.tenue, { taille: TAILLE, tourne, ...o }); return g; }; tilt.rotation.x = -.42; scene.add(tilt); rd.setClearColor(0, 0); rd.setScissorTest(true);
-  const photo = (i) => { rd.setViewport(i * CL, 0, CL, CH); rd.setScissor(i * CL, 0, CL, CH); rd.clear(); rd.render(scene, cam); };
-  if (n < 7) { const g = sujet({ pas: n ? (n - 1) / 6 : null }, 0); for (let i = 0; i < 8; i++) { g.rotation.y = i * Math.PI / 4; photo(i); } }
-  else [{ etat: 'ko' }, { etat: 'mutin' }, { etat: 'joie' }, { etat: 'ko' }].forEach((o, i) => { const g = sujet(o, i === 1 ? .3 : 0); if (!i || i === 3) tilt.rotation.x = 0; else tilt.rotation.x = -.42; photo(i); tilt.remove(g); });
-  p.g.clearRect(0, n * CH, CL * 8, CH); p.g.drawImage(rd.domElement, 0, n * CH); scene.remove(tilt); tilt.traverse((o) => o.geometry?.dispose());
-  p.fait++; p.n++; if (p.fait >= POSES) attente = attente.filter((q) => q !== p); return true;
+  const debut = performance.now(); if (!attente.length || debut < libre) return false; if (!rd) studio();
+  if (!rang) { const p = attente.reduce((a, b) => b.fait < a.fait ? b : a), tilt = new T.Group(); rang = { p, tilt, i: 0, g: p.fait < 7 ? robot(tilt, p.tenue, { taille: TAILLE, tourne: 0, pas: p.fait ? (p.fait - 1) / 6 : null }) : null }; p.g.clearRect(0, p.fait * CH, CL * 8, CH); }
+  const { p, tilt, g } = rang, n = p.fait, total = g ? 8 : SPECIALES.length, de = rang.i; scene.add(tilt); rd.setClearColor(0, 0); rd.setScissorTest(true);
+  do {
+    const i = rang.i++; let o = null; tilt.rotation.x = -.42; if (g) g.rotation.y = i * Math.PI / 4; else { o = robot(tilt, p.tenue, { taille: TAILLE, tourne: i === 1 ? .3 : 0, ...SPECIALES[i] }); if (!i || i === 3) tilt.rotation.x = 0; }
+    rd.setViewport(i * CL, 0, CL, CH); rd.setScissor(i * CL, 0, CL, CH); rd.clear(); rd.render(scene, cam); if (o) { tilt.remove(o); o.traverse((q) => q.geometry?.dispose()); }
+  } while (rang.i < total && performance.now() - debut < 8);
+  const l = (rang.i - de) * CL; p.g.drawImage(rd.domElement, de * CL, 0, l, CH, de * CL, n * CH, l, CH); scene.remove(tilt);
+  if (rang.i >= total) { tilt.traverse((o) => o.geometry?.dispose()); rang = null; p.fait++; p.n++; if (p.fait >= POSES) attente = attente.filter((q) => q !== p); }
+  const fin = performance.now(); if (fin - debut > 12) libre = fin + (fin - debut); return true;
 }
 /* Un robot immobile dessiné dans un canevas, pour les réunions, le vestiaire… pose : 0 à 7, col : angle ou image spéciale */
 export function portrait(g, tenue, x, y, h, pose = 0, col = 0) { const p = planche(tenue); if (p.fait <= pose && p.fait < 1) return false; const q = p.fait > pose ? pose : 0; g.drawImage(p.c, (q === pose ? col : 0) * CL, q * CH, CL, CH, x - h * CL / CH / 2, y - h, h * CL / CH, h); return true; }
