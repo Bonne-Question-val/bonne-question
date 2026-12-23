@@ -1,5 +1,5 @@
 /* Les règles de Mutinerie, sans navigateur : des centaines de parties entre robots en temps accéléré, et les secrets que le serveur doit garder. */
-import regles from '../serveur/jeux/mutinerie.js'; import { cerveau } from '../public/js/jeux/mutinerie.essai.js'; import { carte, passe, dedans } from '../public/js/jeux/mutinerie/commun.js';
+import regles from '../serveur/jeux/mutinerie.js'; import { cerveau } from '../public/js/jeux/mutinerie.essai.js'; import { MAPS, carte, passe, dedans } from '../public/js/jeux/mutinerie/commun.js';
 let ko = 0; const ok = (nom, v, x) => { if (!v) ko++; console.log(v ? 'ok ' : 'KO ', nom, v || x === undefined ? '' : JSON.stringify(x)); };
 const N = +process.argv[2] || 24, bilan = { equipage: 0, mutins: 0, raisons: {}, durees: [], elims: 0, reunions: 0, taches: 0 }, fuites = [], hors = [], refus = {}; let lentes = 0;
 function partie(n, map, mode, graine) {
@@ -18,8 +18,8 @@ function verifie(p, id, v, o) {
   if (v.joueurs.some((x) => 'mutin' in x || 'role' in x) || v.pretSab !== undefined || v.eclat && v.eclat.i !== v.moi) fuites.push('rôle'); if (p.phase === 'jeu') for (const x of v.joueurs) if (x.mort && !Object.values(p.j)[x.i].connu) fuites.push('élimination');
   if (p.phase === 'jeu') for (const [k] of o.v) { const q = Object.values(p.j).find((y) => y.k === k); if (Math.hypot(q.x - j.x, q.z - j.z) > v.vision + 1.1) fuites.push('position'); }
 }
-const t0 = Date.now(); for (let i = 0; i < N; i++) partie([4, 6, 8, 10][i % 4], ['lycee', 'centrale'][(i >> 2) % 2], 'classique', i % 3 === 0);
+const t0 = Date.now(); for (let i = 0; i < N; i++) partie([4, 6, 8, 10][i % 4], MAPS[(i >> 2) % 3], 'classique', i % 3 === 0);
 const cl = { ...bilan, durees: bilan.durees.map((d) => +d.toFixed(1)) }; console.log(JSON.stringify(cl)); console.log('refus', JSON.stringify(refus));
 ok(`${N} parties classiques vont au bout`, !lentes, lentes); ok('les deux camps gagnent parfois', bilan.equipage && bilan.mutins); ok('des éliminations et des réunions', bilan.elims > N && bilan.reunions > N);
-for (let i = 0; i < 4; i++) partie(8, ['lycee', 'centrale'][i % 2], 'cache'); ok('cache-cache va au bout', !lentes); ok('aucun secret ne sort', !fuites.length, [...new Set(fuites)]); ok('personne ne traverse les murs', !hors.length, hors.slice(0, 3));
+for (let i = 0; i < 4; i++) partie(8, MAPS[i % 3], 'cache'); ok('cache-cache va au bout', !lentes); ok('aucun secret ne sort', !fuites.length, [...new Set(fuites)]); ok('personne ne traverse les murs', !hors.length, hors.slice(0, 3));
 console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', 'KO', ko); process.exit(ko ? 1 : 0);

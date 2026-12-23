@@ -151,7 +151,7 @@ export function monte(zone, { envoie, vif, essai }) {
     const barre = $('.m-avance'); barre.hidden = v.barre === null || v.barre === undefined; barre.firstChild.style.width = (v.barre || 0) * 100 + '%';
     m.querySelector('ul').innerHTML = (v.mutin ? '<li class="faux">Fausses missions, pour faire semblant</li>' : '') + (v.sab?.type === 'radio' ? '<li class="faux">Radio brouillée : liste illisible</li>' : v.taches.map((q) => { const T = C.taches.find((k) => k.id === q.t), fini = q.n >= q.e.length, s = T.e[q.e[Math.min(q.n, q.e.length - 1)]][0]; return `<li class="${fini ? 'fini' : q.n ? 'debut' : ''}"><b>${C.salles.find((k) => k.id === s).n}</b> ${T.n}${q.e.length > 1 ? ` (${q.n}/${q.e.length})` : ''}</li>`; }).join(''));
   }
-  function dessineTrappes() { const l = $('.m-fleches'); if (!v.trappe || !enJeu()) { l.innerHTML = ''; return; } const r = C.trappes[v.trappe[0]], ici = r[v.trappe[1]]; l.innerHTML = r.map(([a, b], i) => { if (i === v.trappe[1]) return ''; const an = Math.atan2((b - ici[1]) * CO, a - ici[0]); return `<button data-vers="${i}" style="--x:${Math.cos(an) * 120}px;--y:${Math.sin(an) * 120}px;--a:${an}rad"><i>➤</i><span>${salleDe(C, a, b)?.n || 'Couloir'}</span></button>`; }).join(''); }
+  function dessineTrappes() { const l = $('.m-fleches'); if (!v.trappe || !enJeu()) { l.innerHTML = ''; return; } const r = C.trappes[v.trappe[0]], ici = r[v.trappe[1]]; let prec2 = -9; l.innerHTML = r.map(([a, b], i) => [Math.atan2((b - ici[1]) * CO, a - ici[0]), a, b, i]).filter((q) => q[3] !== v.trappe[1]).sort((p, q) => p[0] - q[0]).map(([vrai, a, b, i]) => { const an = prec2 = Math.max(vrai, prec2 + .6); return `<button data-vers="${i}" style="--x:${(Math.cos(an) * 11).toFixed(1)}rem;--y:${(Math.sin(an) * 7).toFixed(1)}rem;--a:${vrai}rad"><i>➤</i><span>${salleDe(C, a, b)?.n || 'Couloir'}</span></button>`; }).join(''); }
 
   /* ---- ce qui arrive du serveur */
   function vue(n, decalage) {
@@ -170,5 +170,5 @@ export function monte(zone, { envoie, vif, essai }) {
     const q = Date.now(); for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], vu: q }); a.s.push([q, w[2], w[3]]); if (a.s.length > 12) a.s.shift(); } panneau?.maj?.(true);
   }
   taille(); requestAnimationFrame(tour); voile.focus({ preventScroll: true });
-  return { vue, vif: direct, touches: (o2) => { touches = o2; }, place: (a, b) => { x = a; z = b; }, etat: () => ({ x, z, f, v, o, C, S, cible, sc }), quitte() { vit = false; ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };
+  return { vue, vif: direct, touches: (o2) => { touches = o2; }, test: envoie, etat: () => ({ x, z, f, v, o, C, S, cible, victime, sc }), quitte() { vit = false; ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };
 }

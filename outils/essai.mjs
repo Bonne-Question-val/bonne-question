@@ -1,6 +1,6 @@
 /* Version d'essai sans serveur, avec des joueurs inventés. « node outils/essai.mjs » l'écrit dans essai/ ; « npm run jouer » la montre sur http://localhost:8080 */
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
-const R = path.join(import.meta.dirname, '..'), E = R + '/essai';
+const R = path.join(import.meta.dirname, '..'), E = `${R}/${process.env.ESSAI || 'essai'}`;   // ESSAI : un autre dossier, pour que deux essais tournent en même temps
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
 fs.rmSync(E, { recursive: true, force: true }); fs.cpSync(R + '/public', E, { recursive: true }); fs.rmSync(E + '/js/reseau.js');
 /* les vraies règles des jeux, qui tournent ici dans le navigateur */

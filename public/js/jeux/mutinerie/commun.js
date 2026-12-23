@@ -2,8 +2,8 @@
 import CARTES from './cartes.js';
 
 export const VITESSE = 6.2, PORTEE = { courte: 1.5, moyenne: 2.1, longue: 2.9 }, VISION = 7.5, PRES = 2.3;
-export const MAPS = ['lycee', 'centrale'];
-export const ACCUEIL = { lycee: 'accueilLycee', centrale: 'accueilCentrale' };
+export const MAPS = ['lycee', 'centrale', 'vaisseau'];
+export const ACCUEIL = { lycee: 'accueilLycee', centrale: 'accueilCentrale', vaisseau: 'accueilVaisseau' };
 export const TRAPPE = 1.6, DUREE_PORTES = 10_000;
 
 /* Les pouvoirs. camp : équipage ou mutins. L'ange n'arrive qu'à un membre d'équipage éliminé. */

@@ -1,5 +1,5 @@
 /* Refait les maps de Mutinerie à partir de maps.js : images (public/images/mutinerie/), grille et données (public/js/jeux/mutinerie/cartes.js).
-   « node outils/mutinerie/maps.mjs », ou avec le nom d'une seule map : lycee, centrale, accueilLycee, accueilCentrale. Dit aussi si une mission est posée à un endroit inaccessible. */
+   « node outils/mutinerie/maps.mjs », ou avec le nom d'une seule map : lycee, centrale, vaisseau, accueilLycee, accueilCentrale, accueilVaisseau. Dit aussi si une mission est posée à un endroit inaccessible. */
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { chromium } from 'playwright';
 const R = path.join(import.meta.dirname, '..', '..'), I = R + '/public/images/mutinerie', TYPES = { js: 'text/javascript', html: 'text/html', woff2: 'font/woff2' };
 const ECHELLE = 64, CARRE = 32, PROFONDEUR = 24;   // pixels par unité ; taille d'un morceau d'image, en unités

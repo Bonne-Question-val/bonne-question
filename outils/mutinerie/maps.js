@@ -241,6 +241,119 @@ const avant = (o) => ({ w: 28, h: 16, bouton: [14, 8.4], depart: [14, 8.6], trap
   postes: [{ id: 'vestiaire', x: 4.8, z: 5 }, { id: 'carte', x: 14, z: 4.4 }, { id: 'regles', x: 23.2, z: 5 }], ...o });
 const planche = (w) => new T.MeshBasicMaterial({ map: tex(768, 174, (g, W, H) => { g.fillStyle = '#14060a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ff2140'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); g.lineWidth = 6; g.strokeStyle = '#ece7ea'; for (const [x, y, a, b] of [[60, 30, 120, 60], [230, 26, 150, 50], [430, 30, 110, 64], [600, 24, 110, 54], [90, 112, 130, 40], [300, 96, 170, 56], [540, 110, 150, 40]]) g.strokeRect(x, y, a, b); g.beginPath(); g.moveTo(180, 60); g.lineTo(230, 50); g.moveTo(380, 50); g.lineTo(430, 60); g.moveTo(540, 50); g.lineTo(600, 50); g.moveTo(220, 132); g.lineTo(300, 126); g.moveTo(470, 126); g.lineTo(540, 130); g.stroke(); g.fillStyle = '#ff2140'; g.beginPath(); g.arc(385, 124, 14, 0, 7); g.fill(); }) });
 const miroir = (x, z) => { bx(x, z, 1.5, .25, 2.1, K.boisC); mur(x + .75, z + .21, 1.2, 1.8, new T.MeshBasicMaterial({ color: '#bcd6ea' }), .15); };
+/* ---- le vaisseau. Le tracé est à nous ; on y retrouve les repères des vaisseaux du genre : la salle commune en haut au centre, les propulseurs à gauche, le pilotage à droite */
+const ciel = (w, h, planete = 0) => new T.MeshBasicMaterial({ map: tex(1024, 1024 * h / w, (g, W, H) => { g.fillStyle = '#0a0a22'; g.fillRect(0, 0, W, H); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, n = g.createLinearGradient(0, H, W, 0); n.addColorStop(.2, '#0000'); n.addColorStop(.5, '#7a2a6a88'); n.addColorStop(.8, '#0000'); g.fillStyle = n; g.fillRect(0, 0, W, H); for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(255,255,255,${.3 + r() * .7})`; const t = 1 + r() * 4; g.fillRect(r() * W, r() * H, t, t); } if (planete) { g.fillStyle = '#e0654a'; g.beginPath(); g.arc(W * .78, H * .7, H * .5, 0, 7); g.fill(); g.strokeStyle = '#ffc9a0'; g.lineWidth = 7; g.beginPath(); g.ellipse(W * .78, H * .7, H * .8, H * .13, -.25, 0, 7); g.stroke(); } g.strokeStyle = '#b9b2c6'; g.lineWidth = 14; g.strokeRect(0, 0, W, H); for (let i = 1; i < Math.round(w / 3); i++) { g.beginPath(); g.moveTo(W * i / Math.round(w / 3), 0); g.lineTo(W * i / Math.round(w / 3), H); g.stroke(); } }) });
+const hublot = (x, z, w, h = 1.55, planete = 0) => mur(x, z, w, h, ciel(w, h, planete), .85);
+const propulseur = (x, z) => { droit([x + 1.6, 1.7, z], [x + 6.4, 1.7, z], 1.75, K.inoxS); for (const a of [1.6, 3.2, 4.8, 6.4]) droit([x + a - .14, 1.7, z], [x + a + .14, 1.7, z], 1.9, a === 3.2 ? K.rouge : K.noir); droit([x + 6.4, 1.7, z], [x + 8.4, 1.7, z], 1.1, K.inox); const f = mk(new T.ConeGeometry(1.35, 1.7, 40, 1, true), new T.MeshBasicMaterial({ color: '#7fe6ff', side: 2 }), P0); f.rotation.z = -Math.PI / 2; f.position.set(x + .9, 1.7, z); lumiere(x + .6, 2.4, z + 1.2, '#6fdcff', 22, 9); bx(x + 1.2, z - 1.9, 5.8, 3.8, .3, K.gris); };
+const couchette = (x, z, m) => { bx(x, z, 1.9, 3, .5, K.boisC); bx(x + .1, z + .1, 1.7, 2.8, .2, K.blanc, .5); bx(x + .1, z + 1.3, 1.7, 1.6, .1, m, .7); bx(x + .3, z + .2, 1.3, .6, .18, K.blanc, .7); };
+const violet = mt('#6b4bb0', .5), lilas = L('#c58bff');
+
+export const vaisseau = {
+  nom: 'Vaisseau Béluga', w: 105, h: 63, mur: ['#33283f', '#66547a'], sol: ['tole', '#37323f', '#575064', 3],
+  salles: [
+    { id: 'carre', n: 'Carré', r: [38, 3, 26, 17], sol: ['damier', '#544a63', '#473e56', 3], lum: '#ffe0c0', li: 44, neon: G.rouge },
+    { id: 'cabines', n: 'Cabines', r: [23, 3, 10, 8], sol: ['moquette', '#3a2244', '#53305f', 4], lum: '#ffc7a0', li: 24, neon: G.amb },
+    { id: 'babord', n: 'Propulseur bâbord', r: [6, 8, 13, 13], sol: ['tole', '#443d42', '#665c62', 3], lum: '#bfe9ff', li: 32, neon: G.bleu },
+    { id: 'coeur', n: 'Cœur à fusion', r: [2, 26, 9, 12], sol: ['tole', '#2f3a40', '#4c5b63', 3], lum: '#a6ffd8', li: 26, neon: G.vert },
+    { id: 'tribord', n: 'Propulseur tribord', r: [6, 42, 13, 13], sol: ['tole', '#443d42', '#665c62', 3], lum: '#bfe9ff', li: 32, neon: G.bleu },
+    { id: 'vigie', n: 'Vigie', r: [22, 31, 9, 7], sol: ['moquette', '#252a3a', '#333a50', 4], lum: '#8fb4ff', li: 22, neon: G.bleu },
+    { id: 'infirmerie', n: 'Infirmerie', r: [23, 19, 12, 8.5], sol: ['carreau', '#b9c6c8', '#93a3a6', 2], lum: '#eafffa', li: 26, neon: G.vert },
+    { id: 'electricite', n: 'Générateur', r: [33.5, 33, 9.5, 10.5], sol: ['tole', '#403a2c', '#5e5642', 3], lum: '#ffe27a', li: 26, neon: G.amb },
+    { id: 'soute', n: 'Soute', r: [47, 38, 16, 19], sol: ['beton', '#4a4650', '#444', 5], lum: '#ffd0a0', li: 38, neon: G.amb },
+    { id: 'cartes', n: 'Salle des cartes', r: [59, 26, 12.5, 10], sol: ['moquette', '#4a1420', '#6a2030', 4], lum: '#ffd9b8', li: 28, neon: G.rouge },
+    { id: 'transmissions', n: 'Transmissions', r: [66, 39.5, 10.5, 7], sol: ['moquette', '#1f3340', '#2c4757', 4], lum: '#9fd8ff', li: 22, neon: G.bleu },
+    { id: 'sas', n: 'Sas', r: [66, 55, 11, 5.5], sol: ['tole', '#3c3f4a', '#5a5e6c', 3], lum: '#ffb0b8', li: 20, neon: G.rouge },
+    { id: 'champ', n: 'Champ de force', r: [80, 42, 13, 12], sol: ['tole', '#3a3052', '#5a4a80', 3], lum: '#d0a8ff', li: 30, neon: lilas },
+    { id: 'pilotage', n: 'Pilotage', r: [93, 22, 9.5, 14], sol: ['tole', '#2c3346', '#475068', 3], lum: '#a8c8ff', li: 30, neon: G.bleu },
+    { id: 'serre', n: 'Serre', r: [75, 20.5, 8, 8.5], sol: ['beton', '#3f5a38', '#444', 4], lum: '#d8ffb8', li: 24, neon: G.vert },
+    { id: 'tourelles', n: 'Tourelles', r: [75, 4, 14.5, 13], sol: ['tole', '#4a363a', '#6e5257', 3], lum: '#ffb8a8', li: 32, neon: G.rouge },
+  ],
+  couloirs: [[19, 13, 19, 3.2], [26.5, 11, 3.2, 2], [27, 16.2, 3.2, 2.8], [15, 21, 3.4, 21], [11, 30.4, 4, 3.2], [18.4, 33, 3.6, 3], [19, 47, 28, 3.2], [36.5, 43.5, 3.2, 3.5], [52, 20, 3.4, 18], [55.4, 29.5, 3.6, 3.2], [64, 9, 11, 3.2], [86, 17, 3.4, 25], [83, 23.5, 3, 3], [89.4, 27.5, 3.6, 3.2], [63, 49, 17, 3.2], [69.5, 46.5, 3.2, 2.5], [70, 52.2, 3.2, 2.8]],
+  cloisons: [[38, 3, 2.4, 1.2], [61.6, 3, 2.4, 1.2], [38, 18.8, 2.4, 1.2], [61.6, 18.8, 2.4, 1.2], [38, 4.2, 1.2, 1.2], [62.8, 4.2, 1.2, 1.2], [27.7, 3, .5, 3.4], [93, 22, 2, 1.4], [93, 34.6, 2, 1.4], [52, 45.4, 4.6, .5], [71.3, 57, .5, 3.5], [85.8, 4, .5, 4]],
+  bouton: [51, 12], depart: [51, 12],
+  postes: [
+    { id: 'bouton', x: 51, z: 13.3 }, { id: 'cameras', x: 26.5, z: 34, s: 'vigie' }, { id: 'registre', x: 65.2, z: 33.4, s: 'cartes' }, { id: 'constantes', x: 33.4, z: 22, s: 'infirmerie' },
+    { id: 'lumieres', x: 35.6, z: 35.2, s: 'electricite' }, { id: 'radio', x: 71.2, z: 42.2, s: 'transmissions' }, { id: 'tenir1', x: 8.6, z: 28, s: 'coeur' }, { id: 'tenir2', x: 8.6, z: 36.6, s: 'coeur' }, { id: 'codes1', x: 76.6, z: 22.9, s: 'serre' }, { id: 'codes2', x: 61, z: 28.6, s: 'cartes' },
+  ],
+  sabotages: { tenir: 'Le cœur s’emballe', codes: 'Plus d’oxygène', lumieres: 'Panne de lumière', radio: 'Transmissions brouillées' },
+  trappes: [[[18, 9.4], [9.8, 33.8], [18, 53.6]], [[24.4, 26.4], [29.8, 36.6], [42, 42.4]], [[62.6, 17.4], [70.4, 34.8], [82, 28]], [[88.6, 5.4], [94.4, 33.2], [92, 52.8]], [[61.8, 55.6], [67.4, 59.4]]],
+  cameras: [{ n: 'Couloir bâbord', x: 24, z: 14.4 }, { n: 'Allée centrale', x: 53.7, z: 25 }, { n: 'Couloir du pilotage', x: 87.5, z: 26 }, { n: 'Couloir de la soute', x: 71, z: 50.4 }],
+  taches: [
+    { id: 'badge', j: 'badge', n: 'Passer la carte de bord', l: 'commune', e: [['cartes', 70, 28.8]] },
+    { id: 'cables', j: 'cables', n: 'Réparer les câbles', l: 'commune', hasard: 3, e: [['electricite', 34.6, 40], ['soute', 48, 40.2], ['cartes', 66.4, 28.4], ['pilotage', 96.4, 24.6], ['carre', 41.6, 5.2], ['vigie', 23.2, 33.6]] },
+    { id: 'code', j: 'code', n: 'Taper le code du sas', l: 'commune', e: [['sas', 73.6, 57]] },
+    { id: 'cap', j: 'curseurs', n: 'Corriger le cap', l: 'courte', e: [['pilotage', 99, 30.8]] },
+    { id: 'etoiles', j: 'ordre', n: 'Relier les étoiles', l: 'courte', e: [['pilotage', 99, 25.6]] },
+    { id: 'meteorites', j: 'viser', n: 'Tirer sur les cailloux', l: 'longue', e: [['tourelles', 80.6, 8.4]] },
+    { id: 'munitions', j: 'tri', n: 'Ranger les munitions', l: 'courte', e: [['tourelles', 77, 14.4]] },
+    { id: 'boucliers', j: 'ordre', n: 'Rallumer les boucliers', l: 'courte', e: [['champ', 83, 45.4]] },
+    { id: 'lentille', j: 'frotter', n: 'Nettoyer la lentille', l: 'courte', e: [['champ', 90.2, 45.4]] },
+    { id: 'plantes', j: 'dosage', n: 'Arroser la serre', l: 'courte', e: [['serre', 79.4, 24.6]] },
+    { id: 'filtre', j: 'tri', n: 'Vider le filtre à air', l: 'courte', e: [['serre', 81.6, 22.8]] },
+    { id: 'carburant', j: 'dosage', n: 'Remplir les propulseurs', l: 'longue', e: [['soute', 60.6, 41.4], ['babord', 15.6, 14.4], ['tribord', 15.6, 48.4]] },
+    { id: 'alignement', j: 'curseurs', n: 'Aligner les propulseurs', l: 'longue', e: [['babord', 10, 18.2], ['tribord', 10, 52.2]] },
+    { id: 'pression', j: 'jauge', n: 'Relâcher la pression', l: 'courte', e: [['tribord', 17.3, 45]] },
+    { id: 'fusion', j: 'memoire', n: 'Relancer le cœur', l: 'longue', e: [['coeur', 9.6, 32.4]] },
+    { id: 'refroidir', j: 'valve', n: 'Refroidir le cœur', l: 'courte', e: [['coeur', 5.6, 36.4]] },
+    { id: 'courant', j: 'curseurs', n: 'Répartir le courant', l: 'longue', e: [['electricite', 40.2, 35.4], ['cartes', 63.6, 28.4]] },
+    { id: 'batterie', j: 'jauge', n: 'Charger la batterie', l: 'courte', e: [['electricite', 41.4, 39.6]] },
+    { id: 'message', j: 'frequence', n: 'Capter le message', l: 'courte', e: [['transmissions', 68.2, 42.2]] },
+    { id: 'envoi', j: 'transfert', n: 'Envoyer le journal de bord', l: 'longue', e: [['pilotage', 96.4, 33.4], ['transmissions', 74.6, 42.2]] },
+    { id: 'donnees', j: 'transfert', n: 'Copier les cartes du ciel', l: 'longue', e: [['vigie', 29.2, 33.6], ['cartes', 61, 34.6]] },
+    { id: 'scan', j: 'scan', n: 'Passer le scanner', l: 'longue', visible: 1, e: [['infirmerie', 29, 25]] },
+    { id: 'pilules', j: 'ordre', n: 'Ranger la pharmacie', l: 'courte', e: [['infirmerie', 24.4, 24.6]] },
+    { id: 'poubelle', j: 'valve', n: 'Vider les ordures', l: 'courte', e: [['carre', 61.6, 16.2]] },
+    { id: 'gouter', j: 'jauge', n: 'Réchauffer le repas', l: 'courte', e: [['carre', 46, 5.6]] },
+    { id: 'lits', j: 'frotter', n: 'Laver le hublot', l: 'courte', e: [['cabines', 30.6, 4.6]] },
+    { id: 'colis', j: 'tri', n: 'Trier la cargaison', l: 'courte', e: [['soute', 51.4, 52.4]] },
+    { id: 'scaphandre', j: 'valve', n: 'Gonfler le scaphandre', l: 'courte', e: [['sas', 68, 57.2]] },
+  ],
+  deco() {
+    // carré
+    hublot(51, 3, 13, 1.6, 1); bouton(51, 12); cercle(51, 12, 2.2, '#ff5c70'); for (const [X, Z] of [[43.4, 9.4], [58.6, 9.4], [43.4, 15.6], [58.6, 15.6]]) { cy(X, Z, 1.25, .12, K.blanc, .95); cy(X, Z, .16, .95, K.noir); for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 1.7]]) chaise(X + a, Z + b, K.rouge); cy(X - .4, Z, .16, .3, [K.jaune, K.bleu][(X > 50) * 1], 1.07); }
+    bx(41, 3.1, 1.4, 1.1, 1.9, K.gris); bx(43, 3.1, 1.4, 1.1, 1.1, K.inox); bx(44.6, 3.1, 2.6, 1.2, 1.1, K.boisC); bx(45.2, 3.3, 1, .7, .7, K.noir, 1.1); bx(61.9, 13.4, 1.9, 1.7, 1.2, K.gris); bx(62.1, 13.6, 1.5, 1.3, .1, K.noir, 1.2, .02); plante(39.4, 6.6); plante(62.6, 6.8); tapis(48.6, 16.4, 4.8, 2.4, '#7d1428'); bande(52, 19.4, 3.4, .35);
+    // cabines
+    couchette(23.3, 3.4, K.bleu); couchette(25.5, 3.4, K.rouge); hublot(30.6, 3, 3, 1.4, 1); casiers(23.2, 8.5, 2, violet); bx(31.4, 7.4, 1.4, 2.6, .9, K.boisC); chaise(30.6, 8.6, K.rouge); tapis(26, 7.4, 3.6, 2, '#7d1428');
+    // couloir bâbord
+    droit([19.5, 2.2, 13.3], [26, 2.2, 13.3], .16, K.rouge); droit([30, 2.2, 13.3], [37.6, 2.2, 13.3], .16, K.inox); hublot(22.6, 13, 3, 1.2); hublot(33.6, 13, 4, 1.2); caisse(36, 13.2, .9);
+    // propulseurs
+    for (const D of [0, 34]) en(0, D, () => { propulseur(6.4, 14.4); bx(11.6, 8.2, 2.6, 1.2, 1.1, K.gris); bx(18, 10.2, .8, 1.8, 1.3, K.gris); bx(18.1, 10.5, .5, 1.2, .1, G.amb, 1.3, .01); for (let i = 0; i < 4; i++) bx(11.9 + i * .55, 8.5, .35, .35, .08, [G.rouge, G.amb, G.vert, G.bleu][i], 1.1, .01); droit([6.4, 2.3, 8.4], [18.6, 2.3, 8.4], .24, K.rouge); droit([6.4, 1.7, 8.4], [14, 1.7, 8.4], .16, K.inox); bidon(7, 19.8); bidon(8.2, 20.2); bx(9.4, 19.6, 2.6, .9, 1, K.gris); ecran(10.7, 1.45, 20, 1.6, .7, G.bleu); bande(6.4, 17.1, 8, .3); });
+    armoire(8, 42.2, 1.2, 1, G.rouge);
+    // cœur à fusion
+    { const x = 5.2, z = 32; cy(x, z, 2, .5, K.noir); cy(x, z, 1.25, 2.6, new T.MeshPhysicalMaterial({ color: '#7bffcf', emissive: '#1fae7c', emissiveIntensity: 1, transparent: true, opacity: .65, roughness: .05 }), .5); boule(V(x, 1.8, z), .75, new T.MeshBasicMaterial({ color: '#eafff6' }), P0); cy(x, z, 1.5, .35, K.inoxS, 3); for (const a of [.9, 1.9]) { const o = mk(new T.TorusGeometry(1.45, .1, 12, 48), K.jaune, P0); o.rotation.x = Math.PI / 2; o.position.set(x, a, z); } lumiere(x, 2, z + 1.6, '#7bffcf', 34, 11); for (let i = 0; i < 20; i++) { const q = i / 20 * 6.283; plat(x + Math.cos(q) * 2.6, z + Math.sin(q) * 2.6, .13, i % 2 ? K.jaune : K.noir); } }
+    for (const Z of [26.2, 37]) { bx(7.6, Z === 37 ? 37.2 : 26.2, 2.2, .7, 1, K.gris); bx(8.3, Z === 37 ? 37.3 : 26.4, .8, .4, .1, G.rouge, 1, .01); } bx(10.2, 31, .7, .5, 1.4, K.gris); bx(4.4, 37.1, 1.8, .8, .9, K.gris); { const v = mk(new T.TorusGeometry(.4, .08, 10, 28), K.jaune, P0); v.rotation.x = Math.PI / 2; v.position.set(5.3, 1.1, 37.5); } droit([2.3, 2.2, 26.4], [7, 2.2, 26.4], .2, K.rouge); armoire(2.3, 26.3, 1.2, 1, G.vert);
+    // couloir des propulseurs
+    droit([15.2, 2.2, 22], [15.2, 2.2, 29.6], .14, K.inox); bidon(15.7, 36.6); caisse(17.2, 38.6, 1);
+    // vigie
+    bx(23.4, 31.2, 6.2, 1.2, 1, K.noir); for (let i = 0; i < 4; i++) ecran(24.3 + i * 1.45, 1.75, 31.6, 1.25, .8, [G.bleu, G.vert, G.amb, G.bleu][i]); chaise(26.5, 33, K.rouge); armoire(22.2, 31.3, 1.1, 1, G.amb); bx(29.8, 31.2, 1.1, 1.1, 1.8, K.gris); plante(22.8, 37.2);
+    // infirmerie
+    for (const [X, m] of [[23.4, violet], [26.4, K.bleu]]) lit(X, 19.3, m); bx(25.7, 19.1, .1, 3.4, 1.9, K.creme, .1, .02); bx(31, 19.1, 2, .9, 1.9, K.blanc); croix(32, 20.05); bx(33, 19.2, 1.8, 1.6, 1, K.gris); ecran(33.9, 1.5, 19.8, 1.2, .7, G.vert); socle(29, 25, G.vert); lumiere(29, 1.6, 25, '#5fffa0', 7, 5); bx(23.2, 23.2, .8, .8, 1, K.blanc); for (let i = 0; i < 2; i++) cy(23.5, 23.4 + i * .3, .12, .35, [K.rouge, K.jaune][i], 1); cuve(33.7, 26, 1.5, '#9fdcff', '#1f6fa0');
+    // générateur
+    for (let i = 0; i < 3; i++) armoire(33.8 + i * 1.25, 33.1, 1.2, 1.1, [G.vert, G.amb, G.rouge][i]); for (let i = 0; i < 4; i++) armoire(38.2 + i * 1.18, 33.1, 1.12, 1.1, G.amb); for (const [X, Z] of [[35.4, 41.6]]) { cy(X, Z, 1.2, 1.8, K.jaune); cy(X, Z, 1.28, .2, K.noir, .5); cy(X, Z, 1.28, .2, K.noir, 1.3); boule(V(X, 2, Z), .4, G.amb, P0); lumiere(X, 2.4, Z, '#ffd34d', 8, 5); } bx(40.4, 40.2, 2.4, 1.2, 1.4, K.noir); for (let i = 0; i < 4; i++) bx(40.6 + i * .5, 40.4, .35, .8, .1, i < 3 ? G.vert : G.rouge, 1.4, .01); bx(33.6, 38, .5, 1.4, 1.5, K.gris); plat(39.6, 37.6, .7, trefle('#e8b016', '#17171b')); for (const X of [38.4]) bande(X, 42.8, 3.6, .3);
+    // soute
+    conteneur(55.6, 38.4, 3, 5.4, violet); conteneur(47.4, 47.2, 2.2, 5.6, K.rouge); conteneur(53.8, 46.2, 5.4, 2.2, K.bleu); bx(60, 38.2, 2.6, 1.8, 1.8, K.jaune); cy(61.3, 39, .5, .5, K.noir, 1.8); droit([61.3, 2.4, 39], [61.3, 2.4, 38.2], .15, K.inox); for (const [X, Z, s, y, m] of [[50.6, 53.6, 1.6, 0], [52.4, 53.8, 1.4, 0, K.vert], [51, 53.8, 1.2, 1.4], [47.4, 38.2, 1.4, 0], [48.9, 38.2, 1.1, 0, K.vert], [58.4, 53.6, 1.5, 0], [60, 53.8, 1.2, 0], [58, 50.4, 1.1, 0], [47.6, 55, 1.4, 0]]) caisse(X, Z, s, y, m); bidon(61.8, 46); bidon(61.8, 47.2); bande(47.4, 46.3, 2.6, .3); ligne(50.4, 49, 3, .08); ligne(50.4, 51.6, 3, .08);
+    // allée centrale
+    for (const Z of [23, 35]) bande(52.1, Z, 3.2, .3); plante(52.6, 36.6);
+    // salle des cartes, avec sa table
+    { const x = 65.2, z = 30.9; bx(x - 2.6, z - 1.3, 5.2, 2.6, .9, K.noir); const o = mk(new T.PlaneGeometry(4.8, 2.2), new T.MeshBasicMaterial({ map: tex(768, 352, (g, W, H) => { g.fillStyle = '#0a2420'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f7a5c'; for (const [a, b, c, d] of [[300, 30, 170, 90], [60, 50, 90, 80], [60, 210, 90, 90], [330, 200, 110, 120], [480, 140, 90, 70], [650, 130, 70, 100], [560, 30, 90, 70], [560, 230, 90, 80]]) g.fillRect(a, b, c, d); g.strokeStyle = '#5fe3a8'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12); g.beginPath(); g.moveTo(150, 90); g.lineTo(300, 80); g.moveTo(470, 70); g.lineTo(650, 70); g.lineTo(610, 270); g.lineTo(440, 270); g.lineTo(150, 250); g.lineTo(110, 130); g.stroke(); for (const [a, b] of [[330, 60], [380, 90], [100, 240], [690, 170]]) { g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(a, b, 11, 0, 7); g.fill(); } }) }), P0); o.rotation.x = -Math.PI / 2; o.position.set(x, .93, z); lumiere(x, 2.2, z, '#5fffc0', 12, 7); }
+    bx(59.3, 26.1, 1.4, .8, 1.9, K.boisC); bx(60.7, 26.1, 1, .7, 1, K.gris); bx(60.9, 26.25, .6, .3, .08, G.vert, 1, .01); armoire(63, 26.1, 1.2, .9, G.amb); armoire(65.8, 26.1, 1.2, .9, G.vert); bx(69.2, 26.1, 1.6, 1.4, 1.1, K.gris); bx(69.5, 26.5, 1, .5, .1, G.rouge, 1.1, .01); livres(67.2, 26.1, 1.8); bx(59.6, 35.2, 2.6, .7, .9, K.gris); ecran(60.9, 1.35, 35.6, 1.3, .6, G.bleu); plante(70.8, 32.8);
+    // transmissions
+    for (const [X, m] of [[67.1, G.bleu], [70.1, G.vert], [73.5, G.amb]]) { bx(X, 39.7, 2.2, 1.2, 1, K.gris); ecran(X + 1.1, 1.6, 40, 1.5, .85, m); } boule(V(66.8, 1.1, 45.4), .6, K.blanc, P0); chaise(75.4, 44.8, K.rouge); plante(75.8, 45.7);
+    // sas
+    hublot(74.5, 55, 1.8, 1.3, 1); bx(75.6, 55.2, .9, .6, 1.3, K.gris); bx(75.8, 55.3, .5, .3, .08, G.rouge, 1.3, .01); combi(67.2, 55.8); combi(68.6, 55.8); bande(72.4, 59.6, 4.4, .5);
+    // champ de force
+    { const x = 86.5, z = 48.6; cy(x, z, 1.7, .5, K.noir); const o = mk(new T.IcosahedronGeometry(1.15, 1), new T.MeshPhysicalMaterial({ color: '#c58bff', emissive: '#6a2ad0', emissiveIntensity: .8, roughness: .1, flatShading: true }), P0); o.position.set(x, 1.75, z); lumiere(x, 2.4, z + 1.4, '#b77bff', 26, 10); cercle(x, z, 2.3, '#b77bff'); } bx(81.4, 42.3, 3.2, 1.2, 1, K.gris); for (let i = 0; i < 6; i++) cy(81.8 + i * .5, 42.9, .16, .1, i % 3 ? G.blanc : G.rouge, 1); cy(90.2, 43.2, .8, 1.5, K.inoxS); plat(90.2, 43.2, .65, G.bleu, 1.52); armoire(91.6, 42.2, 1.2, 1, G.amb); bidon(80.8, 53.2); bidon(82, 53.3);
+    // pilotage
+    hublot(98.8, 22, 6, 1.6); bx(100.6, 24.4, 1.7, 9.4, 1, K.gris); for (let i = 0; i < 5; i++) { bx(100.9, 24.9 + i * 1.8, .9, 1.1, .1, [G.bleu, G.amb, G.bleu, G.rouge, G.vert][i], 1, .01); } for (const Z of [27.4, 32.2]) { cy(98.6, Z, .5, .5, K.noir); bx(97.9, Z - .5, .9, 1, .3, K.rouge, .5); bx(97.6, Z - .5, .3, 1, 1.4, K.rouge, .5); } bx(95.4, 22.3, 1.9, 1, 1.1, K.gris); bx(95.4, 34.6, 2, 1, 1, K.gris); ecran(96.4, 1.45, 35, 1.4, .7, G.vert);
+    // serre
+    for (const X of [78.2]) { bx(X, 21, 2.6, 2.2, .7, K.bois); for (let i = 0; i < 8; i++) boule(V(X + .4 + (i % 4) * .6, .95 + (i % 3) * .12, 21.6 + (i > 3) * .8), .32, i % 3 ? K.vert : K.rouge, P0); } arbre(77, 27); bx(81.2, 20.7, 1.5, 1, 1.9, K.inoxS); bx(75.8, 20.7, 1.5, .9, 1.4, K.gris); bx(76.1, 20.9, .8, .4, .08, G.vert, 1.4, .01); plante(75.6, 24.8); plante(80.4, 28.2);
+    // tourelles
+    hublot(80.4, 4, 9, 1.7); bx(78.9, 5.4, 3.4, 1.4, .9, K.gris); cy(80.6, 6.1, .5, .5, K.rouge, .9); droit([80.6, 1.6, 6], [80.6, 2.1, 4.4], .22, K.inoxS); bx(79.2, 5.7, .7, .6, .1, G.rouge, .9, .01); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) cy(76 + i * .62, 11.6 + j * .62, .26, 1.1, j ? K.rouge : K.jaune, 0, .1); conteneur(83, 13.6, 4, 2.2, K.vert); caisse(75.4, 15.4, 1.2); bx(86.6, 4.2, 1.2, 1, 1.6, K.gris); chaise(80.6, 7.6, K.noir);
+    // couloirs de droite et du bas
+    hublot(69.6, 9, 6, 1.2, 1); plante(65.4, 9.8); caisse(86.2, 38.6, .9); droit([19.6, 2.2, 47.3], [35.6, 2.2, 47.3], .16, K.rouge); droit([40.4, 2.2, 47.3], [46.6, 2.2, 47.3], .16, K.inox); bidon(25, 47.8); bidon(26.2, 47.8); caisse(43, 47.2, 1.1); hublot(77, 49, 4, 1.2); hublot(66.6, 49, 4, 1.2); caisse(65, 51, .8);
+  },
+};
+
 export const accueilLycee = avant({
   nom: 'Hall du lycée', mur: ['#5a4a46', '#7d6a63'], sol: ['damier', '#c9c0b8', '#a89d95', 2],
   salles: [{ id: 'hall', n: 'Hall', r: [2, 2, 24, 12], sol: ['damier', '#d8d0c8', '#a5353f', 2.4], lum: '#ffe6c8', li: 24, neon: G.rouge }],
@@ -259,5 +372,14 @@ export const accueilCentrale = avant({
     mur(14, 2, 7, 1.6, planche(7), .8); bx(12.4, 2.6, 3.2, 1.1, 1, K.gris); for (let i = 0; i < 5; i++) bx(12.7 + i * .55, 2.9, .3, .3, .08, [G.rouge, G.amb, G.vert, G.bleu, G.blanc][i], 1, .01);
     plat(14, 8.6, 2, trefle('#e8b016', '#17171b')); cercle(14, 8.6, 2.3, '#e8b016'); bx(21.8, 2.3, 2.8, 1.2, 1.05, K.gris); ecran(22.5, 1.6, 2.9, 1.2, .8, G.bleu); ecran(23.9, 1.6, 2.9, 1.2, .8, G.rouge); armoire(20.2, 2.1, 1.2, 1, G.vert); armoire(24.8, 2.1, 1.1, 1, G.amb);
     for (const [X, Z] of [[25.3, 12.9], [24.1, 13.2], [25.2, 11.6]]) bidon(X, Z); caisse(9.4, 12, 1.3); caisse(10.8, 12.3, 1.1); caisse(17.2, 12.2, 1.2); droit([2.3, 2.3, 2.3], [8, 2.3, 2.3], .16, K.rouge); droit([20, 2.3, 2.3], [25.7, 2.3, 2.3], .16, K.inox); bande(11.4, 13.4, 5.2, .4);
+  },
+});
+export const accueilVaisseau = avant({
+  nom: 'Hangar du vaisseau', mur: ['#33283f', '#66547a'], sol: ['tole', '#37323f', '#575064', 3],
+  salles: [{ id: 'hall', n: 'Hangar', r: [2, 2, 24, 12], sol: ['tole', '#3f384c', '#625873', 3.4], lum: '#e0d0ff', li: 40, neon: lilas }],
+  deco() {
+    casiers(2.4, 2.1, 3, violet); miroir(5, 2.1); combi(7.4, 2.9); banc(3, 11.6, 3.4); tapis(3.4, 4.2, 3.2, 2.2, '#4a2a70');
+    mur(14, 2, 7, 1.6, planche(7), .8); bx(12.4, 2.6, 3.2, 1.1, 1, K.gris); for (let i = 0; i < 5; i++) bx(12.7 + i * .55, 2.9, .3, .3, .08, [G.rouge, G.amb, G.vert, G.bleu, G.blanc][i], 1, .01);
+    hublot(23, 2, 5, 1.5, 1); bx(21.8, 2.5, 2.8, 1.1, 1, K.gris); ecran(23.2, 1.5, 3, 1.5, .8, G.amb); cercle(14, 8.6, 2.6, '#c58bff'); cercle(14, 8.6, 2.1, '#ff5c70'); conteneur(20.6, 11.4, 4.4, 1.9, K.rouge); caisse(9.4, 12, 1.3); caisse(10.8, 12.3, 1.1, 0, K.vert); caisse(17.2, 12.2, 1.2); bidon(25.2, 9.8); plante(2.9, 9.6); plante(18.4, 2.9); plante(9.6, 2.9); bande(11.4, 13.4, 5.2, .4);
   },
 });
