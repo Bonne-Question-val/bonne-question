@@ -17,6 +17,12 @@ const ICO = {
 const TOUCHES = { KeyW: 'h', ArrowUp: 'h', KeyS: 'b', ArrowDown: 'b', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd' };
 const garde = { lit() { try { return JSON.parse(localStorage.getItem('bq-mutinerie')) || {}; } catch (x) { return {}; } }, ecrit(o) { try { localStorage.setItem('bq-mutinerie', JSON.stringify(o)); } catch (x) { /* stockage fermé */ } } };
 
+/* pas d'affichage 3D pour l'instant : on le dit, et l'on réessaie tout seul, avec la dernière vue reçue */
+function patiente(zone, outils) {
+  zone.innerHTML = '<p class="attente">L’affichage 3D (WebGL) ne répond pas, je réessaie… Si ça dure, active l’accélération matérielle de ton navigateur, puis recharge la page.</p>'; let page = null, vue = null, direct = null;
+  const essaie = setInterval(() => { const g = document.createElement('canvas').getContext('webgl'); if (!g) return; g.getExtension('WEBGL_lose_context')?.loseContext(); clearInterval(essaie); page = monte(zone, outils); if (vue) page.vue(...vue); if (direct) page.vif(direct); }, 1500);
+  return { vue(...a) { vue = a; page?.vue(...a); }, vif(o) { direct = o; page?.vif(o); }, quitte() { clearInterval(essaie); page?.quitte(); } };
+}
 export function monte(zone, { envoie, vif, essai }) {
   zone.classList.add('mutinerie');
   zone.innerHTML = `<canvas class="m-monde"></canvas><canvas class="m-voile" tabindex="0" aria-label="La map"></canvas><div class="m-rouge" hidden></div>
@@ -25,12 +31,12 @@ export function monte(zone, { envoie, vif, essai }) {
 <p class="m-alerte" role="alert" hidden></p><p class="m-role" hidden></p><div class="m-fleches"></div><div class="m-actions"></div><div class="m-prepa" hidden></div>
 <section class="m-bavarde" hidden><ul class="m-messages" aria-label="Messages"></ul><form data-m-dit><input maxlength="140" autocomplete="off" placeholder="Écrire (Entrée)" aria-label="Ton message"><button aria-label="Envoyer">➤</button></form></section>
 <div class="m-manche" hidden><i></i></div><div class="m-couche" hidden></div><div class="m-panneau" hidden></div>`;
-  const $ = (s) => zone.querySelector(s), monde = $('.m-monde'), voile = $('.m-voile'), g = voile.getContext('2d'), ombre = document.createElement('canvas'), og = ombre.getContext('2d'), sc = scene2d(monde);
-  if (!sc) { zone.innerHTML = '<p class="attente">Ton navigateur bloque l’affichage 3D (WebGL). Active l’accélération matérielle, puis recharge la page.</p>'; return { vue() {}, vif() {}, quitte() {} }; }
+  const $ = (s) => zone.querySelector(s), monde = $('.m-monde'), voile = $('.m-voile'), g = voile.getContext('2d'), ombre = document.createElement('canvas'), og = ombre.getContext('2d'); let sc = scene2d(monde);
+  if (!sc) return patiente(zone, { envoie, vif, essai });
   const pref = { couleurs: false, son: true, ...garde.lit() }; son.coupe = !pref.son;
-  let v = null, dec = 0, o = null, C = null, idC = '', x = 0, z = 0, f = -1, d = 0, marche = false, parcouru = 0, envoi = 0, arrete = true, vit = true, W = 1, H = 1, R = 1, S = 40, cx = 0, cz = 0, vision = 8, prec = performance.now(), autres = new Map(), touches = {}, manche = null, souris = null, panneau = null, cible = null, victime = null, epave = null, hud = 0, dernierPas = 0, secousse = 0, fixe = false;
+  let v = null, dec = 0, o = null, C = null, idC = '', x = 0, z = 0, f = -1, d = 0, marche = false, parcouru = 0, envoi = 0, arrete = true, vit = true, W = 1, H = 1, R = 1, S = 40, cx = 0, cz = 0, vision = 8, prec = performance.now(), autres = new Map(), touches = {}, manche = null, souris = null, panneau = null, cible = null, victime = null, epave = null, hud = 0, dernierPas = 0, secousse = 0, fixe = false, net0 = 1, lentes = 0, vues = 0;
   const t = () => Date.now() + dec, moi = () => v.joueurs[v.moi], couleur = (id) => COULEURS.find(([k]) => k === id), nomme = (j) => pref.couleurs ? couleur(j.tenue.couleur)[1] : j.nom, prepa = () => v.phase === 'prepa', enJeu = () => v.phase === 'jeu', peutAgir = () => enJeu() && moi() && !moi().parti;
-  const jeu = { e, zone, $, envoie, vif, essai, pref, ICO, nomme, couleur, t, moi, get v() { return v; }, get o() { return o; }, get ici() { return [x, z]; }, ouvre, ferme, habille, garde: () => garde.ecrit(pref), sc, cible: () => cible };
+  const jeu = { e, zone, $, envoie, vif, essai, pref, ICO, nomme, couleur, t, moi, get v() { return v; }, get o() { return o; }, get ici() { return [x, z]; }, ouvre, ferme, habille, garde: () => garde.ecrit(pref), get sc() { return sc; }, cible: () => cible };
   const E = ecrans(jeu);
 
   /* ---- fenêtres */
@@ -82,13 +88,13 @@ export function monte(zone, { envoie, vif, essai }) {
   zone.addEventListener('submit', (ev) => { if (!('mDit' in ev.target.dataset)) return; ev.preventDefault(); const i = ev.target.querySelector('input'); if (i.value.trim()) envoie({ g: 'dit', texte: i.value }); i.value = ''; if (v.phase !== 'reunion') voile.focus(); });
 
   /* ---- taille de l'écran */
-  function taille() { const r = zone.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); const dpr = devicePixelRatio || 1; let s = Math.max(W / 28, H / 17); s = Math.min(s, W / 13); const entier = Math.min(W / 30, (H - 120) / 16); fixe = !!v && prepa() && entier > 26; if (fixe) s = entier; /* le hall entier s'il y a la place */ S = s; const net = Math.max(.6, Math.min(dpr, 2, 74 / s)); R = net; monde.width = Math.round(W * net); monde.height = Math.round(H * net); const q = Math.min(dpr, 2); voile.width = Math.round(W * q); voile.height = Math.round(H * q); g.setTransform(q, 0, 0, q, 0, 0); ombre.width = Math.ceil(W / 6); ombre.height = Math.ceil(H / 6); }
+  function taille() { const r = zone.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); const dpr = devicePixelRatio || 1; let s = Math.max(W / 28, H / 17); s = Math.min(s, W / 13); const entier = Math.min(W / 30, (H - 120) / 16); fixe = !!v && prepa() && entier > 26; if (fixe) s = entier; /* le hall entier s'il y a la place */ S = s; const net = Math.max(.6, Math.min(dpr, 2, 74 / s)) * net0; R = net; monde.width = Math.round(W * net); monde.height = Math.round(H * net); const q = Math.min(dpr, 2) * Math.max(.6, net0); voile.width = Math.round(W * q); voile.height = Math.round(H * q); g.setTransform(q, 0, 0, q, 0, 0); ombre.width = Math.ceil(W / 6); ombre.height = Math.ceil(H / 6); }
   const oeil = new ResizeObserver(taille); oeil.observe(zone);
   const ecran = (a, b, h = 0) => { const q = sc.ecran(a, b, h); return [q[0] / R, q[1] / R]; };
 
   /* ---- une image */
   function tour(n) {
-    if (!vit) return; requestAnimationFrame(tour); const passe = Math.min(.25, (n - prec) / 1000), dt = Math.min(.05, passe); /* la marche suit le vrai temps, même sur un ordinateur lent */ prec = n; developpe(); if (!v || !C || document.hidden) return;
+    if (!vit) return; requestAnimationFrame(tour); const passe = Math.min(.25, (n - prec) / 1000), dt = Math.min(.05, passe); /* la marche suit le vrai temps, même sur un ordinateur lent */ { /* trop lent pour cet écran : on dessine moins fin, par paliers */ const p = n - prec; if (!developpe() && p < 600 && !document.hidden) { vues++; if (p > 45) lentes++; if (vues >= 24) { if (lentes > 16 && net0 > .4) { net0 *= .75; taille(); } vues = lentes = 0; } } } prec = n; if (!v || !C || document.hidden) return;
     /* marcher */
     const bouge = (prepa() || enJeu()) && moi() && !v.trappe && (!panneau || panneau.libre) && v.moi >= 0 && $('.m-couche').hidden; let a = 0, b = 0;
     if (bouge) { a = (touches.d || 0) - (touches.g || 0); b = (touches.b || 0) - (touches.h || 0); if (manche && Math.hypot(manche.a, manche.b) > .25) { a = manche.a; b = manche.b / CO; } else if (souris && !a && !b) { const [X, Y] = ecran(x, z, 1); a = souris[0] - X; b = (souris[1] - Y) / CO; if (Math.hypot(a, b) < 16) a = b = 0; } }
@@ -170,6 +176,8 @@ export function monte(zone, { envoie, vif, essai }) {
     /* le serveur n'envoie rien tant que rien ne bouge : un robot n'a disparu que s'il manque dans le dernier message */
     const q = Date.now(), la = new Set((n.v || []).map((w) => w[0])); for (const [k, a] of autres) if (!la.has(k)) a.parti ||= q; for (const w of n.v || []) { let a = autres.get(w[0]); if (!a) autres.set(w[0], a = { s: [], pas: 0 }); Object.assign(a, { a: w[1], d: w[4], f: w[5], parti: 0 }); const der = a.s.at(-1); if (der && q - der[0] > 160) a.s.push([q - 100, der[1], der[2]]); a.s.push([q, w[2], w[3]]); if (a.s.length > 12) a.s.shift(); } panneau?.maj?.(true);
   }
+  /* la carte graphique peut redémarrer en pleine partie : on refait la scène au lieu de laisser un écran noir */
+  monde.addEventListener('webglcontextlost', (q) => { if (vit) q.preventDefault(); }); monde.addEventListener('webglcontextrestored', () => { if (!vit) return; sc = scene2d(monde); if (C) sc.map(C).catch(() => {}); });
   taille(); requestAnimationFrame(tour); voile.focus({ preventScroll: true });
   return { vue, vif: direct, touches: (o2) => { touches = o2; }, test: envoie, etat: () => ({ x, z, f, v, o, C, S, cible, victime, sc }), quitte() { vit = false; ferme(); E.quitte(); oeil.disconnect(); removeEventListener('keydown', touche); removeEventListener('keyup', relache); removeEventListener('blur', tout); sc.ferme(); } };
 }

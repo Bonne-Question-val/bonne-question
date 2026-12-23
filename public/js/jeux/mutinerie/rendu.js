@@ -24,6 +24,7 @@ export function planche(tenue) {
 const SPECIALES = [{ etat: 'ko' }, { etat: 'mutin' }, { etat: 'joie' }, { etat: 'ko' }]; let rang = null, libre = 0;
 export function developpe() {
   const debut = performance.now(); if (!attente.length || debut < libre) return false; if (!rd) studio();
+  if (rd.getContext().isContextLost()) { if (rang) rang.i = 0; return false; }
   if (!rang) { const p = attente.reduce((a, b) => b.fait < a.fait ? b : a), tilt = new T.Group(); rang = { p, tilt, i: 0, g: p.fait < 7 ? robot(tilt, p.tenue, { taille: TAILLE, tourne: 0, pas: p.fait ? (p.fait - 1) / 6 : null }) : null }; p.g.clearRect(0, p.fait * CH, CL * 8, CH); }
   const { p, tilt, g } = rang, n = p.fait, total = g ? 8 : SPECIALES.length, de = rang.i; scene.add(tilt); rd.setClearColor(0, 0); rd.setScissorTest(true);
   do {
