@@ -37,7 +37,7 @@ const table=(x,z,w=2.4,d=1.5)=>{bx(x,z,w,d,.12,K.boisC,.95,.03);bx(x+w/2-.15,z+d
 const assise=(x,z,w,d,m=K.rouge,dos='n')=>{bx(x,z,w,d,.55,m);if(dos=='n')bx(x,z,w,.25,1.15,m);if(dos=='s')bx(x,z+d-.25,w,.25,1.0,m);if(dos=='o')bx(x,z,.25,d,1.15,m);if(dos=='e')bx(x+w-.25,z,.25,d,1.15,m)};
 const chaise=(x,z,m=K.noir)=>{cy(x,z,.34,.1,m,.55);cy(x,z,.07,.55,K.inoxS)};
 const plante=(x,z)=>{cy(x,z,.4,.7,K.noir,0,.48);for(let i=0;i<9;i++){const a=i*2.4,o=mk(new T.ConeGeometry(.16,1.1,6),K.vert,P0);o.position.set(x+Math.cos(a)*.3,1.1+(i%3)*.15,z+Math.sin(a)*.3);o.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}};
-const tapis=(x,z,w,d,c)=>{const o=mk(new T.PlaneGeometry(w,d),mt(c,.95),P0);o.rotation.x=-Math.PI/2;o.position.set(x+w/2,.02,z+d/2);o.castShadow=false};
+const tapis=(x,z,w,d,c)=>{const o=mk(new T.PlaneGeometry(w,d),mt(c,.95),P0);o.rotation.x=-Math.PI/2;o.position.set(x+w/2,.02,z+d/2);o.castShadow=false;const e=.16,cl=new T.MeshStandardMaterial({color:'#'+o.material.color.clone().lerp(new T.Color('#ffd9c0'),.3).getHexString(),roughness:.95});for(const[a,b,l,p]of[[e,e,w-2*e,.07],[e,d-e-.07,w-2*e,.07],[e,e,.07,d-2*e],[w-e-.07,e,.07,d-2*e]]){const f=mk(new T.PlaneGeometry(l,p),cl,P0);f.rotation.x=-Math.PI/2;f.position.set(x+a+l/2,.024,z+b+p/2);f.castShadow=false}};
 const poste=(x,z,m=G.bleu,ry=0)=>{bx(x,z,2.2,1.2,1,K.boisC);ecran(x+1.1,1.5,z+.35,1.3,.75,m,ry);bx(x+.6,z+.75,1,.3,.05,K.noir,1,.01);chaise(x+1.1,z+1.8)};
 const danger=(w,h)=>new T.MeshBasicMaterial({map:tex(256,256*h/w,(g,W,H)=>{g.fillStyle='#e8b016';g.fillRect(0,0,W,H);g.fillStyle='#17171b';for(let i=-H;i<W+H;i+=H*2){g.beginPath();g.moveTo(i,H);g.lineTo(i+H,0);g.lineTo(i+H*2,0);g.lineTo(i+H,H);g.fill()}})});
 const bande=(x,z,w,d)=>{const o=mk(new T.PlaneGeometry(Math.max(w,d),Math.min(w,d)),danger(Math.max(w,d),Math.min(w,d)),P0);o.rotation.x=-Math.PI/2;if(d>w)o.rotation.z=Math.PI/2;o.position.set(x+w/2,.03,z+d/2)};
@@ -65,19 +65,29 @@ const en=(dx,dz,f)=>{const s=P0;P0=grp(s,dx,0,dz);f();P0=s};
 /* ---- la map : sols, murs, objets. Un sol existe là où il y a une salle ou un couloir, sauf sous une cloison */
 const dans=(r,x,z)=>x>r[0]&&x<r[0]+r[2]&&z>r[1]&&z<r[1]+r[3];
 function interieur(D){const pleins=[...D.salles.flatMap(s=>[s.r,...(s.plus||[])]),...D.couloirs];return(x,z)=>pleins.some(r=>dans(r,x,z))&&!D.cloisons.some(r=>dans(r,x,z))}
-let objets;
-function monte(D){sc=new T.Scene();P0=sc;const g=grp(sc),inn=interieur(D);P0=g;
+let objets,neons=[],voiles=null;
+function monte(D){sc=new T.Scene();P0=sc;neons=[];voiles=null;const g=grp(sc),inn=interieur(D);P0=g;
  const fl=(r,sp,y)=>{const[ty,a,b,ec]=sp;const m=new T.MeshStandardMaterial({map:tex(256,256,sol(ty,a,b),r[2]/ec,r[3]/ec),roughness:ty=='damier'||ty=='carreau'?.72:.9,metalness:ty=='tole'?.4:0,envMap:env,envMapIntensity:.25});const o=mk(new T.PlaneGeometry(r[2],r[3]),m,g);o.rotation.x=-Math.PI/2;o.position.set(r[0]+r[2]/2,y,r[1]+r[3]/2);o.castShadow=false};
  D.couloirs.forEach(r=>fl(r,D.sol,0));D.salles.forEach(s=>[s.r,...(s.plus||[])].forEach(r=>fl(r,s.sol,.004)));
  const q=.25,hm=2.6,cells=[];
  for(let z=-2;z<D.h+2;z+=q)for(let x=-2;x<D.w+2;x+=q){const cx=x+q/2,cz=z+q/2;if(inn(cx,cz))continue;let pr=false;for(let a=-2;a<=2&&!pr;a++)for(let b=-2;b<=2;b++)if(inn(cx+a*q,cz+b*q)){pr=true;break}
   if(!pr)continue;let sud=false,nord=false;for(let k=1;k<=8;k++)if(inn(cx,cz-k*q))sud=true;for(let k=1;k<=4;k++)if(inn(cx,cz+k*q))nord=true;cells.push([x,z,sud&&!nord?.55:sud?1.3:hm])}
  cells.sort((a,b)=>a[2]-b[2]||a[1]-b[1]||a[0]-b[0]);const rangs=[];for(const c of cells){const l=rangs[rangs.length-1];if(l&&l[1]==c[1]&&l[2]==c[2]&&Math.abs(l[0]+l[3]-c[0])<1e-6)l[3]+=q;else rangs.push([c[0],c[1],c[2],q])}
- const mf=mt(D.mur[0],.8),mh=mt(D.mur[1],.6);for(const[x,z,h,w]of rangs){const o=mk(new T.BoxGeometry(w,h,q),[mf,mf,mh,mf,mf,mf],g);o.position.set(x+w/2,h/2,z+q/2)}
- for(const s of D.salles){const[x,z,w]=s.r,Q=.5;let a=null;for(let i=0;i<=w/Q;i++){const xx=x+i*Q+Q/2,m=i<w/Q&&!inn(xx,z-.3)&&inn(xx,z+.2);if(m&&a===null)a=xx-Q/2;if(!m&&a!==null){const l=xx-Q/2-a;if(l>.4){const o=mk(new T.BoxGeometry(l,.07,.04),s.neon||G.rouge,g);o.position.set(a+l/2,hm-.2,z+.02)}a=null}}}
+ const plinthe=mt('#'+new T.Color(D.mur[0]).multiplyScalar(.45).getHexString(),.7);const mf=mt(D.mur[0],.8),mh=mt(D.mur[1],.6);for(const[x,z,h,w]of rangs){const o=mk(new T.BoxGeometry(w,h,q),[mf,mf,mh,mf,mf,mf],g);o.position.set(x+w/2,h/2,z+q/2)}
+ for(const s of D.salles){const[x,z,w]=s.r,Q=.5;let a=null;for(let i=0;i<=w/Q;i++){const xx=x+i*Q+Q/2,m=i<w/Q&&!inn(xx,z-.3)&&inn(xx,z+.2);if(m&&a===null)a=xx-Q/2;if(!m&&a!==null){const l=xx-Q/2-a;if(l>.4){const o=mk(new T.BoxGeometry(l,.07,.04),s.neon||G.rouge,g);o.position.set(a+l/2,hm-.2,z+.02);neons.push([a,z,l,s.neon||G.rouge]);mk(new T.BoxGeometry(l,.2,.05),plinthe,g).position.set(a+l/2,.1,z+.025)}a=null}}}
  P0=objets=grp(g);D.deco();P0=g;
  for(const s of D.salles){const n=Math.max(1,Math.round(s.r[2]/s.r[3]/1.25)),pw=s.r[2]/n;for(let i=0;i<n;i++){const l=new T.PointLight(s.lum||'#ffd9b8',(s.li||30)*1.25/(n>1?1.5:1),Math.max(pw,s.r[3])*1.3,1.1);l.position.set(s.r[0]+pw*(i+.5),6.4,s.r[1]+s.r[3]*.52);g.add(l)}}
- const cx=D.w/2,cz=D.h/2,r=52;sc.add(new T.HemisphereLight('#cdd3ea','#33181d',1.1));const d=new T.DirectionalLight('#dfe4ff',1);d.position.set(cx-r*.5,r*1.5,cz+r*.35);d.target.position.set(cx,0,cz);d.castShadow=true;const s=d.shadow;s.mapSize.set(8192,8192);Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:r*4});s.bias=-.0006;s.normalBias=.03;sc.add(d,d.target)}
+ const cx=D.w/2,cz=D.h/2,r=52;sc.add(new T.HemisphereLight('#cdd3ea','#33181d',1.1));const d=new T.DirectionalLight('#dfe4ff',1);d.position.set(cx-r*.5,r*1.5,cz+r*.35);d.target.position.set(cx,0,cz);d.castShadow=true;const s=d.shadow;s.mapSize.set(8192,8192);Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:r*4});s.bias=-.0006;s.normalBias=.03;sc.add(d,d.target);ambiance(D)}
+
+/* ---- ce qui donne du relief, calculé une fois pour toutes dans l'image : le sol s'assombrit au pied des murs et des meubles, et les néons éclairent le mur et le sol */
+function ambiance(D){const e=10,w=Math.round(D.w*e),h=Math.round(D.h*e),caches=[];objets.updateMatrixWorld(true);objets.traverse(o=>{if(o.isMesh&&new T.Box3().setFromObject(o).min.y>1.15){o.visible=false;caches.push(o)}});
+ const b=lit8(dessus(0,0,D.w,D.h),w,h,'p.y/4.');caches.forEach(o=>o.visible=true);const toile=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},p=toile(),g=p.getContext('2d'),d=g.createImageData(w,h);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((h-1-j)*w+i)*4,y=b[k]/255*4;d.data[(j*w+i)*4+3]=y>.12?Math.min(255,110+y*90):0}g.putImageData(d,0,0);
+ const f=toile(),q=f.getContext('2d');for(const[flou,force]of[[e*.18,.5],[e*.8,.56]]){q.filter=`blur(${flou}px)`;q.globalAlpha=force;q.drawImage(p,0,0)}
+ voiles=grp(sc);const pose=(m,x,y,z,l,h,plat)=>{const o=new T.Mesh(new T.PlaneGeometry(l,h),m);if(plat)o.rotation.x=-Math.PI/2;o.position.set(x,y,z);voiles.add(o);return o},t=new T.CanvasTexture(f);t.colorSpace=T.SRGBColorSpace;
+ pose(new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}),D.w/2,.035,D.h/2,D.w,D.h,true);
+ const halo=(haut)=>{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d'),v=x.createLinearGradient(0,0,0,64);if(haut){v.addColorStop(0,'#fff0');v.addColorStop(.17,'#fff');v.addColorStop(.45,'#fff5');v.addColorStop(1,'#fff0')}else{v.addColorStop(0,'#fff');v.addColorStop(.4,'#fff5');v.addColorStop(1,'#fff0')}x.fillStyle=v;x.fillRect(0,0,128,64);const u=x.createLinearGradient(0,0,128,0);u.addColorStop(0,'#0000');u.addColorStop(.08,'#000');u.addColorStop(.92,'#000');u.addColorStop(1,'#0000');x.globalCompositeOperation='destination-in';x.fillStyle=u;x.fillRect(0,0,128,64);return new T.CanvasTexture(c)},hm=halo(true),hs=halo(false);
+ for(const[x,z,l,m]of neons){const M=(map,opacity)=>new T.MeshBasicMaterial({map,color:m.color,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});pose(M(hm,.34),x+l/2,1.72,z+.045,l,1.76);pose(M(hs,.13),x+l/2,.04,z+1.5,l,3,true)}}
 
 /* ---- les images. INC : inclinaison de la vue. Un point (x, y, z) tombe en (x, z·cos - y·sin), en unités */
 const INC=36*Math.PI/180,CO=Math.cos(INC),SI=Math.sin(INC);
@@ -85,7 +95,7 @@ function vue(x,y,w,h){const c=new T.OrthographicCamera(x,x+w,-y,-y-h,-200,400);c
 function dessus(x,z,w,h){const c=new T.OrthographicCamera(x,x+w,-z,-z-h,-50,150);c.position.set(0,60,0);c.up.set(0,0,-1);c.lookAt(0,0,0);return c}
 const mesure=(f)=>new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:`varying vec3 p;void main(){float v=clamp((${f}),0.,1.)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);}`});
 function prend(cam,w,h,type,q){rd.setPixelRatio(1);rd.setSize(w,h);rd.setClearColor(0,0);rd.render(sc,cam);return type&&rd.domElement.toDataURL(type,q)}
-function lit8(cam,w,h,f){const m=sc.overrideMaterial=mesure(f),oc=rd.outputColorSpace;rd.outputColorSpace=T.LinearSRGBColorSpace;const cible=new T.WebGLRenderTarget(w,h);rd.setRenderTarget(cible);rd.setClearColor(0,0);rd.shadowMap.autoUpdate=false;rd.clear();rd.render(sc,cam);const b=new Uint8Array(w*h*4);rd.readRenderTargetPixels(cible,0,0,w,h,b);rd.setRenderTarget(null);cible.dispose();sc.overrideMaterial=null;rd.outputColorSpace=oc;rd.shadowMap.autoUpdate=true;return b}
+function lit8(cam,w,h,f){if(voiles)voiles.visible=false;const m=sc.overrideMaterial=mesure(f),oc=rd.outputColorSpace;rd.outputColorSpace=T.LinearSRGBColorSpace;const cible=new T.WebGLRenderTarget(w,h);rd.setRenderTarget(cible);rd.setClearColor(0,0);rd.shadowMap.autoUpdate=false;rd.clear();rd.render(sc,cam);const b=new Uint8Array(w*h*4);rd.readRenderTargetPixels(cible,0,0,w,h,b);rd.setRenderTarget(null);cible.dispose();sc.overrideMaterial=null;rd.outputColorSpace=oc;rd.shadowMap.autoUpdate=true;if(voiles)voiles.visible=true;return b}
 /* la grille : 4 cases par unité. Une case est pleine si un objet y dépasse 30 cm, opaque s'il dépasse 1,70 m. Ce qui est en hauteur (tuyaux, arbres) ne compte pas */
 function grille(D){const n=4,k=3,w=D.w*n*k,h=D.h*n*k,inn=interieur(D),caches=[];
  objets.updateMatrixWorld(true);objets.traverse(o=>{if(!o.isMesh)return;const b=new T.Box3().setFromObject(o);if(b.min.y>1.15){o.visible=false;caches.push(o)}});
