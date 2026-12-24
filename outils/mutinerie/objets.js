@@ -18,8 +18,10 @@ const boule=(p,r,m,g)=>{const o=mk(new T.SphereGeometry(r,40,30),m,g);o.position
 const mt=(c,r=.7,m=0,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMap:env,envMapIntensity:.25,...o});
 const K={inox:mt('#8b919c',.35,.6),inoxS:mt('#565b66',.4,.6),bois:mt('#6d4328',.7),boisC:mt('#a8703f',.65),carton:mt('#a5794a',.9),cartonS:mt('#7d5833',.9),rouge:mt('#c0132a',.5),rougeS:mt('#6d0d1e',.6),noir:mt('#16171c',.5),gris:mt('#3a3d48',.6),blanc:mt('#dedbe0',.55),bleu:mt('#2b4f8f',.6),vert:mt('#2f6b45',.7),jaune:mt('#d9a21c',.6),viande:mt('#8d4422',.75),viande2:mt('#a95a2c',.75),brique:mt('#4a201f',.9),roche:mt('#2a2226',.95),creme:mt('#efe5cf',.8)};
 const glow=(c,i=1)=>L(c,i);const G={rouge:glow('#ff2140'),blanc:glow('#fff3ea'),bleu:glow('#7db6ff'),amb:glow('#ffb35c'),vert:glow('#5fe39a')};
-function bx(x,z,w,d,h,m,y=0,r=.06){const g=(Math.min(w,d,h)>r*3&&Math.min(w,d,h)>.25)?rbx(w,h,d,r):new T.BoxGeometry(w,h,d);const o=mk(g,m,P0);o.position.set(x+w/2,y+h/2,z+d/2);return o}
-const rbx=(w,h,d,r)=>{const s=new T.Shape(),a=w/2-r,b=d/2-r;s.moveTo(-a,-b);s.lineTo(a,-b);s.lineTo(a,b);s.lineTo(-a,b);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:h-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:2});g.rotateX(-Math.PI/2);g.translate(0,-h/2+r,0);return g};
+function bx(x,z,w,d,h,m,y=0,r=.06){const p=Math.min(w,d),g=p>.25&&h>.05?rbx(w,h,d,Math.min(r<.06?r:.08,h*.32,p*.2),Math.min(.2,p*.22)):new T.BoxGeometry(w,h,d);const o=mk(g,m,P0);o.position.set(x+w/2,y+h/2,z+d/2);return o}
+const arrondi=(a,b,c)=>{const s=new T.Shape(),q=Math.PI/2;s.absarc(a-c,b-c,c,0,q);s.absarc(c-a,b-c,c,q,2*q);s.absarc(c-a,c-b,c,2*q,3*q);s.absarc(a-c,c-b,c,3*q,4*q);s.closePath();return s};
+/* une boîte aux coins ronds : r, l'arrondi des arêtes ; c, celui des coins vus de dessus */
+const rbx=(w,h,d,r,c)=>{const g=new T.ExtrudeGeometry(arrondi(w/2-r,d/2-r,Math.max(.01,c-r)),{depth:h-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:3,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,-h/2+r,0);return g};
 function cy(x,z,r,h,m,y=0,r2=r,n=32){const o=mk(new T.CylinderGeometry(r2,r,h,n),m,P0);o.position.set(x,y+h/2,z);return o}
 function tex(w,h,f,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
 function sol(type,c1,c2){return (g,w,h)=>{g.fillStyle=c1;g.fillRect(0,0,w,h);
@@ -37,7 +39,7 @@ const table=(x,z,w=2.4,d=1.5)=>{bx(x,z,w,d,.12,K.boisC,.95,.03);bx(x+w/2-.15,z+d
 const assise=(x,z,w,d,m=K.rouge,dos='n')=>{bx(x,z,w,d,.55,m);if(dos=='n')bx(x,z,w,.25,1.15,m);if(dos=='s')bx(x,z+d-.25,w,.25,1.0,m);if(dos=='o')bx(x,z,.25,d,1.15,m);if(dos=='e')bx(x+w-.25,z,.25,d,1.15,m)};
 const chaise=(x,z,m=K.noir)=>{cy(x,z,.34,.1,m,.55);cy(x,z,.07,.55,K.inoxS)};
 const plante=(x,z)=>{cy(x,z,.4,.7,K.noir,0,.48);for(let i=0;i<9;i++){const a=i*2.4,o=mk(new T.ConeGeometry(.16,1.1,6),K.vert,P0);o.position.set(x+Math.cos(a)*.3,1.1+(i%3)*.15,z+Math.sin(a)*.3);o.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}};
-const tapis=(x,z,w,d,c)=>{const o=mk(new T.PlaneGeometry(w,d),mt(c,.95),P0);o.rotation.x=-Math.PI/2;o.position.set(x+w/2,.02,z+d/2);o.castShadow=false;const e=.16,cl=new T.MeshStandardMaterial({color:'#'+o.material.color.clone().lerp(new T.Color('#ffd9c0'),.3).getHexString(),roughness:.95});for(const[a,b,l,p]of[[e,e,w-2*e,.07],[e,d-e-.07,w-2*e,.07],[e,e,.07,d-2*e],[w-e-.07,e,.07,d-2*e]]){const f=mk(new T.PlaneGeometry(l,p),cl,P0);f.rotation.x=-Math.PI/2;f.position.set(x+a+l/2,.024,z+b+p/2);f.castShadow=false}};
+const tapis=(x,z,w,d,c)=>{const m=mt(c,.95),cl=new T.MeshStandardMaterial({color:'#'+m.color.clone().lerp(new T.Color('#ffd9c0'),.3).getHexString(),roughness:.95});[[0,m,.02],[.16,cl,.0225],[.23,m,.025]].forEach(([e,q,y])=>{const o=mk(new T.ShapeGeometry(arrondi(w/2-e,d/2-e,Math.min(.45,d*.2)-e*.6),10),q,P0);o.rotation.x=-Math.PI/2;o.position.set(x+w/2,y,z+d/2);o.castShadow=false})};
 const poste=(x,z,m=G.bleu,ry=0)=>{bx(x,z,2.2,1.2,1,K.boisC);ecran(x+1.1,1.5,z+.35,1.3,.75,m,ry);bx(x+.6,z+.75,1,.3,.05,K.noir,1,.01);chaise(x+1.1,z+1.8)};
 const danger=(w,h)=>new T.MeshBasicMaterial({map:tex(256,256*h/w,(g,W,H)=>{g.fillStyle='#e8b016';g.fillRect(0,0,W,H);g.fillStyle='#17171b';for(let i=-H;i<W+H;i+=H*2){g.beginPath();g.moveTo(i,H);g.lineTo(i+H,0);g.lineTo(i+H*2,0);g.lineTo(i+H,H);g.fill()}})});
 const bande=(x,z,w,d)=>{const o=mk(new T.PlaneGeometry(Math.max(w,d),Math.min(w,d)),danger(Math.max(w,d),Math.min(w,d)),P0);o.rotation.x=-Math.PI/2;if(d>w)o.rotation.z=Math.PI/2;o.position.set(x+w/2,.03,z+d/2)};
@@ -68,6 +70,8 @@ function interieur(D){const pleins=[...D.salles.flatMap(s=>[s.r,...(s.plus||[])]
 let objets,neons=[],voiles=null;
 function monte(D){sc=new T.Scene();P0=sc;neons=[];voiles=null;const g=grp(sc),inn=interieur(D);P0=g;
  const fl=(r,sp,y)=>{const[ty,a,b,ec]=sp;const m=new T.MeshStandardMaterial({map:tex(256,256,sol(ty,a,b),r[2]/ec,r[3]/ec),roughness:ty=='damier'||ty=='carreau'?.72:.9,metalness:ty=='tole'?.4:0,envMap:env,envMapIntensity:.25});const o=mk(new T.PlaneGeometry(r[2],r[3]),m,g);o.rotation.x=-Math.PI/2;o.position.set(r[0]+r[2]/2,y,r[1]+r[3]/2);o.castShadow=false};
+ /* dessous, un sol un peu plus large : les murs sont posés au quart d'unité, il resterait sinon un filet noir à leur pied */
+ const large=([x,z,w,h])=>[x-.13,z-.13,w+.26,h+.26];D.couloirs.forEach(r=>fl(large(r),D.sol,-.02));D.salles.forEach(s=>[s.r,...(s.plus||[])].forEach(r=>fl(large(r),s.sol,-.01)));
  D.couloirs.forEach(r=>fl(r,D.sol,0));D.salles.forEach(s=>[s.r,...(s.plus||[])].forEach(r=>fl(r,s.sol,.004)));
  const q=.25,hm=2.6,cells=[];
  for(let z=-2;z<D.h+2;z+=q)for(let x=-2;x<D.w+2;x+=q){const cx=x+q/2,cz=z+q/2;if(inn(cx,cz))continue;let pr=false;for(let a=-2;a<=2&&!pr;a++)for(let b=-2;b<=2;b++)if(inn(cx+a*q,cz+b*q)){pr=true;break}

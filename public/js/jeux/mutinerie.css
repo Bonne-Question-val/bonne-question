@@ -82,3 +82,23 @@ body:has(.mutinerie) .entete{display:none}.partie:has(.mutinerie){height:100dvh;
 @media (max-height:500px),(max-width:600px){.partie:has(.mutinerie)>header{padding:0 .625rem}.partie:has(.mutinerie)>header h1{font-size:1.125rem}.partie:has(.mutinerie)>header .bouton{min-height:1.875rem;padding:0 .75rem;font-size:.8125rem}.partie:has(.mutinerie)>header .lien{font-size:.875rem}}
 /* le vocal du jeu */
 .m-coin .ouvert{background:#1f7a48}.m-coin .barre{display:none}.m-coin .coupe .barre,.m-coin .dehors .barre{display:block}.m-coin .coupe{background:var(--bordure,#94112a)}.m-votes li.parle{outline:3px solid #3ddc84;outline-offset:-3px}.m-volume{display:flex;align-items:center;gap:.75rem;margin:.75rem 0}.m-volume input{flex:1;accent-color:var(--neon)}.m-faute{color:#ff8b9a;font-weight:700}.m-avis{margin:.75rem 0;padding-left:1.125rem;list-style:disc}.m-avis li{margin-bottom:.375rem}
+/* les boutons en jeu, plus doux : coins ronds, fond léger, couleur discrète quand l'action est possible. Pas de flou derrière : il coûterait des images par seconde */
+.m-actions button{clip-path:none;border-radius:34%;background:#1d0c12a6;box-shadow:inset 0 0 0 1.5px #ffffff24;transition:background .18s,box-shadow .18s,opacity .18s,transform .12s}.m-actions svg{transition:opacity .18s}
+.m-actions button:disabled{color:#d9c3c9;opacity:.62}.m-actions strong{font-size:2.125rem;inset:0 0 30%;text-shadow:0 1px .25rem #000a}.m-actions button:has(strong:not(:empty)) svg{opacity:.22}
+.m-actions .plein{background:#fff6f0e6;color:#2a1118;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 .25rem #ffffff1f}.m-actions [data-m=tuer].plein,.m-actions [data-m=signaler].plein{background:#ff2140d9;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff59,0 0 0 .25rem #ff214038}
+.m-coin button,.m-replie{border-radius:.875rem;background:#1d0c12a6;box-shadow:inset 0 0 0 1.5px #ffffff1f;transition:background .18s,transform .12s}.m-missions ul{border-radius:.875rem;margin-top:.25rem}.m-avance,.m-avance i{border-radius:1rem}.m-avance{height:.5rem}
+.m-fleches button{border-radius:2rem;padding:.625rem 1rem;background:#ff2140e0;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff40}
+.m-actions button:not(:disabled):active,.m-coin button:active{transform:scale(.93)}
+@media (prefers-reduced-motion:reduce){.m-actions button,.m-actions svg,.m-coin button,.m-replie{transition:none}}
+.m-manche::before{border:2px solid #ffffff45;background:#ffffff12}.m-manche i{background:#ffffff8c}
+/* tout le jeu en formes rondes : fenêtres, cartes, champs, messages */
+.partie:has(.mutinerie){--coin:none}.partie:has(.mutinerie) .bouton,.mutinerie .rouge{border-radius:2rem}
+.m-fenetre{border-radius:1.375rem;overflow:hidden;box-shadow:0 0 0 2px #ff2140b3}.m-fenetre>header{padding:.375rem .5rem .375rem 1.25rem}.m-ferme{border-radius:50%}
+.m-alerte{border-radius:2rem;padding:.4375rem 1.25rem}.m-role{border-radius:1.25rem;padding:.375rem 1rem}.m-voeu,.m-prepa>p,.m-indice,.m-parle,.m-cabine{border-radius:1rem}
+.mutinerie select{border-radius:.75rem;border-width:1.5px}.mutinerie form[data-m-dit]{gap:.375rem}.mutinerie form[data-m-dit] input{border-radius:1.375rem;border-width:1.5px;padding:0 1rem}.mutinerie form[data-m-dit] button{border-radius:50%;width:2.625rem;flex:none}
+.m-messages li{border-radius:.75rem;padding:.25rem .625rem}.m-messages strong::before,.m-bilan i{border-radius:50%}.m-bilan i{height:.875rem}
+.m-postes button,.m-onglets button,.m-volets button{border-radius:2rem;padding-inline:1rem}
+.m-grille button,.m-choix,.m-map,.m-copie button,.m-votes li,.m-ecrans canvas,.m-regles fieldset{border-radius:1rem}.m-map img{border-radius:.625rem}.m-map,.m-copie button{overflow:hidden}
+.m-papier{border-radius:.5rem}.m-code output,.m-vies li,.m-bilan li{border-radius:.75rem}.m-barre,.m-barre i{border-radius:2rem}.m-inter button{border-radius:1.25rem}.m-inter i{border-radius:.75rem}.m-inter b{border-radius:1rem}
+.m-votes li{overflow:hidden}.m-votes li>button{border-radius:inherit}.m-valide button{border-radius:50%}.m-sab{border-radius:34%}
+.m-actions kbd{left:.75rem;top:.5rem;opacity:.5}
