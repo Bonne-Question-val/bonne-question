@@ -12,7 +12,7 @@ const VANNES_POUCE = ['Tu comptes viser avec ton pouce ? Reviens avec une souris
 const tactile = matchMedia('(hover:none) and (pointer:coarse)').matches, enAppli = navigator.standalone || matchMedia('(display-mode:standalone)').matches, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 let installe = null, pouce = Math.floor(Math.random() * VANNES_POUCE.length);   // installe : la question d'installation que Chrome nous confie
 addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installe = ev; });
-let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0;
+let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', partage = false, presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0;
 
 /* ---- morceaux communs */
 const art = (id, classe = '') => `<svg class="${classe}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[id]}</svg>`;
@@ -29,9 +29,9 @@ function avis(texte) { clearTimeout(minuterie); $('avis').textContent = texte; i
 function entete(page) {
   const lien = (h, t, ou) => `<a href="${h}" ${ou === page ? 'aria-current="page"' : ''}>${t}</a>`;
   document.body.className = ['accueil', 'soiree', 'jeu'].includes(page) ? page : '';
-  $('tete').innerHTML = `${essai ? '<p class="version">Version d’essai : joueurs, scores et parties inventés, rien n’est enregistré.</p>' : ''}<header class="entete"><a class="marque" href="#accueil" aria-label="Bonne Question, accueil"><svg viewBox="46 46 420 420" width="3.125rem" height="3.125rem" aria-hidden="true"><circle cx="256" cy="256" r="146" fill="none" stroke="#ff2140" stroke-width="42"/><path d="M256 52V120M52 256H120M392 256H460M256 392V460" stroke="#ff2140" stroke-width="28"/><path d="M312 312L430 430" stroke="#10060a" stroke-width="76"/><path d="M300 344L344 300L436 420L420 436Z" fill="#ff2140"/><g transform="translate(256 252) skewX(-9) translate(-254 -254)"><path d="M206 188H264.88L288.8 204.56V239.432L275.552 252.68L298 269.24V303.44L281.44 320H206Z M206 252.68H272.24" fill="none" stroke="#fff" stroke-width="34"/></g></svg>${page === 'accueil' ? '' : 'Bonne Question'}</a>
+  $('tete').innerHTML = `${essai ? '<p class="version">Version d’essai : joueurs, scores et parties inventés, rien n’est enregistré.</p>' : partage ? '<p class="version">Site d’essai : les jeux pas encore sortis, avec de vrais joueurs. Les scores restent ici.</p>' : ''}<header class="entete"><a class="marque" href="#accueil" aria-label="Bonne Question, accueil"><svg viewBox="46 46 420 420" width="3.125rem" height="3.125rem" aria-hidden="true"><circle cx="256" cy="256" r="146" fill="none" stroke="#ff2140" stroke-width="42"/><path d="M256 52V120M52 256H120M392 256H460M256 392V460" stroke="#ff2140" stroke-width="28"/><path d="M312 312L430 430" stroke="#10060a" stroke-width="76"/><path d="M300 344L344 300L436 420L420 436Z" fill="#ff2140"/><g transform="translate(256 252) skewX(-9) translate(-254 -254)"><path d="M206 188H264.88L288.8 204.56V239.432L275.552 252.68L298 269.24V303.44L281.44 320H206Z M206 252.68H272.24" fill="none" stroke="#fff" stroke-width="34"/></g></svg>${page === 'accueil' ? '' : 'Bonne Question'}</a>
 <nav aria-label="Menu">${lien('#accueil', 'Mini-jeux', ['salle', 'jeu'].includes(page) ? page : 'accueil')}${lien('#soiree', 'Soirée', 'soiree')}${lien('#classements', coupe(26) + 'Classements', 'classements')}${lien('#profil', 'Profil', 'profil')}</nav>
-<span class="droite">${page === 'accueil' && presence ? `<span class="doux presents">${presence.enLigne} en ligne${presence.vocal ? `, ${presence.vocal} en vocal` : ''}</span>` : ''}${page === 'accueil' && moi ? boutonVocal() : ''}${moi ? `<a class="moi" href="#profil" aria-label="Ton profil"><b>${e(moi.nom)}</b>${photo(moi)}</a>` : '<button class="bouton" data-act="connexion">Connexion Discord</button>'}</span></header>`;
+<span class="droite">${page === 'accueil' && presence ? `<span class="doux presents">${presence.enLigne} en ligne${presence.vocal ? `, ${presence.vocal} en vocal` : ''}</span>` : ''}${page === 'accueil' && moi ? boutonVocal() : ''}${moi ? `<a class="moi" href="#profil" aria-label="Ton profil"><b>${e(moi.nom)}</b>${photo(moi)}</a>` : partage ? '' : '<button class="bouton" data-act="connexion">Connexion Discord</button>'}</span></header>`;
 }
 /* pages réservées aux membres du serveur : dit quoi faire à la place */
 const porte = (quoi) => moi?.membre ? '' : `<section class="beku">${beku('armure')}<div><h2>${moi ? 'Réservé au serveur Bonne Question' : 'Connecte-toi d’abord'}</h2><p>${moi ? `Ton compte Discord n’est pas sur le serveur. Rejoins-le, puis reconnecte-toi pour ${quoi}.` : `Il faut ton compte Discord pour ${quoi}.`}</p><p style="margin-top:1.25rem"><button class="bouton rouge" data-act="${moi ? 'deconnexion' : 'connexion'}">${moi ? 'Changer de compte' : 'Connexion Discord'}</button></p></div></section>`;
@@ -266,7 +266,7 @@ const ACTES = {
   grand: () => $('ecran').parentElement.requestFullscreen().catch(() => avis('Le plein écran est refusé ici.')),
   ferme, nouvelle: (b) => voletCreation(jeuDe(b.dataset.jeu)), retour: (b) => fenetre(b.dataset.jeu), moins: () => regle(-1), plus: () => regle(1),
   pret: (b) => { branchement?.envoie({ t: 'pret', v: b.getAttribute('aria-pressed') !== 'true' }); }, lancer: () => { branchement?.envoie({ t: 'lancer' }); }, rejouer: () => { branchement?.envoie({ t: 'rejouer' }); },
-  inviter: () => essai ? copie(etat.code, `Code copié : ${etat.code}`) : copie(`${location.origin}/#salle-${etat.code}`, 'Lien copié. Colle-le sur Discord.'),
+  inviter: () => essai ? copie(etat.code, `Code copié : ${etat.code}`) : copie(`${location.origin}/${partage ? `?cle=${encodeURIComponent(cle())}` : ''}#salle-${etat.code}`, 'Lien copié. Colle-le sur Discord.'),
   async tenue(b) { await appel('PUT', 'tenue', { tenue: b.dataset.tenue }); moi.tenue = b.dataset.tenue; await profil(''); document.querySelector(`[data-tenue=${moi.tenue}]`)?.focus(); },
 };
 const FORMES = {
@@ -276,6 +276,7 @@ const FORMES = {
     const pseudo = $('ancien').value.trim(); if (essai) return lie(pseudo, 'essai');
     const jeton = crypto.randomUUID().slice(0, 8); sessionStorage.setItem('bq-lien', JSON.stringify({ pseudo, jeton })); location.href = lienPage + '#' + jeton;
   },
+  async pseudo() { await appel('POST', 'entree', { nom: $('pseudo').value, cle: cle() }); await identite(); await aller(); },
   message() { const t = $('texte').value.trim(); if (t && branchement?.envoie({ t: 'message', texte: t })) $('texte').value = ''; },
 };
 document.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-act]'); if (!b) return; try { await ACTES[b.dataset.act](b, ev); } catch (x) { avis(x.message); } });
@@ -287,12 +288,21 @@ document.addEventListener('submit', async (ev) => {
 $('fenetre').addEventListener('close', () => { if (!$('fenetre').open) ferme(); });   // déjà rouverte pour une autre borne : on n'y touche pas
 $('fenetre').addEventListener('click', (ev) => { if (ev.target === $('fenetre')) { const r = $('fenetre').getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) ferme(); } });
 
+/* ---- le site d'essai à partager : on entre avec un pseudo. La clé vient du lien, et reste dans ce navigateur pour la fois suivante. */
+function cle() { const c = new URLSearchParams(location.search).get('cle'); try { if (c) localStorage.setItem('bq-cle', c); return c || localStorage.getItem('bq-cle') || ''; } catch (x) { return c || ''; } }
+function entree() {
+  entete(''); document.title = 'Bonne Question, site d’essai';
+  $('page').innerHTML = `<section class="beku">${beku('armure')}<div><h2>Comment tu t’appelles ?</h2><p>Choisis un pseudo et c’est parti, pas besoin de compte.</p><form data-form="pseudo" style="margin-top:1.25rem"><label for="pseudo" class="doux">Ton pseudo</label><div class="ligne"><input id="pseudo" type="text" maxlength="20" autocomplete="nickname" required><button class="bouton rouge">Entrer</button></div><p class="faute" id="faute" role="alert"></p></form></div></section>`;
+  $('pseudo').focus();
+}
+
 /* ---- aiguillage */
 let ou = '';
 async function aller() {
   const [page, ...reste] = location.hash.slice(1).split('-'), id = reste.join('-'), borneOuverte = page === 'borne';
   tour++; quitteTable(); branchement?.quitte(); branchement = null;
   if (!borneOuverte) ferme();
+  if (partage && !moi) { ou = ''; return entree(); }
   if (page === 'lien') return retourLien(reste);
   if (borneOuverte || !['classements', 'profil', 'salle', 'soiree', 'jeu'].includes(page)) { if (ou !== 'accueil' || !borneOuverte && !$('ouverte')) { accueil(); scrollTo(0, 0); } else majAccueil(); ou = 'accueil'; document.title = 'Bonne Question'; if (borneOuverte) fenetre(id); return; }
   if (ou !== page) scrollTo(0, 0); ou = page;
@@ -305,7 +315,7 @@ async function retourLien([jeton, ...id]) {
   history.replaceState(null, '', '#profil'); let d = null; try { d = JSON.parse(sessionStorage.getItem('bq-lien')); sessionStorage.removeItem('bq-lien'); } catch (x) { /* rien de gardé */ }
   await aller(); if (d && d.jeton === jeton) await lie(d.pseudo, id.join('-'));
 }
-async function identite() { try { const o = await appel('GET', 'moi'); moi = o.joueur; vocal = o.vocal; lienPage = o.lien || ''; } catch (x) { avis(x.message); } ou = ''; }
+async function identite() { try { const o = await appel('GET', 'moi'); moi = o.joueur; vocal = o.vocal; lienPage = o.lien || ''; partage = !!o.partage; } catch (x) { avis(x.message); } ou = ''; }
 addEventListener('hashchange', aller);
 /* Les jeux solo sont dessinés pour un écran ordinaire : sur un plus grand, on les agrandit autant que le reste du site (voir « html » dans style.css). */
 function taille() { document.documentElement.style.setProperty('--echelle', Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16)); }
