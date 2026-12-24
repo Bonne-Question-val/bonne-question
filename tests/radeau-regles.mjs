@@ -1,5 +1,5 @@
 /* Les règles de « Prout qui peut », sans navigateur : le partage du bord, le gaz, le saut, les naufrages, la course, et des robots qui finissent les six parcours. */
-import { CARTES, ORDRE, bord, carte } from '../public/js/jeux/radeau/cartes.js';
+import { CARTES, NIVEAUX, ORDRE, bord, carte } from '../public/js/jeux/radeau/cartes.js';
 import { DEPART, TOUR, applique, cliche, contour, neuf, part, partage, pas, remet } from '../public/js/jeux/radeau/moteur.js';
 import { pilote, robot } from '../public/js/jeux/radeau/ia.js';
 import regles from '../serveur/jeux/radeau.js';
@@ -25,6 +25,9 @@ for (const id of ORDRE) { const C = carte(id); ok(`${id} : départ et étapes da
 /* des robots au bout de chaque parcours, de 1 à 4 joueurs */
 const temps = {};
 for (const id of ORDRE) for (const nb of [1, 2, 3, 4]) { const m = partie(nb, { carte: id }), R = m.radeaux[0], memo = {}; let bloque = 0; while (!R.fini && m.n < 60 * 420) { if (m.n % 6 === 0) { const o = pilote(m, R, memo); for (const j of m.joueurs) applique(j, [1, 0, ...robot(m, j, o, [])]); } pas(m); if (!Number.isFinite(R.x) || bord(carte(id), R.x, R.y).d > 1) bloque = 1; } (temps[id] ||= []).push(R.fini ? Math.round((R.fini - DEPART) / 60) : null); ok(`${id} à ${nb} : arrivés`, R.fini && !bloque, { s: R.s, pv: R.pv, coule: R.naufrages }); }
+/* les trois difficultés : le moyen ne bouge pas, le facile casse moins, le difficile casse plus et reste faisable */
+ok('le moyen reste celui validé', JSON.stringify({ ...NIVEAUX.normal, nom: 0, texte: 0 }) === '{"nom":0,"texte":0,"vies":4,"choc":3.1,"vite":1,"vide":1,"ensemble":27}');
+{ const casses = {}; for (const niveau of Object.keys(NIVEAUX)) { casses[niveau] = 0; for (const id of ORDRE) for (const nb of [1, 2, 3, 4]) { const m = partie(nb, { carte: id, niveau }), R = m.radeaux[0], memo = {}; while (!R.fini && m.n < 60 * 600) { if (m.n % 6 === 0) { const o = pilote(m, R, memo); for (const j of m.joueurs) applique(j, [1, 0, ...robot(m, j, o, [])]); } pas(m, (k) => { if (k === 'casse') casses[niveau]++; }); } if (!R.fini) ok(`${id} à ${nb}, ${niveau} : arrivés`, false); } } ok('casse : facile < moyen < difficile', casses.tranquille < casses.normal * .6 && casses.corse > casses.normal * 1.4, casses); console.log('planches cassées', JSON.stringify(casses)); }
 console.log('temps des robots', JSON.stringify(temps), 'étoiles', JSON.stringify(Object.fromEntries(ORDRE.map((k) => [k, CARTES[k].medailles]))));
 /* le serveur : choix, équipes, course, tournée */
 {
