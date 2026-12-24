@@ -121,7 +121,7 @@ function propose(m, j) {
 const N = (m) => NIVEAUX[m.niv] || NIVEAUX.moyen;
 function arrive(m, T, k, c, plus = {}) {
   const b = ENNEMIS[k], n = m.mode === 'boss' ? 1 + (m.n - m.debut) / 190 : Math.max(1, m.vague), gens = m.mode === 'envoyeur' ? 1 : m.joueurs.length - (m.mode === 'boss' ? 1 : 0);
-  let pv = b.pv * force(n) * (m.mode === 'boss' ? m.rage : 1) * (m.defi?.pv || 1) * N(m).pv * (gens > 1 ? .55 + .45 * Math.min(gens, 4) + (m.niv && m.mode !== 'rempart' || m.mode === 'jour' ? .22 : .45) * Math.max(0, gens - 4) : 1);
+  let pv = b.pv * force(n) * (m.mode === 'boss' ? m.rage : 1) * (m.defi?.pv || 1) * N(m).pv * (gens > 1 ? .55 + .45 * Math.min(gens, 4) + (m.niv && m.mode !== 'rempart' || m.mode === 'jour' ? .04 : .45) * Math.max(0, gens - 4) : 1);
   if (m.mode === 'envoyeur' && n > 11) pv *= 1 + .16 * (n - 11);
   if (m.mode === 'rempart') pv *= [0, .28, .8, 1.03, 1.3][m.joueurs.length] || 1.3; if (T.k === 'escargot') pv *= 1.25;
   const d = plus.d || 0, [x, y] = ou(plan(T.k).chemins[c], d);
