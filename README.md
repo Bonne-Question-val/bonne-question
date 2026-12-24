@@ -38,6 +38,7 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | `public/js/jeux/gribouille*` | Gribouille : écrans, feuille de dessin, textes et réglages communs avec le serveur (`-commun.js`), robots de la version d'essai. |
 | `public/js/jeux/cable*`, `serveur/jeux/cable.js` | Câble rouge : la machine et la notice, les règles. Les phrases de la notice et leur sens sont dans `cable-commun.js`. La notice est tirée au hasard à chaque partie. Essais : `npm run essai-cable`. |
 | `public/jeux/` | Les jeux de NEON GAMES, repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
+| `outils/fluidite.mjs` | Ce qui rend les jeux de NEON GAMES plus fluides, appliqué par `outils/jeux.mjs`. |
 | `ami/` | Ce que le site NEON GAMES doit ajouter pour lier un ancien pseudo. |
 
 ## Tailles d'écran
@@ -47,6 +48,17 @@ Les tailles s'écrivent en `rem` (1 rem = 16 px jusqu'au 1080p), jamais en `px`,
 ## Sur téléphone
 
 Le site s'ajoute à l'écran d'accueil (`public/appli.json`, icônes refaites par `node outils/icones.mjs`) et tous les jeux se jouent au doigt, sauf l'aim training : sa borne répond par une vanne de Bé-Ku (`VANNES_POUCE` dans `app.js`). Un jeu solo dessiné en hauteur porte `debout: true` dans `catalogue.js` : téléphone couché, le site propose de le tourner. Un nouveau jeu doit rester à 60 images par seconde sur un téléphone ordinaire et n'avoir besoin ni du clavier, ni du survol de la souris.
+
+## Fluidité
+
+Règle de Yuedzee : chaque jeu, nouveau ou déjà en ligne, tourne au maximum d'images par seconde. Avant de le livrer :
+
+- **Mesurer** : au moins 60 images par seconde sur un téléphone ordinaire (processeur ralenti 4 fois dans Chrome, onglet Performances), partie bien remplie.
+- **Aucun plafond** : un écran à 144 ou 240 Hz doit en profiter. Vitesses, effets et traînées se comptent en temps écoulé, jamais en nombre d'images.
+- **Ne dessiner que ce qui se voit**, regrouper les tracés d'une même couleur, garder prêts dans une petite image les halos et dégradés qui reviennent, ne pas créer d'objets à chaque image.
+- **S'adapter** : `bqFinesse((k) => …)`, dans `public/jeux/pont.js`, demande à un jeu solo de dessiner moins fin (`k` de 1 à 0,56) quand l'appareil n'arrive pas à suivre. Le jeu multiplie la taille de son canevas par `k`.
+
+Les corrections de fluidité des jeux de NEON GAMES sont dans `outils/fluidite.mjs`, appliquées à chaque reprise.
 
 ## Ajouter un mini-jeu
 
@@ -138,5 +150,6 @@ Réservé à l'administrateur :
 - La clé est dans les secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. Elle ne doit pouvoir modifier que le Worker `bonne-question` (portée « Specified Workers », rôle « Editor »).
 - Changer une table existante : `npx wrangler d1 execute bonne-question --remote --command "…"`.
 - Si `facade/` change : `node facade/publie.mjs`, avec une clé qui a le droit « Cloudflare Pages : Edit ».
+- Site d'essai à partager, https://bonne-question-essai.pages.dev : le même code sur un autre Worker et une autre base (`env.partage` dans `wrangler.jsonc`). On y entre avec un pseudo et la clé du lien (`?cle=…`, secret `CLE_PARTAGE`), sans Discord, et les jeux `ouvert: 'essai'` s'y jouent à plusieurs. Il ne suit pas `main` tout seul : `npm run partage` le met à jour depuis la branche en cours. Essais : `npm run essai-partage`.
 
 Le nombre de connectés et le choix du salon vocal viennent du widget public du serveur Discord. S'il est éteint, le bouton vocal ouvre `VOCAL`, ou le serveur.

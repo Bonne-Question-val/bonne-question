@@ -20,8 +20,8 @@ export class Salle extends DurableObject {
     await this.ctx.storage.put('salle', { ...s, etat: 'attente', messages: [], vide: Date.now() });
     await this.ctx.storage.setAlarm(Date.now() + VIDE);
   }
-  /* les règles du jeu, s'il est ouvert. JEU_ESSAI et ESSAI n'existent que dans les essais automatiques */
-  regles(s) { return this.env.JEU_ESSAI === s.jeu ? jeuEssai : jeuDe(s.jeu).ouvert === true || this.env.ESSAI === 'oui' ? REGLES[s.jeu] : null; }
+  /* les règles du jeu, s'il est ouvert. JEU_ESSAI et ESSAI n'existent que dans les essais automatiques, PARTAGE que sur le site d'essai à partager */
+  regles(s) { return this.env.JEU_ESSAI === s.jeu ? jeuEssai : jeuDe(s.jeu).ouvert === true || this.env.ESSAI === 'oui' || this.env.PARTAGE === 'oui' && jeuDe(s.jeu).ouvert === 'essai' ? REGLES[s.jeu] : null; }
   async lit() { return this.s || this.ctx.storage.get('salle'); }
   async partie() { return this.p || this.ctx.storage.get('partie'); }
   /* les connexions encore valables, de la plus ancienne à la plus récente. sauf : celle qui est en train de se fermer */

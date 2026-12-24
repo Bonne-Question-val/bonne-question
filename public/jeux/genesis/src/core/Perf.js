@@ -1,7 +1,7 @@
 /**
  * Qualité / performances. settings.quality : 'auto' (défaut) | 'high' | 'low'.
  * « auto » passe en mode économe sur les appareils tactiles, peu puissants ou à petit écran.
- * Mode économe : pas de halos (shadowBlur), 30 images/s en combat, effets réduits, portraits animés moins souvent.
+ * Mode économe : pas de halos (shadowBlur), 60 images/s en combat, effets réduits, portraits animés moins souvent.
  */
 export const Perf = {
   low: false,
@@ -15,7 +15,7 @@ export const Perf = {
     this.low = quality === 'low' || (quality === 'auto' && !!(weak || touch || small));
     return this.low;
   },
-  get fps() { return this.low ? 30 : 60; },
+  get fps() { return this.low ? 100 : 0; },
   get maxFx() { return this.low ? 50 : 160; },
   get portraitMs() { return this.low ? 220 : 125; },
   get unitRedrawS() { return this.low ? 0.14 : 0.08; }

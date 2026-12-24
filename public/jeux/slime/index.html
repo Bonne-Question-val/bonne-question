@@ -171,7 +171,7 @@ const th=team.find(x=>x.id=="verdie"&&x.hp>0);if(th&&th.st.r2)hit(e,d*.1*th.st.r
 if(!en.some(e=>!e.dead)){if(M){endM(1);return}if(S.wave==5){const g=1+(S.stage%5==0?2:0);S.gems+=g;toast("Boss vaincu : +"+g+" gemme"+(g>1?"s":""));drop(1);bump('b');S.keys=Math.min(10,S.keys+1)}else if(Math.random()<.15)drop(0);clearT=.6;save()}
 else if(!team.some(m=>m.hp>0)){if(M){endM(0);return}msg="Défaite… on retente";wipeT=2}}
 const cv=$("#cv"),cx=cv.getContext("2d");
-function fit(){const d=devicePixelRatio||1;cv.width=360*d;cv.height=210*d;cx.setTransform(d,0,0,d,0,0)}
+let finesse=1;function fit(){const d=Math.min(2,devicePixelRatio||1)*finesse;cv.width=360*d;cv.height=210*d;cx.setTransform(d,0,0,d,0,0)}
 function blobOld(x,y,s,col,sq,a){cx.save();cx.globalAlpha=a;cx.translate(x,y);cx.scale(1+sq*.15,1-sq*.15);cx.fillStyle=col;cx.beginPath();cx.moveTo(-s,0);cx.bezierCurveTo(-s*1.05,-s*1.7,s*1.05,-s*1.7,s,0);cx.quadraticCurveTo(0,s*.3,-s,0);cx.fill();
 cx.fillStyle="rgba(255,255,255,.45)";cx.beginPath();cx.ellipse(-s*.45,-s*.9,s*.17,s*.27,.5,0,7);cx.fill();cx.fillStyle="#102";for(const e of[-.3,.3]){cx.beginPath();cx.arc(s*e,-s*.5,s*.11,0,7);cx.fill()}cx.restore()}
 function bar(x,y,w,q,c){cx.fillStyle="rgba(0,0,0,.35)";cx.fillRect(x-w/2,y,w,4);cx.fillStyle=c;cx.fillRect(x-w/2,y,w*Math.max(0,q),4)}
@@ -186,6 +186,7 @@ if(S.pet){cx.font='20px serif';cx.fillText(PT[S.pet].ic,20,150+Math.sin(t/200)*4
 cx.font="800 17px 'Baloo 2',sans-serif";fl.forEach(f=>{cx.globalAlpha=Math.min(1,f.t*2);cx.fillStyle=f.c;cx.strokeStyle="rgba(0,0,0,.5)";cx.lineWidth=3;cx.strokeText(f.s,f.x,f.y);cx.fillText(f.s,f.x,f.y)});cx.globalAlpha=1;
 cx.textAlign="left";cx.fillStyle="rgba(0,0,0,.4)";cx.fillRect(8,8,88,24);cx.fillStyle="#fff";cx.font="800 14px 'Baloo 2',sans-serif";cx.fillText((M?(M.t=='a'?'Arène ':'Donjon '):'')+"Zone "+S.stage+"-"+S.wave+(S.wave==5?" Boss":""),14,25);
 if(msg){cx.textAlign="center";cx.font="800 22px 'Baloo 2',sans-serif";cx.fillStyle="#fff";cx.strokeStyle="#000";cx.strokeText(msg,180,95);cx.fillText(msg,180,95)}}
+bqFinesse(k=>{finesse=k;fit()});
 let last=performance.now();
 function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;step(dt*SP);draw(t);requestAnimationFrame(loop)}
 function ui(){$("#hg").textContent="🪙 "+fmt(S.gold);$("#hm").textContent="💎 "+S.gems+" 🗝️ "+S.keys;$("#hs").textContent="Zone "+S.stage+"-"+S.wave;

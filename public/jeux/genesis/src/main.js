@@ -62,7 +62,7 @@ async function boot() {
     if (window.Phaser) {
       const { CombatScene } = await import('./combat/CombatScene.js');
       const c = data.config.combat.arena;
-      const phaser = new Phaser.Game({ type: Phaser.CANVAS, parent: 'phaser-root', width: c.width, height: c.height, pixelArt: true, backgroundColor: '#0b1320', scale: { mode: Phaser.Scale.NONE }, fps: { target: Perf.fps, limit: Perf.fps }, render: { antialias: false, roundPixels: true, powerPreference: 'low-power' }, scene: [] });
+      const phaser = new Phaser.Game({ type: Phaser.CANVAS, parent: 'phaser-root', width: c.width, height: c.height, pixelArt: true, backgroundColor: '#0b1320', scale: { mode: Phaser.Scale.NONE }, fps: { target: 60, limit: Perf.fps }, render: { antialias: false, roundPixels: true, powerPreference: 'low-power' }, scene: [] });
       phaser.scene.add('combat', CombatScene, true, { game, assets });
       window.GENESIS_PHASER = phaser;
       // Le rendu Phaser n'est actif que si l'onglet Donjons est visible : la logique de combat continue sans lui (DungeonManager.update).
