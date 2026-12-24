@@ -1,5 +1,6 @@
 /* Serveur du site : pages, connexion Discord, parties, classement et profils.
    Réglages (wrangler.jsonc) : DISCORD_ID, l'application Discord ; SERVEUR_ID, le serveur dont les membres peuvent jouer ; VOCAL, le salon vocal ouvert quand le widget Discord est éteint.
+   PARTAGE à « oui » : le site d'essai à partager (« env.partage » de wrangler.jsonc). On y entre avec un pseudo et la clé du lien, sans Discord ; ses données sont à part. La clé est dans le secret CLE_PARTAGE.
    Pour lier un pseudo de Bubble Merge : LIEN_PAGE, la page posée sur le site du jeu ; LIEN_BASE et LIEN_CLE, l'adresse et la clé publique de sa base. Vides, l'option ne s'affiche pas. */
 import FICHIERS from '../paquet/fichiers.js';
 import TABLES from '../paquet/tables.js';
@@ -57,6 +58,19 @@ async function retour(req, url, env) {
     env.DB.prepare('DELETE FROM sessions WHERE fin < ?').bind(t),
   ]);
   return fini(env.SERVEUR_ID && !membre ? 'horsserveur' : 'ok', pose('bq_s', s, SESSION / 1000));
+}
+
+/* ---- site d'essai à partager : un pseudo suffit, avec la clé qui est dans le lien */
+async function entree(req, env) {
+  const o = await corps(req), nom = String(o?.nom || '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 20).trim();
+  if (!env.CLE_PARTAGE || await empreinte(String(o?.cle || '')) !== await empreinte(env.CLE_PARTAGE)) return json({ erreur: 'Il te faut le lien complet. Redemande-le à la personne qui t’a invité.' }, 403);
+  if (!nom) return json({ erreur: 'Choisis un pseudo.' }, 400);
+  const id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b % 10).join(''), s = hasard(), t = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO joueurs (id, nom, cree, vu, membre) VALUES (?1, ?2, ?3, ?3, 1)').bind(id, nom, t),
+    env.DB.prepare('INSERT INTO sessions (cle, joueur, fin) VALUES (?, ?, ?)').bind(await empreinte(s), id, t + SESSION),
+  ]);
+  return json({ ok: true }, 200, { 'set-cookie': pose('bq_s', s, SESSION / 1000) });
 }
 
 /* ---- ancien pseudo de Bubble Merge. L'identifiant rangé dans le navigateur par ce jeu fait preuve : sa base dit quel pseudo va avec. */
@@ -164,11 +178,13 @@ async function profil(env, id, moi) {
 
 async function api(req, url, env) {
   const route = req.method + ' ' + url.pathname.slice(4), origine = req.headers.get('origin') === url.origin;
-  if (route === 'GET /connexion') return connexion(url, env);
-  if (route === 'GET /retour') return retour(req, url, env);
+  const partage = env.PARTAGE === 'oui';
+  if (route === 'GET /connexion' && !partage) return connexion(url, env);
+  if (route === 'GET /retour' && !partage) return retour(req, url, env);
   if (req.method !== 'GET' && !origine) return json({ erreur: 'Origine refusée.' }, 403);
+  if (route === 'POST /entree' && partage) return entree(req, env);
   const j = await joueurDe(req, env), membre = admis(env, j);
-  if (route === 'GET /moi') return json({ joueur: j && { id: j.id, nom: j.nom, avatar: photo(j.id, j.avatar), points: j.points, tenue: j.tenue, membre }, vocal: await vocal(env), lien: liable(env) ? env.LIEN_PAGE : '' });
+  if (route === 'GET /moi') return json({ joueur: j && { id: j.id, nom: j.nom, avatar: photo(j.id, j.avatar), points: j.points, tenue: j.tenue, membre }, vocal: await vocal(env), lien: liable(env) ? env.LIEN_PAGE : '', partage });
   if (route === 'GET /accueil') return json({ presence: await presence(env), vocal: await vocal(env), salles: membre ? await publiques(env) : [] });
   /* outil des essais automatiques, éteint sur le vrai site */
   if (route === 'POST /essai/fin' && env.ESSAI === 'oui') { const o = await corps(req); return json(await finDePartie(env.DB, o.jeu, o.resultats, o.t)); }
@@ -239,7 +255,7 @@ const pretes = (env) => tables ||= env.DB.batch(TABLES.map((x) => env.DB.prepare
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return fichier(req, url);
+    if (!url.pathname.startsWith('/api/')) { const r = fichier(req, url); if (env.PARTAGE === 'oui') r.headers.set('x-robots-tag', 'noindex'); return r; }
     try { await pretes(env); return await api(req, url, env); } catch (e) { console.error(url.pathname, e.stack); return url.pathname === '/api/retour' ? Response.redirect(url.origin + '/?connexion=erreur', 302) : json({ erreur: 'Le serveur a eu un souci. Réessaie.' }, 500); }
   },
 };

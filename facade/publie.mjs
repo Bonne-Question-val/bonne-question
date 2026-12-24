@@ -1,9 +1,11 @@
 /* Met en ligne facade/_worker.js : node facade/publie.mjs, avec CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN.
+   « node facade/publie.mjs bonne-question-essai » pour le site d'essai à partager.
    « wrangler pages deploy » échoue avec notre type de clé, à l'envoi des fichiers ; ici il n'y en a aucun à envoyer. */
 import fs from 'node:fs';
-const P = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/bonne-question`, h = { authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN };
+const NOM = process.argv[2] || 'bonne-question';
+const P = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/${NOM}`, h = { authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN };
 const va = async (u, o) => { const r = await (await fetch(u, { ...o, headers: { ...h, ...o.headers } })).json(); if (!r.success) { console.error(JSON.stringify(r.errors)); process.exit(1); } return r.result; };
-await va(P, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deployment_configs: { preview: { compatibility_date: '2026-12-01', fail_open: false }, production: { compatibility_date: '2026-12-01', fail_open: false, services: { SITE: { service: 'bonne-question' } } } } }) });
+await va(P, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deployment_configs: { preview: { compatibility_date: '2026-12-01', fail_open: false }, production: { compatibility_date: '2026-12-01', fail_open: false, services: { SITE: { service: NOM } } } } }) });
 const lot = new FormData();
 lot.set('metadata', JSON.stringify({ main_module: '_worker.js' }));
 lot.set('_worker.js', new File([fs.readFileSync(import.meta.dirname + '/_worker.js')], '_worker.js', { type: 'application/javascript+module' }));
