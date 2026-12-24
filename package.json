@@ -10,6 +10,7 @@
     "essai-mutinerie": "node tests/mutinerie-regles.mjs && node tests/mutinerie-suivi.mjs && node tests/mutinerie-missions.mjs && node tests/mutinerie.mjs && node tests/mutinerie-soiree.mjs 1",
     "essai-mutinerie-vocal": "node tests/mutinerie-vocal.mjs",
     "essai-mutinerie-ecrans": "node tests/mutinerie-essai.mjs equipage && node tests/mutinerie-essai.mjs mutin && node tests/mutinerie-essai.mjs tailles && node tests/mutinerie-essai.mjs telephones",
+    "essai-rempart": "node tests/rempart-regles.mjs && node tests/rempart-essai.mjs",
     "pour-claude": "node outils/pour-claude.mjs",
     "construire": "node outils/construire.mjs"
   },

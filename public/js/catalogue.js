@@ -19,9 +19,9 @@ export const JEUX = [
     phrase: 'L’un voit la machine, l’autre a la notice. Il faut se parler.', regles: ['Un joueur voit la machine, l’autre lit la notice. Parlez-vous sur le vocal.', 'Décrivez, écoutez, coupez. À la troisième erreur, tout saute.', 'Cinq machines à désamorcer, et vous échangez les rôles à chaque fois.'],
     reglage: { titre: 'Temps par machine', choix: [['tranquille', 'Tranquille'], ['normal', 'Normal'], ['expert', 'Expert, sans machine de rechange']], defaut: 'normal' },
     records: [{ cle: 'temps', titre: 'Meilleur temps', unite: 'temps', petit: true }] },
-  { id: 'rempart', nom: 'Dernier rempart', joueurs: [1, 4], genre: '1 à 4 joueurs, coop', duree: 'environ 15 minutes', ouvert: false,
-    phrase: 'Tenez la tour ensemble, vague après vague.', regles: ['Les ennemis arrivent par vagues.', 'Chacun défend un côté de la tour.', 'Si la tour tombe, c’est fini pour tout le monde.'],
-    records: [{ cle: 'vagues', titre: 'Plus longue défense', unite: 'vagues' }] },
+  { id: 'rempart', nom: 'Sauvez le serveur', joueurs: [1, 8], genre: 'Seul ou jusqu’à 8', duree: 'environ 15 minutes', ouvert: 'essai',
+    phrase: 'Un tower defense en cinq modes. Défendez le serveur contre le Spam, les Trolls et Lundi matin.', regles: ['Pose des tours au bord du chemin, améliore-les, spécialise-les.', 'Joue seul, tous ensemble, ou les uns contre les autres : l’hôte choisit le mode.', 'Si le serveur tombe, c’est fini.'],
+    records: [{ cle: 'vagues', titre: 'Plus longue défense du fort', unite: 'vagues' }, { cle: 'marathon', titre: 'Meilleur marathon', unite: 'vagues' }, { cle: 'envoyes', titre: 'Plus gros casse-pieds', unite: 'ennemis envoyés' }] },
   { id: 'aim', nom: 'BQ Aim Trainer', enseigne: 'Aim Trainer', joueurs: [1, 1], genre: 'Seul', duree: 'parties courtes', ouvert: true, aPart: true, adresse: 'https://bq-aim-trainer.aimtrainer-fr.workers.dev/',
     phrase: 'Neuf modes de visée, ta sensibilité Valorant, tes skins.', regles: ['Choisis un mode de visée.', 'Touche les cibles, le centre rapporte le plus.', 'Débloque des skins en montant de niveau.'], records: [] },
 ];

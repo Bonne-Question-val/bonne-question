@@ -2,4 +2,5 @@
 import cable from './cable.js';
 import gribouille from './gribouille.js';
 import mutinerie from './mutinerie.js';
-export default { cable, gribouille, mutinerie };
+import rempart from './rempart.js';
+export default { cable, gribouille, mutinerie, rempart };
