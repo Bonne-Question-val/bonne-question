@@ -129,7 +129,7 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
   let bilan = 0, vagueVue = 0, stockVu = 0;
   function rejoue(l) {
     pas(m, l); if (m.n % 50 === 0) { empreintes[m.n] = empreinte(m); delete empreintes[m.n - 500]; }
-    const T = montre(), h = performance.now(); R.effet(T.fx, h);
+    const T = montre(), h = performance.now(); R.effet(T.fx, h, T);
     for (const f of T.fx) { if (f[0] === 'renvoi') dit(`${m.joueurs[f[1]].nom} t’envoie : ${ENNEMIS[f[3]].nom}`); if (f[0] === 'rage') dit('Le boss est en colère : ses ennemis sont plus solides.'); joue(f[0] === 'boum' ? 'colis' : f[0]); }
     if (m.vague !== vagueVue) { vagueVue = m.vague; if (m.surprise) dit(`${SURPRISES[m.surprise].nom}. ${SURPRISES[m.surprise].texte}`, 4500); else if (m.vague === VAGUES + 1 && m.mode !== 'boss' && m.mode !== 'envoyeur') dit('20 vagues tenues, serveur sauvé. Continue pour le record, ou termine.', 6000); }
     if (m.bilan && m.bilan.n !== bilan) { bilan = m.bilan.n; if (!m.fin) { R.vide(); lache(); dit(`${m.bilan.vies ? `Le serveur a tenu avec ${pluriel(m.bilan.vies, 'vie')}` : 'Le serveur est tombé'}. Au tour de ${m.joueurs[m.boss].nom}.`, 5000); } }
