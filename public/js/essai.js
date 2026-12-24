@@ -7,7 +7,7 @@ const NOMS = { nox: 'Nox', mika: 'Mika', sora: 'Sora', zed: 'Zed', lune: 'Lune',
 let moi = { id: 'toi', nom: 'Toi', avatar: '', points: 1400, tenue: 'armure', membre: true }, connecte = true, partie = null, lien = null;
 const POINTS = { zed: 260, nox: 215, toi: 175, sora: 120, mika: 85, lune: 35 }, nomDe = (id) => NOMS[id] || moi.nom;
 const salles = [{ code: 'NX47', jeu: 'quiz', hote: 'Nox', joueurs: 3, maximum: 8 }, { code: 'SR29', jeu: 'mutinerie', hote: 'Sora', joueurs: 4, maximum: 10 }, { code: 'MK83', jeu: 'mutinerie', hote: 'Mika', joueurs: 5, maximum: 8 }];
-const REC = { mutinerie: { eliminations: ['Toi', 4], votes: ['Nox', 6] }, quiz: { bonnes: ['Nox', 18] }, cable: { temps: ['Mika', 72] }, rempart: { vagues: ['Zed', 14] } };
+const REC = { mutinerie: { eliminations: ['Toi', 4], votes: ['Nox', 6] }, quiz: { bonnes: ['Nox', 18] }, cable: { temps: ['Mika', 72] }, rempart: { vagues: ['Zed', 14] }, radeau: { bain: ['Kiwi', 94], riviere: ['Zed', 121] } };
 const part = { quiz: .4, mutinerie: .3, gribouille: .15, cable: .1, rempart: .05 };
 const lignes = (id) => Object.entries(POINTS).map(([k, p], i) => { const n = id ? Math.round(p * (part[id] || 0) * (1 + ((i * 7 + id.length) % 5) / 5) / 5) * 5 : p; return { id: k, nom: nomDe(k), avatar: '', points: n, victoires: Math.round(n / 40), parties: Math.round(n / 17) }; }).filter((x) => x.points).sort((a, b) => b.points - a.points);
 const SCORES = {};   // les parties jouées dans l'essai
