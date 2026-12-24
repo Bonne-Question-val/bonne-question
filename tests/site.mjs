@@ -108,6 +108,7 @@ r = await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false }); ok('Bonne
 r = await fin('cable', T + 'T02:30:00Z', { joueur: J2, gagne: false, records: { temps: 80 } }); const ete = new Date(T + 'T02:30:00Z').toLocaleString('en', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false }); ok(`Couche-tard à ${ete} h`, r[J2]?.[0] === 'tard', r);
 for (let i = 0; i < 10; i++) r = await fin('rempart', `${T.slice(0, 8)}${String(i + 10)}T20:00:00Z`, { joueur: J2, gagne: true });
 ok('10 soirées et première victoire', (await api(c, 'GET', 'profil')).badges.includes('soirees'), r);
+await fin('radeau', T + 'T15:00:00Z', { joueur: J2, gagne: true, records: { bain: 90 } });
 r = await fin('gribouille', T + 'T15:00:00Z', { joueur: J2, gagne: true, badges: ['picasso'] }); ok('Picasso et tous les jeux', JSON.stringify(r[J2]) === '["tous","picasso"]', r);
 ok('joueur inconnu ignoré', JSON.stringify(await fin('quiz', T + 'T15:00:00Z', { joueur: '5', gagne: true })) === '{"code":200}');
 await va(a, '#classements'); ok('classement général', (await texte(a, '.podium .p1')).includes('Joueur 2')); await a.screenshot({ path: D + 'classement.png' });

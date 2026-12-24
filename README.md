@@ -102,6 +102,18 @@ Un seul jeu, identifiant `rempart`, cinq modes : Marathon, Dernier rempart, Déf
 
 `npm run essai-rempart` vérifie les règles, l'accord entre le serveur et la page, puis les cinq modes sur plusieurs tailles d'écran. `IMAGES=dossier` garde une image de chaque écran.
 
+## Prout qui peut (le radeau)
+
+Identifiant `radeau`. Des lamantins dirigent un radeau en pétant, chacun sur sa part du bord : un tiers à trois, un quart à quatre. De 1 à 4 joueurs par radeau, course jusqu'à 4 radeaux et 8 joueurs.
+
+- `public/js/jeux/radeau/cartes.js` : les six parcours, leurs obstacles, les difficultés et les temps des étoiles. Pour une nouvelle carte : une entrée ici, un thème et un décor dans `dessins.js`, un record dans `catalogue.js`.
+- `radeau/moteur.js` : la physique, soixante pas par seconde. **Le même fichier tourne sur le serveur et dans chaque navigateur** : pas d'heure, pas de `Math.random`.
+- `serveur/jeux/radeau.js` : fait foi et envoie un cliché dix fois par seconde. La page joue quelques pas en avance, date ses gestes, puis se recale sur chaque cliché ; l'écart s'efface en douceur.
+- `radeau/touches.js` : touches réglables, manette, réglages gardés dans le navigateur. `radeau/tenues.js` : chapeaux et nuages.
+- `radeau/dessins.js`, `rendu.js`, `sons.js` : l'image et le son. `radeau/ia.js` : les robots de la version d'essai et des essais.
+
+`npm run essai-radeau` : des robots finissent les six parcours, puis de vrais navigateurs jouent avec une connexion lente. `IMAGES=dossier` garde une image de chaque écran.
+
 ## Les jeux de NEON GAMES
 
 - **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : sauvegardes et scores restent dans le navigateur, sans points. Seuls Bubble Merge et Ligne ont un classement : le meilleur score y entre si le joueur est connecté (`POST /score`). Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
