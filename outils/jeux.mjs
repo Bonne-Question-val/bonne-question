@@ -15,6 +15,14 @@ function adapte(id, t) {
     .replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>\n?/g, '').replace(/ *<link rel="manifest"[^>]*>\n?| *<link rel="apple-touch-icon"[^>]*>\n?/g, '');
   if (id === 'ruban') t = t.replace('Solo (Supabase non configuré)', 'Seul contre des bots').replace('Créer une partie', 'Jouer').replace('</style>', '#room,#join,#menu>b,#top{display:none!important}</style>');
   if (id === 'brasier') t = remplace(id, t, 'for(const k in SPD){', 'for(const k in SPD){if(!/^data:image\\//.test(SPD[k])){delete SPD[k];continue}');   // une sauvegarde importée ne charge pas d'image d'ailleurs
+  if (id === 'ligne') {   // dessine moins fin quand l'appareil peine ; si ça n'accélère pas (écran ou batterie bridés à 30 images), on revient en arrière et on n'y touche plus
+    t = remplace(id, t, 'function resize(){const d=Math.min(devicePixelRatio||1,2);', `let finesse=1,avant=1,lent=0,duree=0,images=0;const densite=()=>Math.min(devicePixelRatio||1,2)*finesse;
+function fluide(ms){if(lent<0)return;if(document.hidden||ms>250){duree=images=0;return}duree+=ms;if(++images<45)return;const m=duree/images;duree=images=0;
+  if(lent){if(m>lent*.88){finesse=avant;lent=-1;resize()}else lent=0;return}
+  if(m>21&&densite()*.75>=.75){lent=m;avant=finesse;finesse*=.75;resize()}}
+function resize(){const d=densite();`);
+    t = remplace(id, t, 'function loop(n){\n', 'function loop(n){\n  fluide(n-last);\n');
+  }
   t = t.replace(/<meta name="claude:search"[^>]*>\n?/g, '');
   if (!/<head>/i.test(t)) throw new Error(id + ' : pas de <head>');
   return t.replace(/<head>/i, '$&\n<script src="../pont.js"></script>');

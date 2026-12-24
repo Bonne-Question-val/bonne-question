@@ -42,6 +42,10 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 
 Les tailles s'écrivent en `rem` (1 rem = 16 px jusqu'au 1080p), jamais en `px`, sauf les filets de 1 à 3 px : tout grandit alors tout seul sur les écrans 1440p, larges et 4K. Les jeux solo, faits pour un écran ordinaire, sont agrandis d'autant par `taille()` dans `public/js/app.js`. Les essais vérifient les pages de 390 à 3840 px de large.
 
+## Sur téléphone
+
+Le site s'ajoute à l'écran d'accueil (`public/appli.json`, icônes refaites par `node outils/icones.mjs`) et tous les jeux se jouent au doigt, sauf l'aim training : sa borne répond par une vanne de Bé-Ku (`VANNES_POUCE` dans `app.js`). Un jeu solo dessiné en hauteur porte `debout: true` dans `catalogue.js` : téléphone couché, le site propose de le tourner. Un nouveau jeu doit rester à 60 images par seconde sur un téléphone ordinaire et n'avoir besoin ni du clavier, ni du survol de la souris.
+
 ## Ajouter un mini-jeu
 
 1. Régler son entrée dans `catalogue.js` (joueurs, règles, records) et mettre `ouvert: 'essai'`, jouable seulement avec `npm run jouer`. Passer à `true` quand le jeu est prêt pour le vrai site.
