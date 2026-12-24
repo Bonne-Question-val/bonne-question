@@ -75,10 +75,11 @@ export const CARTES = {
   },
 };
 export const ORDRE = Object.keys(CARTES);
+/* vies : planches ; choc : vitesse d'un choc qui casse ; vite : allure des obstacles mobiles, des vents et des geysers ; vide : ce que coûte un pet ; ensemble : pas pour appuyer tous ensemble avant un saut */
 export const NIVEAUX = {
-  tranquille: { nom: 'Tranquille', texte: 'Un radeau solide, les chocs doux ne comptent pas.', vies: 6, choc: 4.2 },
-  normal: { nom: 'Normal', texte: 'Quatre planches avant le naufrage.', vies: 4, choc: 3.1 },
-  corse: { nom: 'Corsé', texte: 'Deux planches. Chaque pet se réfléchit.', vies: 2, choc: 2.5 },
+  tranquille: { nom: 'Facile', texte: ['6 planches', 'Obstacles lents', 'Le gaz dure plus longtemps', 'Temps non classé'], vies: 6, choc: 4.2, vite: .7, vide: .75, ensemble: 42 },
+  normal: { nom: 'Moyen', texte: ['4 planches', 'Obstacles à vitesse normale'], vies: 4, choc: 3.1, vite: 1, vide: 1, ensemble: 27 },
+  corse: { nom: 'Difficile', texte: ['2 planches', 'Obstacles rapides', 'Le gaz part plus vite'], vies: 2, choc: 2.7, vite: 1.15, vide: 1.1, ensemble: 20 },
 };
 export const MODES = {
   ensemble: { nom: 'Tous sur le même radeau', texte: 'Un seul radeau, de 1 à 4 joueurs. Allez au bout, le plus vite possible.' },

@@ -5,7 +5,7 @@
 import { NIVEAUX, avancee, bord, carte, pose, souffle } from './cartes.js';
 
 export const COTE = 1.5, COIN = .6, DROIT = COTE - COIN, ARC = COIN * Math.PI / 2, TOUR = 8 * DROIT + 4 * ARC, MARGE = .42;
-export const DEPART = 180, SAUT = 44, ENSEMBLE = 27, PRIX_SAUT = 25, HARICOTS = 720;
+export const DEPART = 180, SAUT = 44, PRIX_SAUT = 25, HARICOTS = 720;
 const POUSSEE = 4.7, INERTIE = 2.3, FREIN_TOUR = 1.7, MARCHE = 4.4 / 60, DT = 1 / 60, MONTEE = 1 / 26, VIDE = 33 / 60, PLEIN = 24 / 60;
 
 /* un point du contour, à u mètres : place et direction vers l'extérieur, vus du radeau. u = 0 : au milieu du coin haut gauche, puis dans le sens des aiguilles d'une montre */
@@ -48,25 +48,26 @@ function cogne(R, nx, ny, rx, ry, trop, ux = 0, uy = 0, rebond = .38) {
   const b = rx * ny - ry * nx, J = -(1 + rebond) * vn / (1 + b * b / INERTIE); R.vx += nx * J; R.vy += ny * J; R.w += b * J / INERTIE; return -vn;
 }
 
+/* n compte les pas, h l'heure des obstacles, plus ou moins rapide selon la difficulté */
 /* avance d'un pas. dit(quoi, radeau ou joueur, force) : prévient l'écran, pour les sons et les effets */
 export function pas(m, dit = () => {}) {
-  const C = carte(m.carte), N = NIVEAUX[m.niveau], n = ++m.n; if (n <= DEPART) { for (const j of m.joueurs) marche(j); return; }
+  const C = carte(m.carte), N = NIVEAUX[m.niveau], n = ++m.n, h = n * N.vite; if (n <= DEPART) { for (const j of m.joueurs) marche(j); return; }
   for (const j of m.joueurs) {
     const R = m.radeaux[j.r]; if (!j.la) continue; marche(j);
     if (R.coule || R.fini) { j.f = 0; j.gaz = Math.min(100, j.gaz + PLEIN); continue; }
     if (j.ko) { j.f = 0; if (!--j.ko) j.gaz = 45; continue; }
-    if (j.saute) { j.saute = 0; if (!R.z && n - j.sa > ENSEMBLE && j.gaz >= PRIX_SAUT * .5) { j.sa = n; dit('elan', j); } }
+    if (j.saute) { j.saute = 0; if (!R.z && n - j.sa > N.ensemble && j.gaz >= PRIX_SAUT * .5) { j.sa = n; dit('elan', j); } }
     if (j.p && j.gaz > 0) {
-      if (!j.f) { j.pets++; dit('pet', j); } j.f = Math.min(1, Math.max(.4, j.f + MONTEE)); j.gaz -= VIDE * (.5 + .5 * j.f); j.litres += j.f * DT; j.repos = 18; pousse(m, R, j, j.f * POUSSEE * C.force * (j.nb < 2 ? 1.12 : 1) * DT);
+      if (!j.f) { j.pets++; dit('pet', j); } j.f = Math.min(1, Math.max(.4, j.f + MONTEE)); j.gaz -= VIDE * N.vide * (.5 + .5 * j.f); j.litres += j.f * DT; j.repos = 18; pousse(m, R, j, j.f * POUSSEE * C.force * (j.nb < 2 ? 1.12 : 1) * DT);
       if (j.gaz <= 0) { j.gaz = 0; j.ko = 100; j.f = 0; j.accidents++; const q = contour(j.u), c = Math.cos(R.a), s = Math.sin(R.a), t = n % 2 ? 1.7 : -1.7; pousse(m, R, j, 1.6); R.vx += (-q.ny * c - q.nx * s) * t; R.vy += (-q.ny * s + q.nx * c) * t; R.w += t * .7; dit('accident', j); }
     } else { j.f = 0; if (j.repos) j.repos--; else j.gaz = Math.min(100, j.gaz + PLEIN); }
   }
   for (const R of m.radeaux) {
     if (R.coule) { if (!--R.coule) { replace(m, R); for (const j of m.joueurs) if (j.r === R.i) { j.gaz = 100; j.ko = 0; j.sa = -999; } dit('retour', R); } continue; }
-    if (R.abri) R.abri--; if (R.z) { if (!--R.z) { if (surTronc(C, R, n)) R.z = 1; else dit('plouf', R); } } else saut(m, R, n, dit);
-    eau(C, R, n, dit); if (R.fini) continue;
+    if (R.abri) R.abri--; if (R.z) { if (!--R.z) { if (surTronc(C, R, h)) R.z = 1; else dit('plouf', R); } } else saut(m, R, n, N.ensemble, dit);
+    eau(C, R, h); if (R.fini) continue;
     for (let i = 0; i < C.zones.length; i++) { const z = C.zones[i]; if (z.genre === 'haricots' && m.haricots[i] <= n && Math.abs(z.x - R.x) < 2.6 && Math.abs(z.y - R.y) < 2.6 && Math.hypot(z.x - R.x, z.y - R.y) < 2.5) { m.haricots[i] = n + HARICOTS; for (const j of m.joueurs) if (j.r === R.i) { j.gaz = 100; j.ko = 0; } dit('haricots', R); } }
-    const c = chocs(C, R, n, dit); if ((c > N.choc || c === -1) && !R.abri) { R.pv--; R.abri = 75; dit('casse', R); if (R.pv <= 0) { R.coule = 100; R.naufrages++; R.z = 0; for (const j of m.joueurs) if (j.r === R.i) j.f = 0; dit('coule', R); continue; } } else if (c > .8) dit('choc', R, c);
+    const c = chocs(C, R, h, N.vite); if ((c > N.choc || c === -1) && !R.abri) { R.pv--; R.abri = 75; dit('casse', R); if (R.pv <= 0) { R.coule = 100; R.naufrages++; R.z = 0; for (const j of m.joueurs) if (j.r === R.i) j.f = 0; dit('coule', R); continue; } } else if (c > .8) dit('choc', R, c);
     R.s = avancee(C, R.x, R.y, R.s); if (C.etapes[R.etape + 1] !== undefined && R.s >= C.etapes[R.etape + 1] && R.s < C.etapes[R.etape + 1] + 12) { R.etape++; R.pv = N.vies; dit('etape', R); }
     if (R.s >= C.arrivee) { R.fini = n; dit('arrivee', R); }
   }
@@ -79,12 +80,12 @@ function pousse(m, R, j, f) {
   for (const A of m.radeaux) { if (A === R || A.coule || A.abri > 75) continue; const dx = A.x - R.x - rx, dy = A.y - R.y - ry, d = Math.hypot(dx, dy); if (d < 4.5 && (dx * nx + dy * ny) / d > .75) { const k = f * .7 * (1 - d / 4.5); A.vx += nx * k; A.vy += ny * k; } }   // le souffle pousse les voisins
 }
 /* le grand saut : il faut que tout le radeau appuie presque en même temps */
-function saut(m, R, n, dit) {
-  let tous = 0, prets = 0, vieux = null; for (const j of m.joueurs) { if (j.r !== R.i || !j.la) continue; if (j.ko) continue; tous++; if (n - j.sa <= ENSEMBLE) { prets++; if (n - j.sa === ENSEMBLE) vieux = j; } }
+function saut(m, R, n, delai, dit) {
+  let tous = 0, prets = 0, vieux = null; for (const j of m.joueurs) { if (j.r !== R.i || !j.la) continue; if (j.ko) continue; tous++; if (n - j.sa <= delai) { prets++; if (n - j.sa === delai) vieux = j; } }
   if (tous && prets === tous) { R.z = SAUT; const v = Math.hypot(R.vx, R.vy); if (v > .8) { const k = Math.max(5.2, Math.min(6.5, v * 1.2)) / v; if (k > 1) { R.vx *= k; R.vy *= k; } } for (const j of m.joueurs) if (j.r === R.i && j.la && !j.ko) { j.gaz = Math.max(1, j.gaz - PRIX_SAUT); j.sa = -999; j.repos = 18; } dit('saut', R); }
   else if (vieux) { vieux.sa = -999; vieux.rates++; vieux.gaz = Math.max(1, vieux.gaz - PRIX_SAUT / 2); pousse(m, R, vieux, 1.1); dit('rate', vieux); }
 }
-function eau(C, R, n, dit) {
+function eau(C, R, n) {
   const b = bord(C, R.x, R.y), g = b.g, f = R.fini ? 0 : g.f + g.df * b.t; let wx = g.ux * f, wy = g.uy * f, ax = 0, ay = 0;
   if (!R.z) for (const z of C.zones) {
     if (z.genre === 'haricots') continue; const dx = z.x - R.x, dy = z.y - R.y, d = Math.hypot(dx, dy); if (d > z.r + 1.4) continue;
@@ -97,7 +98,7 @@ function eau(C, R, n, dit) {
 /* pas d'atterrissage sur un tronc : on plane jusqu'à l'avoir passé */
 function surTronc(C, R, n) { if (Math.hypot(R.vx, R.vy) < 1) return false; for (const o of C.solides) if (o.bas && Math.abs(o.s - R.s) < 12) { const q = pose(o, n, Q), dx = q[2] - q[0], dy = q[3] - q[1], t = Math.max(0, Math.min(1, ((R.x - q[0]) * dx + (R.y - q[1]) * dy) / (dx * dx + dy * dy))); if (Math.hypot(R.x - q[0] - dx * t, R.y - q[1] - dy * t) < 1.7) return true; } return false; }
 /* les chocs contre les rives et les obstacles. Rend la vitesse du plus fort, ou -1 pour un obstacle qui casse à tous les coups */
-function chocs(C, R, n) {
+function chocs(C, R, n, vite) {
   let fort = 0, mal = R.brule; R.brule = 0; let c = Math.cos(R.a), s = Math.sin(R.a);
   for (const [x, y, r] of COINS) { const rx = x * c - y * s, ry = x * s + y * c, b = bord(C, R.x + rx, R.y + ry); if (b.d + r > 0) fort = Math.max(fort, cogne(R, b.nx, b.ny, rx - b.nx * r, ry - b.ny * r, b.d + r)); }
   for (const o of C.solides) {
@@ -108,7 +109,7 @@ function chocs(C, R, n) {
     for (let i = 0; i < 14 && b > a; i++) { const p = a + (b - a) * .382, q = a + (b - a) * .618; if (boite(X + U * p, Y + V * p) < boite(X + U * q, Y + V * q)) b = q; else a = p; }
     const t = (a + b) / 2, px = X + U * t, py = Y + V * t, d = boite(px, py) - o.r; if (d >= 0) continue;
     const e = .01; let gx = boite(px + e, py) - boite(px - e, py), gy = boite(px, py + e) - boite(px, py - e); const g = Math.hypot(gx, gy) || 1; gx /= g; gy /= g;
-    const nx = -(gx * c - gy * s), ny = -(gx * s + gy * c), P = pose(o, n - 1, Q2), hx = ax + (bx - ax) * t, hy = ay + (by - ay) * t, ux = (hx - P[0] - (P[2] - P[0]) * t) * 60, uy = (hy - P[1] - (P[3] - P[1]) * t) * 60;
+    const nx = -(gx * c - gy * s), ny = -(gx * s + gy * c), P = pose(o, n - vite, Q2), hx = ax + (bx - ax) * t, hy = ay + (by - ay) * t, ux = (hx - P[0] - (P[2] - P[0]) * t) * 60, uy = (hy - P[1] - (P[3] - P[1]) * t) * 60;
     pose(o, n, Q); const v = cogne(R, nx, ny, hx - R.x + nx * o.r, hy - R.y + ny * o.r, Math.min(.5, -d), ux, uy, o.peau === 'savon' || o.peau === 'canard' ? .8 : .38); fort = Math.max(fort, v); if (o.mal) mal = 1;
   }
   const v = Math.hypot(R.vx, R.vy); if (v > 9) { R.vx *= 9 / v; R.vy *= 9 / v; } R.w = Math.max(-4, Math.min(4, R.w)); return mal ? -1 : fort;
