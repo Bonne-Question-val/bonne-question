@@ -10,7 +10,7 @@ const CL = 200 * PETIT, CH = 232 * PETIT, ECH = 64 * PETIT, PIED = 40 * PETIT, P
 /* ---- le photographe */
 let rd = null, scene, cam, attente = []; const planches = new Map();
 function studio() {
-  rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setSize(CL, CH, false); rd.autoClear = false; prepare(rd);
+  rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setSize(CL, CH, false); rd.autoClear = false;
   scene = new T.Scene(); scene.add(new T.HemisphereLight('#ffffff', '#4a2630', 1.5)); const d = new T.DirectionalLight('#ffffff', 2); d.position.set(-3, 7, 4); scene.add(d); const e = new T.DirectionalLight('#ff5a6c', .7); e.position.set(5, 3, -4); scene.add(e);
   cam = new T.OrthographicCamera(-CL / 2 / ECH, CL / 2 / ECH, (CH - PIED) / ECH, -PIED / ECH, -50, 50); cam.position.set(0, 10 * CO, 10 * SI); cam.lookAt(0, 0, 0);
 }
@@ -26,8 +26,9 @@ export function trie(tenues, sc) { const la = new Set(tenues.map(cle)); for (con
    Une rangée se fait d'un coup sur une carte graphique normale, et photo par photo, avec des pauses, sur un ordinateur lent. */
 const SPECIALES = [{ etat: 'ko' }, { etat: 'mutin' }, { etat: 'joie' }, { etat: 'ko' }]; let rang = null, libre = 0;
 export function developpe() {
-  const debut = performance.now(); if (!attente.length || debut < libre) return false; if (!rd) studio();
+  const debut = performance.now(); if (!attente.length && !photos.length || debut < libre) return false; if (!rd) studio();
   if (rd.getContext().isContextLost()) { if (rang) rang.i = 0; return false; }
+  prepare(rd); if (photos.length) { do { const [c, tenue] = photos.shift(); if (c.isConnected) colle(c, vignette(tenue)); } while (photos.length && performance.now() - debut < 8); return repose(debut); }
   if (!rang) { const p = attente.reduce((a, b) => b.fait < a.fait ? b : a), tilt = new T.Group(); rang = { p, tilt, i: 0, g: p.fait < 7 ? robot(tilt, p.tenue, { taille: TAILLE, tourne: 0, pas: p.fait ? (p.fait - 1) / 6 : null }) : null }; p.g.clearRect(0, p.fait * CH, CL * 8, CH); }
   const { p, tilt, g } = rang, n = p.fait, total = g ? 8 : SPECIALES.length; scene.add(tilt); rd.setClearColor(0, 0);
   do {
@@ -36,20 +37,24 @@ export function developpe() {
   } while (rang.i < total && performance.now() - debut < 8);
   scene.remove(tilt);
   if (rang.i >= total) { tilt.traverse((o) => o.geometry?.dispose()); rang = null; p.fait++; p.n++; if (p.fait >= POSES) attente = attente.filter((q) => q !== p); }
-  const fin = performance.now(); if (fin - debut > 12) libre = fin + (fin - debut); return true;
+  return repose(debut);
 }
+/* sur un ordinateur lent, autant de repos que de travail : les clics passent entre deux photos */
+function repose(debut) { const fin = performance.now(); if (fin - debut > 12) libre = fin + (fin - debut); return true; }
 /* Un robot immobile dessiné dans un canevas, pour les réunions, le vestiaire… pose : 0 à 7, col : angle ou image spéciale */
 export function portrait(g, tenue, x, y, h, pose = 0, col = 0) { const p = planche(tenue); if (p.fait <= pose && p.fait < 1) return false; const q = p.fait > pose ? pose : 0; g.drawImage(p.c, (q === pose ? col : 0) * CL, q * CH, CL, CH, x - h * CL / CH / 2, y - h, h * CL / CH, h); return true; }
 
 /* la photo d'une tenue, une seule, pour les choix du vestiaire */
-const vignettes = new Map();
-export function vignette(tenue) { const k = cle(tenue); if (vignettes.has(k)) return vignettes.get(k); if (!rd) studio(); const c = document.createElement('canvas'); c.width = CL; c.height = CH; const g = robot(scene, tenueValable(tenue), { taille: TAILLE, tourne: .35 }); rd.setClearColor(0, 0); rd.clear(); g.rotation.x = -.42; rd.render(scene, cam); c.getContext('2d').drawImage(rd.domElement, 0, 0); scene.remove(g); g.traverse((o) => o.geometry?.dispose()); vignettes.set(k, c); return c; }
+const vignettes = new Map(), photos = [], colle = (c, s) => c.getContext('2d').drawImage(s, 0, 0);
+export function vignette(tenue) { const k = cle(tenue); if (vignettes.has(k)) return vignettes.get(k); if (!rd) studio(); prepare(rd); const c = document.createElement('canvas'); c.width = CL; c.height = CH; const g = robot(scene, tenueValable(tenue), { taille: TAILLE, tourne: .35 }); rd.setClearColor(0, 0); rd.clear(); g.rotation.x = -.42; rd.render(scene, cam); c.getContext('2d').drawImage(rd.domElement, 0, 0); scene.remove(g); g.traverse((o) => o.geometry?.dispose()); vignettes.set(k, c); return c; }
+/* met la photo dans un canevas de la page : tout de suite si elle existe, sinon à son tour, sans bloquer le jeu */
+export function photographie(c, tenue) { c.width = CL; c.height = CH; const s = vignettes.get(cle(tenue)); if (s) colle(c, s); else photos.push([c, tenue]); }
 
-/* une vue libre d'un robot, pour le vestiaire : tourne et montre la tenue de près */
+/* une vue libre d'un robot, pour le vestiaire : tourne et montre la tenue de près. Elle se garde d'une ouverture à l'autre : la préparer est long */
 export function cabine(canvas) {
-  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }), s = new T.Scene(), c = new T.OrthographicCamera(-1.75, 1.75, 2.1, -2.1, -20, 20); r.shadowMap.enabled = true; s.add(new T.HemisphereLight('#ffffff', '#40141c', 1.3)); const d = new T.DirectionalLight('#ffffff', 2.1); d.position.set(-3, 6, 6); s.add(d); const e = new T.DirectionalLight('#ff3048', 1.4); e.position.set(5, 3, -5); s.add(e);
+  let L = 0, H = 0, piece = null; const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }), s = new T.Scene(), c = new T.OrthographicCamera(-1.75, 1.75, 2.1, -2.1, -20, 20); r.shadowMap.enabled = true; s.add(new T.HemisphereLight('#ffffff', '#40141c', 1.3)); const d = new T.DirectionalLight('#ffffff', 2.1); d.position.set(-3, 6, 6); s.add(d); const e = new T.DirectionalLight('#ff3048', 1.4); e.position.set(5, 3, -5); s.add(e);
   c.position.set(0, 1.75 + 1.4, 10); c.lookAt(0, 1.75, 0); let g = null, k = '';
-  return { montre(tenue, angle) { const n = cle(tenue); prepare(r); if (n !== k) { if (g) { s.remove(g); g.traverse((o) => o.geometry?.dispose()); } g = robot(s, tenue); k = n; } g.rotation.y = angle; r.setSize(canvas.clientWidth * devicePixelRatio || 300, canvas.clientHeight * devicePixelRatio || 360, false); const q = canvas.clientWidth / canvas.clientHeight || .83; c.left = -2.1 * q; c.right = 2.1 * q; c.updateProjectionMatrix(); r.setClearColor(0, 0); r.render(s, c); }, ferme() { r.dispose(); r.forceContextLoss(); } };
+  return { canvas, montre(tenue, angle) { const n = cle(tenue), m = prepare(r); if (n !== k || m !== piece) { piece = m; if (g) { s.remove(g); g.traverse((o) => o.geometry?.dispose()); } g = robot(s, tenue); k = n; } g.rotation.y = angle; const l = Math.round(canvas.clientWidth * devicePixelRatio) || 300, h = Math.round(canvas.clientHeight * devicePixelRatio) || 360; if (l !== L || h !== H) r.setSize(L = l, H = h, false); const q = canvas.clientWidth / canvas.clientHeight || .83; c.left = -2.1 * q; c.right = 2.1 * q; c.updateProjectionMatrix(); r.setClearColor(0, 0); r.render(s, c); }, ferme() { r.dispose(); r.forceContextLoss(); } };
 }
 
 /* ---- la scène */

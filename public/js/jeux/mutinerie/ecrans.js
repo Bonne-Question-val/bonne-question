@@ -23,9 +23,9 @@ export function ecrans(jeu) {
   }
   function met(o) { pref.tenue = o; jeu.garde(); jeu.moi().tenue = o; envoie({ g: 'tenue', tenue: o }); rayon(); joue.clic(); }
   function vestiaire() {
-    let cle = ''; jeu.ouvre({ titre: 'Vestiaire', classe: 'm-vestiaire', id: 'vestiaire', html: '<div class="m-cabine"><canvas></canvas><button data-e="hasard" class="bouton court">Au hasard</button></div><div class="m-penderie"><nav class="m-onglets"></nav><div class="m-rayon"></div></div>', quitte: () => { cancelAnimationFrame(tourne); cab.ferme(); cab = null; }, maj: () => { const k = v().joueurs.map((j) => j.tenue.couleur).join(); if (k !== cle) { cle = k; rayon(); } } });
-    const c = $('.m-cabine canvas'); cab = cabine(c); let prise = null; c.onpointerdown = (ev) => { prise = ev.clientX; c.setPointerCapture(ev.pointerId); }; c.onpointermove = (ev) => { if (prise !== null) { angle += (ev.clientX - prise) / 80; prise = ev.clientX; } }; c.onpointerup = () => { prise = null; };
-    const tour = () => { if (!cab) return; if (prise === null) angle += .008; cab.montre(jeu.moi().tenue, angle); tourne = requestAnimationFrame(tour); }; tour(); rayon();
+    let cle = ''; jeu.ouvre({ titre: 'Vestiaire', classe: 'm-vestiaire', id: 'vestiaire', html: '<div class="m-cabine"><button data-e="hasard" class="bouton court">Au hasard</button></div><div class="m-penderie"><nav class="m-onglets"></nav><div class="m-rayon"></div></div>', quitte: () => { cancelAnimationFrame(tourne); }, maj: () => { const k = v().joueurs.map((j) => j.tenue.couleur).join(); if (k !== cle) { cle = k; rayon(); } } });
+    cab ||= cabine(document.createElement('canvas')); const c = cab.canvas; $('.m-cabine').prepend(c); let prise = null, prec = performance.now(), libre = 0; c.onpointerdown = (ev) => { prise = ev.clientX; c.setPointerCapture(ev.pointerId); }; c.onpointermove = (ev) => { if (prise !== null) { angle += (ev.clientX - prise) / 80; prise = ev.clientX; } }; c.onpointerup = () => { prise = null; };
+    const tour = () => { tourne = requestAnimationFrame(tour); const n = performance.now(); if (n < libre) return; if (prise === null) angle += Math.min(100, n - prec) * .0005; prec = n; cab.montre(jeu.moi().tenue, angle); const d = performance.now() - n; if (d > 12) libre = n + 2 * d; /* ordinateur lent : autant de repos que de dessin */ }; tourne = requestAnimationFrame(tour); rayon();
   }
 
   /* ---- choix de la map et règles */
@@ -111,7 +111,7 @@ export function ecrans(jeu) {
     vocal, vestiaire, carte: choisit, regles, reglages, plan: montrePlan, registre, constantes, cameras, urgence, copie, mort,
     clic(b) { if (b.dataset.e && !b.disabled) CLICS[b.dataset.e]?.(b.dataset.k); },
     vue(avant) {
-      const n = v(), neuf = avant?.phase !== n.phase; accueil();
+      const n = v(), neuf = avant?.phase !== n.phase; accueil(); if (neuf && n.phase !== 'prepa' && cab) { cancelAnimationFrame(tourne); cab.ferme(); cab = null; }
       if (neuf) { cleReunion = ''; choix = null; ongletR = 'vote'; finMort = 0; if (n.phase === 'prepa') roleVu = false; if (n.phase === 'annonce') { annonce(); roleVu = true; } else if (n.phase === 'exil') exil(); else if (n.phase === 'fin') fin(); else if (n.phase === 'jeu' && !roleVu && n.vivant) { /* page rechargée, ou connexion coupée pendant l'annonce : on rappelle le rôle un instant */ annonce(); roleVu = true; setTimeout(() => { if (jeu.zone.isConnected && v().phase === 'jeu' && $('.m-couche .m-annonce')) couche(''); }, 3000); } else couche(''); if (n.phase === 'reunion') joue[n.reunion.corps === null ? 'reunion' : 'corps'](); }
       reunion(); messages();
     },
