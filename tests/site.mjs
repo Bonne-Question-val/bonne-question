@@ -77,6 +77,20 @@ ok('aucun identifiant ne sort', !/secret/.test(JSON.stringify(await api(a, 'GET'
 await va(a, '#classements-ligne'); ok('base de NEON GAMES en panne : notre copie prend le relais', /1\s*Copie\s*777/.test(await texte(a, '#page')), await texte(a, '#page'));
 { const l = spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--json', '--command', "SELECT pseudo, score FROM anciens WHERE jeu = 'gelee' ORDER BY score DESC"], { cwd: R, env, encoding: 'utf8' }).stdout; ok('classement copié chez nous', /Gelatine[^]*4096[^]*Zed[^]*512/.test(l), l); }
 await va(a, '#borne-gelee'); ok('ancien classement sur la borne', await attend(a, '#records', /Gelatine/)); await a.screenshot({ path: D + 'ancien-borne.png' });
+/* le même, dans le jeu : le trophée de Bubble Merge et l'écran Classement de Ligne (dessiné, donc lu dans ses variables) */
+const trophee = async (p) => { await va(p, '#jeu-gelee'); const f = p.frameLocator('#ecran'); await f.locator('#lbb').click(); let t = ''; for (let i = 0; i < 50 && !/NEON GAMES/.test(t); i++) { await dort(100); t = await f.locator('#ll').innerText(); } return t; };
+{ const t = await trophee(a); ok('classement dans Bubble Merge, pseudo échappé', /1\s*<i>Gelatine<\/i>\s*4.096\s*2\s*Zed\s*512/.test(t), t); await a.screenshot({ path: D + 'trophee.png' }); }
+{ await va(a, '#jeu-ligne'); const f = await (await a.locator('#ecran').elementHandle()).contentFrame(); await f.waitForFunction(() => typeof lbLoad === 'function'); await f.evaluate(() => { scr = 'lb'; lbLoad(); }); const l = await f.waitForFunction(() => lb.st !== 'load' && JSON.stringify(lb)).then((x) => x.jsonValue()); ok('classement dans Ligne', /"pseudo":"Copie","score":777/.test(l), l); await dort(300); await a.screenshot({ path: D + 'ligne-classement.png' }); }
+/* nouveaux scores : le record du navigateur entre dans le classement, à côté des anciens, sans jamais baisser */
+{ await a.evaluate(() => { localStorage.setItem('gelee_best', '2000'); localStorage.setItem('gelee_save', JSON.stringify({ s: 1500, m: 1, r: 1, c: 1, n: 1, u: 1, b: [] })); });
+  await va(a, '#jeu-gelee'); const nouvelle = a.frameLocator('#ecran').locator('#nw'); await nouvelle.click(); await nouvelle.click(); let l = []; for (let i = 0; i < 50 && l.length < 3; i++) { await dort(100); l = (await api(a, 'GET', 'ancien?jeu=gelee')).lignes; }
+  ok('nouveau score rangé entre les anciens', l.map((x) => `${x.score}${x.id ? '+' : ''}`).join() === '4096,2000+,512', l);
+  await api(a, 'POST', 'score', { jeu: 'gelee', score: 10 }); ok('un moins bon score ne remplace pas', (await api(a, 'GET', 'ancien?jeu=gelee')).lignes[1].score === 2000);
+  ok('scores impossibles refusés', (await Promise.all([{ jeu: 'gelee', score: -1 }, { jeu: 'gelee', score: 2e9 }, { jeu: 'gelee', score: '9' }, { jeu: 'quiz', score: 5 }, null].map((o) => api(a, 'POST', 'score', o)))).every((r) => r.code === 400));
+  await trophee(a); ok('anciens et nouveaux distingués dans le jeu', await a.frameLocator('#ecran').locator('#ll .row.vieux').count() === 2 && await a.frameLocator('#ecran').locator('#ll .row.me').count() === 1); await a.screenshot({ path: D + 'trophee.png' });
+  await va(a, '#classements-gelee'); ok('anciens et nouveaux distingués sur le site', await a.locator('.suite .vieux').count() === 2 && await a.locator('.suite a').count() === 1); await a.screenshot({ path: D + 'ancien.png' });
+  await api(a, 'POST', 'score', { jeu: 'ligne', score: 900 }); await va(a, '#jeu-ligne'); const g = await (await a.locator('#ecran').elementHandle()).contentFrame(); await g.waitForFunction(() => typeof lbLoad === 'function'); await dort(4500); await g.evaluate(() => { scr = 'lb'; lbLoad(); }); await dort(700); await a.screenshot({ path: D + 'ligne-classement.png' }); }
+{ const p = await neuf(), t = await trophee(p); ok('trophée sans compte : on dit de se connecter', /Connecte-toi avec Discord/.test(t), t); }
 
 /* hors du serveur, panne de Discord */
 const x = await neuf('3'); await entre(x); ok('hors serveur : prévenu', await averti(x, /pas sur le serveur/)); await va(x, '#classements'); ok('hors serveur : classement fermé', /Réservé au serveur/.test(await texte(x, '#page'))); ok('hors serveur : pas de partie', (await api(x, 'POST', 'salles', { jeu: 'quiz', publique: true, maximum: 4 })).code === 403);
@@ -88,7 +102,7 @@ const T = new Date().toISOString().slice(0, 10);
 let r = await fin('mutinerie', T + 'T14:00:00Z', { joueur: Z, gagne: true, badges: ['mutin', 'picasso'], records: { eliminations: 4, inconnu: 9 } }, { joueur: J2, gagne: false, records: { votes: 2 } });
 ok('première victoire et mutin parfait, pas Picasso', JSON.stringify(r[Z]) === '["premiere","mutin"]' && !r[J2], r);
 await fin('mutinerie', T + 'T14:10:00Z', { joueur: Z, gagne: false, records: { eliminations: 2 } });
-let p = await api(a, 'GET', 'profil'); ok('points : 25 + 10', p.points === 35 && p.place.rang === 1 && p.place.points === 35, p); ok('record gardé', p.records.length === 1 && p.records[0].valeur === 4, p.records);
+let p = await api(a, 'GET', 'profil'); ok('points : 25 + 10', p.points === 35 && p.place.rang === 1 && p.place.points === 35, p); { const m = p.records.filter((x) => x.jeu === 'mutinerie'); ok('record gardé', m.length === 1 && m[0].valeur === 4, p.records); };
 for (let i = 0; i < 3; i++) await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false });
 r = await fin('quiz', T + 'T15:00:00Z', { joueur: J2, gagne: false }); ok('Bonne question à la 5e défaite d’affilée', r[J2]?.[0] === 'question', r);
 r = await fin('cable', T + 'T02:30:00Z', { joueur: J2, gagne: false, records: { temps: 80 } }); const ete = new Date(T + 'T02:30:00Z').toLocaleString('en', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false }); ok(`Couche-tard à ${ete} h`, r[J2]?.[0] === 'tard', r);

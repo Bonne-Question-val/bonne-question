@@ -135,6 +135,8 @@ input[type=text]{flex:1;width:100%;height:3.5rem;padding:0 1rem;background:var(-
 .podium div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;font-size:1.25rem;font-weight:600}.podium b{font:900 5.25rem/1 var(--titre)}
 .p1 div{height:14.75rem;background:var(--vedette)}.p2 div{height:10.625rem;background:var(--borne)}.p3 div{height:8.25rem;background:#64101f}.p3 b{font-size:4rem}
 .suite{display:grid;gap:.5rem}.suite li{display:flex;align-items:center;gap:1rem;padding:.625rem 1.125rem;background:var(--bloc);font-size:1.1875rem;font-weight:700}.suite li>span:first-child{color:var(--doux);font-weight:400;min-width:1.5em}.suite a{overflow:hidden;text-overflow:ellipsis}.suite em{margin-left:auto;font-style:normal;white-space:nowrap}
+/* scores repris de NEON GAMES : une autre police et une autre couleur que les nouveaux */
+.vieux,.suite .vieux{font-family:ui-monospace,Consolas,"Courier New",monospace;font-style:italic;font-weight:400;color:#ff8b9a}.suite .vieux em{font-style:italic}.legende{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-bottom:.875rem;font-weight:700}
 .premiers{display:grid;gap:.625rem}.premiers li{display:grid;grid-template-columns:6rem minmax(0,1fr) auto;align-items:center;gap:1rem;background:var(--bloc);padding-right:1.125rem}.premiers svg:first-child{width:6rem;height:4.125rem}.premiers strong{display:block}
 
 /* profil */

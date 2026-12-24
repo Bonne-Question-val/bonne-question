@@ -90,7 +90,7 @@ Vocal : sans réglage, les navigateurs se parlent directement, et un joueur curi
 
 ## Les jeux de NEON GAMES
 
-- **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : scores et sauvegardes restent dans le navigateur, sans points ni classement. Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
+- **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : sauvegardes et scores restent dans le navigateur, sans points. Seuls Bubble Merge et Ligne ont un classement : le meilleur score y entre si le joueur est connecté (`POST /score`). Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
 - **Soirée** (`SOIREE`) : Apéro Party et Casino Duel s'ouvrent sur leur site d'origine, où sont leurs salles. Cette salle est réservée aux jeux d'alcool et de casino ; les autres jeux à plusieurs restent dans l'arcade.
 
 ## Lier un ancien pseudo de Bubble Merge
@@ -99,7 +99,7 @@ Bubble Merge range un identifiant secret dans le navigateur, sous l'adresse de s
 
 Éteint si `LIEN_PAGE` ou `LIEN_BASE` est vide dans `wrangler.jsonc`, ou si `LIEN_CLE` (la clé publique de cette base) n'est pas posée (`npx wrangler secret put LIEN_CLE`).
 
-Les mêmes réglages servent à montrer les classements de Bubble Merge et de Ligne, lus dans cette base et copiés dans notre table `anciens`, qui prend le relais si la sienne disparaît (`ancienClassement` dans `serveur/index.js`).
+Les mêmes réglages servent à montrer les classements de Bubble Merge et de Ligne, lus dans cette base et copiés dans notre table `anciens`, qui prend le relais si la sienne disparaît (`ancienClassement` dans `serveur/index.js`). Ils s'affichent sur la borne, dans la page Classements et dans les deux jeux, qui les demandent au site par `public/jeux/pont.js`. Les nouveaux scores (table `records`, clé `score`) s'y ajoutent ; les anciens gardent une police et une couleur à part.
 
 ## Mettre en ligne
 
