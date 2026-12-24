@@ -77,7 +77,6 @@ function voletParties(j, o) {
   $('volet').innerHTML = `<h2>Parties publiques</h2>${o.erreur ? `<p class="faute" style="margin-bottom:1.875rem">${e(o.erreur)}</p>` : o.salles.length ? `<ul class="parties">${o.salles.map((s) => `<li><span><strong>Partie de ${e(s.hote)}</strong><span class="petit">${pluriel(s.joueurs, 'joueur')} sur ${s.maximum}</span></span>${s.joueurs < s.maximum ? `<a class="bouton court" href="#salle-${s.code}">Rejoindre</a>` : '<span class="petit" style="flex:none">Complète</span>'}</li>`).join('')}</ul>` : '<p class="rien">Aucune pour l’instant. Crée la première.</p>'}
 <h2>Partie privée</h2><form data-form="code"><label for="code" class="doux">Entre le code qu’on t’a donné</label><div class="ligne"><input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="bouton">Entrer</button></div><p class="faute" id="faute" role="alert"></p></form>
 <div class="bas"><button class="bouton rouge" data-act="nouvelle" data-jeu="${j.id}">Créer une partie</button></div>`;
-  if (essai && j.id === 'traitre') fetch('jeux/mutinerie/index.html', { method: 'HEAD' }).then((r) => { if (r.ok && location.hash === '#borne-traitre') $('volet').insertAdjacentHTML('beforeend', '<p class="petit" style="margin-top:1rem">En attendant : <a class="lien" href="#jeu-mutinerie">visiter les maps de Mutinerie, seul</a>. C’est la base du jeu.</p>'); }).catch(() => {});
 }
 function voletCreation(j) {
   creation = { jeu: j.id, maximum: j.joueurs[1] };
@@ -91,7 +90,7 @@ function ferme() { if ($('fenetre').open) { document.body.append($('avis')); $('
 
 /* ---- un jeu solo, en grand */
 function joue(id) {
-  const j = SOLO.find((x) => x.id === id) || (essai && id === 'mutinerie' && { id, nom: 'Mutinerie' }); if (!j) { location.hash = 'accueil'; return; }
+  const j = SOLO.find((x) => x.id === id); if (!j) { location.hash = 'accueil'; return; }
   entete('jeu'); document.title = j.nom + ', Bonne Question';
   $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe></div></div>`; taille();
   $('ecran').addEventListener('load', () => $('ecran')?.contentWindow.focus());   // les touches vont tout de suite au jeu
@@ -127,6 +126,7 @@ async function salle(code) {
     if (n !== tour) return;
     if (m.t === 'erreur') return avis(m.texte);
     if (m.t === 'coupure') { if ($('combien')) $('combien').textContent = 'Connexion perdue, je réessaie…'; else avis('Connexion perdue, je réessaie…'); return; }
+    if (m.t === 'vif') { if (table) table.vif = m; try { table?.page?.vif?.(m.v, m.h); } catch (x) { console.error(x); } return; }
     if (m.t === 'partie') return enJeu(j, m);
     if (m.etat !== 'attente') { etat = m; if (table) majFin(table.fini); return; }
     if (table) { quitteTable(); etat = null; attente(j); }   // l'hôte relance : retour au salon
@@ -141,7 +141,7 @@ async function enJeu(j, m) {
   const t = table = { vues: [m], page: null, fini: false };
   $('page').innerHTML = `<div class="partie"><header><h1>${j.nom}</h1><span id="fin"></span>${boutonVocal('Vocal', 'court')}<a class="lien" href="#accueil">Quitter</a></header><main id="zone"></main></div>`;
   if (!document.querySelector(`link[data-jeu="${j.id}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `js/jeux/${j.id}.css`; l.dataset.jeu = j.id; document.head.append(l); }
-  try { const { monte } = await import(`./jeux/${j.id}.js`); if (table !== t) return; t.page = monte($('zone'), { moi: etat?.moi || moi.id, joueurs: etat?.joueurs || [], essai, envoie: (g) => branchement?.envoie({ t: 'geste', m: g }) }); montreVues(); }
+  try { const { monte } = await import(`./jeux/${j.id}.js`); if (table !== t) return; t.page = monte($('zone'), { moi: etat?.moi || moi.id, joueurs: etat?.joueurs || [], essai, envoie: (g) => branchement?.envoie({ t: 'geste', m: g }), vif: (g) => branchement?.envoie({ t: 'vif', m: g }) }); if (essai) globalThis.partie = t.page; montreVues(); if (t.vif) t.page.vif?.(t.vif.v, t.vif.h); }   // le dernier message direct a pu arriver pendant le chargement
   catch (x) { console.error(x); if (table === t) $('zone').innerHTML = '<p class="attente">Le jeu ne s’est pas chargé. Recharge la page.</p>'; }
 }
 /* toutes les vues, dans l'ordre : un jeu peut n'envoyer que ce qui est nouveau */

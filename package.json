@@ -6,6 +6,8 @@
     "jouer": "node outils/essai.mjs --montre",
     "essai": "node tests/site.mjs",
     "essai-gribouille": "node tests/gribouille.mjs && node tests/gribouille-essai.mjs",
+    "essai-mutinerie": "node tests/mutinerie-regles.mjs && node tests/mutinerie-suivi.mjs && node tests/mutinerie-missions.mjs && node tests/mutinerie.mjs && node tests/mutinerie-soiree.mjs 1",
+    "essai-mutinerie-ecrans": "node tests/mutinerie-essai.mjs equipage && node tests/mutinerie-essai.mjs mutin && node tests/mutinerie-essai.mjs tailles && node tests/mutinerie-essai.mjs telephones",
     "pour-claude": "node outils/pour-claude.mjs",
     "construire": "node outils/construire.mjs"
   },
@@ -13,6 +15,7 @@
     "@fontsource/big-shoulders-display": "^5.3.1",
     "@fontsource/saira": "^5.3.1",
     "playwright": "^1.63.0",
+    "three": "^0.160.1",
     "wrangler": "^4.177.0"
   }
 }

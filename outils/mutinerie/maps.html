@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Big;font-weight:900;src:url(/public/polices/big-shoulders-display-latin-900-normal.woff2)}</style><script type="module">
+import * as O from './objets.js'; import * as M from './maps.js';
+await document.fonts.load("900 40px 'Big'"); Object.assign(window, { O, M });
+window.image = (id, x, y, w, h, s, q = .86) => { if (window.ici !== id) { O.monte(M[id]); window.ici = id; } return O.prend(O.vue(x, y, w, h), Math.round(w * s), Math.round(h * s), 'image/webp', q); };
+window.b64 = (a) => { let s = ''; for (let i = 0; i < a.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) v |= (a[i + k] || 0) << k; s += String.fromCharCode(v); } return btoa(s); };
+window.pret = 1;
+</script>

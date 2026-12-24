@@ -51,13 +51,34 @@ Les tailles s'écrivent en `rem` (1 rem = 16 px jusqu'au 1080p), jamais en `px`,
    - `minuteur(p, c)` : appelé quand l'heure `p.echeance` est passée.
    - `presence(p, c)`, facultatif : appelé quand quelqu'un part ou revient.
    - `vue(p, id, c)` : ce que ce joueur a le droit de voir, et rien d'autre. `c.complet` est vrai au lancement et pour une connexion qui vient de s'ouvrir ; les autres fois, un jeu lourd peut n'envoyer que le nouveau.
-   - Fin : `p.resultats = [{ joueur, gagne, records, badges }]`. Points, records et badges sont comptés tout seuls (Traître parfait et Picasso viennent du jeu).
+   - Fin : `p.resultats = [{ joueur, gagne, records, badges }]`. Points, records et badges sont comptés tout seuls (Mutin parfait et Picasso viennent du jeu).
 3. Écrire sa page dans `public/js/jeux/<id>.js` et `<id>.css` : `monte(zone, { envoie, moi, joueurs, essai })` rend `{ vue(v, decalage), quitte() }`. `decalage` : ce qu'il faut ajouter à `Date.now()` pour avoir l'heure du serveur.
 4. Pour la version d'essai, facultatif : `public/js/jeux/<id>.essai.js`, `export function robot(vue, id)` rend `{ dans: ms, geste }` ou `null`. Le vrai jeu tourne alors dans le navigateur, contre des robots.
+
+### Un jeu où l'on bouge en direct
+
+Pour un jeu en temps réel comme Mutinerie, l'export des règles contient aussi `direct: true` et :
+
+- `recoit(p, id, m, c)` : un message rapide du joueur (sa position). Rien n'est enregistré. La page l'envoie avec `vif(m)`, donné à `monte`.
+- `tic(p, c)` : appelé dix fois par seconde tant que quelqu'un est là. Rend vrai si la vue des joueurs a changé.
+- `instant(p, id, c)` : ce que ce joueur voit bouger. Envoyé seulement quand ça change, et reçu par `vif(o)`, que rend `monte`.
+- Pour l'essai, `<id>.essai.js` exporte `cerveau()` : `{ pense(vue, instant, heure) }` rend une liste de `{ vif: … }` et de gestes.
 
 Un choix de l'hôte dans le salon se déclare dans `catalogue.js` : `reglage: { titre, choix: [[valeur, texte], …], defaut }`.
 
 `serveur/jeux/essai.js` est un exemple complet, utilisé par les essais automatiques.
+
+## Mutinerie
+
+| Fichier | Rôle |
+| --- | --- |
+| `serveur/jeux/mutinerie.js` | Les règles et les secrets : le rôle des autres ne quitte jamais le serveur |
+| `public/js/jeux/mutinerie/commun.js` | Rôles, réglages, déplacements, vision, chemins |
+| `public/js/jeux/mutinerie.js`, `mutinerie/ecrans.js`, `mutinerie/missions.js` | La partie, les écrans par-dessus, les petits jeux |
+| `public/js/jeux/mutinerie/tenues.js`, `robots.js`, `rendu.js` | Les cosmétiques, leurs formes, l'affichage |
+| `outils/mutinerie/maps.js` | Les trois maps : salles, décor, missions, trappes |
+
+Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec un seul nom de map) refait les images et la grille, et signale une mission inaccessible. Essais : `npm run essai-mutinerie` (règles, missions, vrai serveur) et `npm run essai-mutinerie-ecrans` (parties contre les robots, tailles d'écran).
 
 ## Les jeux de NEON GAMES
 

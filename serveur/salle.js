@@ -1,14 +1,15 @@
 /* Une salle = une partie : salon d'attente, joueurs connectés, messages, puis le jeu lui-même. Un objet Cloudflare par code.
    s : la salle (etat : attente, partie, fini). p : l'état du jeu, que seules ses règles (serveur/jeux/) comprennent.
    Les joueurs présents sont ceux dont la connexion est ouverte ; tout ce qui les concerne est attaché à leur connexion,
-   ce qui permet à la salle de s'endormir (et de ne rien coûter) quand personne ne parle. */
+   ce qui permet à la salle de s'endormir (et de ne rien coûter) quand personne ne parle.
+   Un jeu « direct » (déplacements) garde en plus sa partie en mémoire (this.p) et avance dix fois par seconde tant que quelqu'un est là. */
 import { DurableObject } from 'cloudflare:workers';
 import { jeu as jeuDe } from '../public/js/catalogue.js';
 import REGLES from './jeux/index.js';
 import jeuEssai from './jeux/essai.js';
 import { finDePartie } from './points.js';
 
-const VIDE = 60_000, ABSENCE = 10_000, MESSAGES = 40, GESTE = 100_000;
+const VIDE = 60_000, ABSENCE = 10_000, MESSAGES = 40, GESTE = 100_000, PAS = 100;
 
 const reglageDe = (s) => { const r = jeuDe(s.jeu).reglage; return r && (s.reglage || r.defaut); };
 
@@ -21,7 +22,8 @@ export class Salle extends DurableObject {
   }
   /* les règles du jeu, s'il est ouvert. JEU_ESSAI et ESSAI n'existent que dans les essais automatiques */
   regles(s) { return this.env.JEU_ESSAI === s.jeu ? jeuEssai : jeuDe(s.jeu).ouvert === true || this.env.ESSAI === 'oui' ? REGLES[s.jeu] : null; }
-  lit() { return this.ctx.storage.get('salle'); }
+  async lit() { return this.s || this.ctx.storage.get('salle'); }
+  async partie() { return this.p || this.ctx.storage.get('partie'); }
   /* les connexions encore valables, de la plus ancienne à la plus récente. sauf : celle qui est en train de se fermer */
   presents(sauf) { return this.ctx.getWebSockets().filter((w) => w !== sauf && w.readyState === 1).map((w) => ({ w, ...w.deserializeAttachment() })).filter((x) => !x.remplace).sort((a, b) => a.arrive - b.arrive); }
 
@@ -34,7 +36,7 @@ export class Salle extends DurableObject {
     w.serializeAttachment({ ...moi, arrive: ancien?.arrive || Date.now(), pret: ancien?.pret || false, remplace: !!refus });
     if (refus) { w.close(4001, refus); return new Response(null, { status: 101, webSocket: client }); }
     if (ancien) { ancien.w.serializeAttachment({ ...ancien, w: undefined, remplace: true }); ancien.w.close(4002, 'ailleurs'); }   // même joueur dans un autre onglet
-    if (s.vide) { s.vide = 0; if (!s.absence && !la.some((x) => x.id === s.hote) && moi.id !== s.hote) s.absence = Date.now() + ABSENCE; await this.ctx.storage.put('salle', s); await this.reveil(s, s.etat === 'partie' && await this.ctx.storage.get('partie')); }
+    if (s.vide) { s.vide = 0; if (!s.absence && !la.some((x) => x.id === s.hote) && moi.id !== s.hote) s.absence = Date.now() + ABSENCE; await this.ctx.storage.put('salle', s); await this.reveil(s, s.etat === 'partie' && await this.partie()); }
     await this.annonce(s);
     if (s.etat !== 'attente') await this.bouge(s, undefined, w);
     return new Response(null, { status: 101, webSocket: client });
@@ -45,16 +47,17 @@ export class Salle extends DurableObject {
     let m; try { m = JSON.parse(brut); } catch (e) { return; }
     if (m?.t !== 'geste' && brut.length > 2000) return;
     const s = await this.lit(), moi = w.deserializeAttachment(); if (!s || !m || moi.remplace) return;
+    if (m.t === 'vif') { if (s.etat === 'partie' && this.regles(s).direct) { const p = await this.enDirect(s); if (p) this.regles(s).recoit(p, moi.id, m.m, this.contexte(s)); } return; }
     const erreur = (texte) => w.send(JSON.stringify({ t: 'erreur', texte }));
     if (m.t === 'geste') {
       if (s.etat !== 'partie') return;
-      const p = await this.ctx.storage.get('partie'), non = this.regles(s).geste(p, moi.id, m.m || {}, this.contexte(s));
+      const p = await this.partie(), non = this.regles(s).geste(p, moi.id, m.m || {}, this.contexte(s));
       return non ? erreur(non) : this.avance(s, p);
     }
     if (m.t === 'rejouer') {
       if (s.etat !== 'fini') return;
       if (s.hote !== moi.id) return erreur('Seul l’hôte peut relancer.');
-      Object.assign(s, { etat: 'attente', engages: undefined, badges: undefined }); await this.ctx.storage.put('salle', s); await this.ctx.storage.delete('partie');
+      Object.assign(s, { etat: 'attente', engages: undefined, badges: undefined }); await this.ctx.storage.put('salle', s); this.arrete(); await this.ctx.storage.delete('partie');
       for (const { w: x, ...a } of this.presents()) x.serializeAttachment({ ...a, pret: false });
       await this.env.DB.prepare("UPDATE salles SET etat = 'attente' WHERE code = ?").bind(s.code).run();
       return this.annonce(s);
@@ -90,8 +93,9 @@ export class Salle extends DurableObject {
   contexte(s, sauf) { return { joueurs: s.engages, hote: s.hote, reglage: reglageDe(s), presents: this.presents(sauf).map((x) => x.id), maintenant: Date.now() }; }
   /* garde l'état du jeu, règle son minuteur, montre à chacun sa vue ; compte les points quand c'est fini */
   async avance(s, p, sauf, neuf) {
+    if (this.regles(s)?.direct && s.etat === 'partie') this.enDirect(s, p);
     if (p.resultats && s.etat === 'partie') {
-      s.etat = 'fini'; p.echeance = 0; await this.ctx.storage.put({ salle: s, partie: p });   // d'abord : une fin ne compte qu'une fois
+      s.etat = 'fini'; p.echeance = 0; this.arrete(); await this.ctx.storage.put({ salle: s, partie: p });   // d'abord : une fin ne compte qu'une fois
       try { s.badges = await finDePartie(this.env.DB, s.jeu, p.resultats); await this.ctx.storage.put('salle', s); } catch (e) { console.error('fin de partie', s.jeu, e.stack); }
       await this.annonce(s);
     } else await this.ctx.storage.put('partie', p);
@@ -99,8 +103,21 @@ export class Salle extends DurableObject {
   }
   /* quelqu'un part (sauf) ou revient (neuf) : le jeu peut en tenir compte */
   async bouge(s, sauf, neuf) {
-    const p = await this.ctx.storage.get('partie'); if (s.etat === 'partie') this.regles(s).presence?.(p, this.contexte(s, sauf));
+    const p = await this.partie(); if (s.etat === 'partie') this.regles(s).presence?.(p, this.contexte(s, sauf));
     return this.avance(s, p, sauf, neuf);
+  }
+  /* ---- les jeux directs : la partie en mémoire, un battement régulier, et à chacun ce qui bouge sous ses yeux */
+  async enDirect(s, p) {
+    if (!p && !this.p) { p = await this.ctx.storage.get('partie'); if (this.p) p = this.p; }
+    if (p) this.p = p; this.s = s; if (this.p && !this.battement) { this.vus = new Map(); this.battement = setInterval(() => this.bat().catch((e) => console.error('battement', e.stack)), PAS); }
+    return this.p;
+  }
+  arrete() { clearInterval(this.battement); this.battement = 0; this.p = this.s = null; }
+  async bat() {
+    const { s, p } = this; if (!s || !p || s.etat !== 'partie') return; const regles = this.regles(s), la = this.presents(); if (!la.length) return this.arrete();
+    const c = this.contexte(s); if (regles.tic(p, c)) await this.avance(s, p);
+    if (this.p !== p) return;
+    for (const { w, id } of la) { const t = JSON.stringify(regles.instant(p, id, c)); if (this.vus.get(w) === t) continue; this.vus.set(w, t); try { w.send(`{"t":"vif","h":${c.maintenant},"v":${t}}`); } catch (e) { /* connexion qui se ferme */ } }
   }
   async montre(s, p, sauf, neuf) {
     const regles = this.regles(s), c = this.contexte(s, sauf);
@@ -129,10 +146,10 @@ export class Salle extends DurableObject {
       await this.env.DB.prepare('DELETE FROM salles WHERE code = ?').bind(s.code).run();
       return this.ctx.storage.deleteAll();
     }
-    let p = s.etat === 'partie' && await this.ctx.storage.get('partie');
+    let p = s.etat === 'partie' && await this.partie();
     if (p?.echeance && p.echeance <= Date.now() + 20) { p.echeance = 0; this.regles(s).minuteur(p, this.contexte(s)); await this.avance(s, p); }
     if (s.absence && s.absence <= Date.now() + 20) { s.absence = 0; await this.ctx.storage.put('salle', s); if (la.length && !la.some((x) => x.id === s.hote)) await this.releve(s, la); }
-    await this.reveil(s, s.etat === 'partie' && await this.ctx.storage.get('partie'));   // relu : la relève a pu le changer
+    await this.reveil(s, s.etat === 'partie' && await this.partie());   // relu : la relève a pu le changer
   }
   /* l'hôte n'est pas revenu : le plus ancien prend la suite */
   async releve(s, la) {

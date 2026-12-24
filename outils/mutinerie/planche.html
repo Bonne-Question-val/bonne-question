@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+import { T, prepare, robot, studio } from '/public/js/jeux/mutinerie/robots.js'; import { COSMETIQUES, COULEURS } from '/public/js/jeux/mutinerie/tenues.js';
+const rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; prepare(rd);
+window.photo = (liste, w, h, H, y = 1.3, inc = 8) => { const s = new T.Scene(); studio(s, 14); const sol = new T.Mesh(new T.PlaneGeometry(90, 40), new T.ShadowMaterial({ opacity: .45 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; s.add(sol); liste.forEach(([t, o]) => robot(s, t, o));
+  const L = H * w / h, a = inc * Math.PI / 180, cam = new T.OrthographicCamera(-L / 2, L / 2, H / 2, -H / 2, .1, 100); cam.position.set(0, y + 30 * Math.sin(a), 30 * Math.cos(a)); cam.lookAt(0, y, 0); rd.setSize(w, h); rd.setClearColor(0, 0); rd.render(s, cam); return rd.domElement.toDataURL('image/webp', .93); };
+window.COS = Object.fromEntries(Object.entries(COSMETIQUES).map(([k, v]) => [k, { nom: v.nom, choix: Object.entries(v.choix).map(([i, x]) => [i, x[0]]) }])); window.COUL = COULEURS; window.pret = 1;
+</script>

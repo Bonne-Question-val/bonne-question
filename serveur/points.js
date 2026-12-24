@@ -10,7 +10,7 @@ export function soiree(t) {
   return heure < 6 ? new Date(Date.parse(jour + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10) : null;
 }
 
-/* resultats : [{ joueur, gagne, records: { cle: valeur }, badges: ['traitre'] }]. Rend les nouveaux badges, par joueur. */
+/* resultats : [{ joueur, gagne, records: { cle: valeur }, badges: ['mutin'] }]. Rend les nouveaux badges, par joueur. */
 export async function finDePartie(DB, idJeu, resultats, t = Date.now()) {
   const jeu = jeuDe(idJeu), mois = moisDe(t), soir = soiree(t), { heure } = paris(t), nouveaux = {};
   for (const r of resultats) {
