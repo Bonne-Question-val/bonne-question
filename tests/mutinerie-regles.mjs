@@ -22,6 +22,14 @@ const t0 = Date.now(); for (let i = 0; i < N; i++) partie([4, 6, 8, 10][i % 4], 
 const cl = { ...bilan, durees: bilan.durees.map((d) => +d.toFixed(1)) }; console.log(JSON.stringify(cl)); console.log('refus', JSON.stringify(refus));
 ok(`${N} parties classiques vont au bout`, !lentes, lentes); ok('les deux camps gagnent parfois', bilan.equipage && bilan.mutins); ok('des éliminations et des réunions', bilan.elims > N && bilan.reunions > N);
 for (let i = 0; i < 4; i++) partie(8, MAPS[i % 3], 'cache'); ok('cache-cache va au bout', !lentes); ok('aucun secret ne sort', !fuites.length, [...new Set(fuites)]); ok('personne ne traverse les murs', !hors.length, hors.slice(0, 3));
+/* à trois : la première élimination ne finit pas la partie, la seconde oui, et exiler le mutin fait gagner l'équipage */
+{ const trois = () => { const joueurs = [0, 1, 2].map((i) => ({ id: 'j' + i, nom: 'Joueur ' + i })), c = { joueurs, hote: 'j0', presents: ['j0', 'j1', 'j2'], maintenant: 1e6 }, p = regles.debut(c), avance = (ms) => { for (let i = 0; i < ms; i += 100) { c.maintenant += 100; regles.tic(p, c); } }, r = regles.geste(p, 'j0', { g: 'lance' }, c); avance(60e3); return { p, c, avance, r, mutin: Object.values(p.j).find((j) => j.mutin), eux: Object.values(p.j).filter((j) => !j.mutin) }; };
+  const a = trois(); ok('à trois : la partie se lance et dure', !a.r && a.p.phase === 'jeu' && a.eux.length === 2, [a.r, a.p.phase]);
+  const vise = (x) => { x.j.trappe = null; x.v.role = null; Object.assign(x.j, { x: x.v.x, z: x.v.z, tue: 0, vu: a.c.maintenant }); return regles.geste(a.p, x.j.id, { g: 'tue', k: x.v.k }, a.c); };
+  const r1 = vise({ j: a.mutin, v: a.eux[0] }); a.avance(1000); ok('à trois : la première élimination ne finit pas la partie', !a.eux[0].vivant && a.p.phase === 'jeu', [r1, a.p.phase]);
+  a.avance(40e3); vise({ j: a.mutin, v: a.eux[1] }); ok('à trois : la seconde la finit', a.p.phase === 'fin' && a.p.gagnants === 'mutins', a.p.phase);
+}
+for (let i = 0; i < 9; i++) partie(3, MAPS[i % 3], 'classique'); ok('à trois, les parties vont au bout', !lentes, lentes);
 /* le vocal : qui entend qui, décidé par le serveur */
 { const joueurs = [0, 1, 2, 3, 4].map((i) => ({ id: 'j' + i, nom: 'Joueur ' + i })), c = { joueurs, hote: 'j0', essai: true, presents: joueurs.map((j) => j.id), maintenant: 1e6 }, p = regles.debut(c), g = (id, m) => regles.geste(p, id, m, c), vu = (i) => regles.instant(p, 'j' + i, c), avance = (ms) => { for (let i = 0; i < ms; i += 100) { c.maintenant += 100; regles.tic(p, c); } }, l = p.j;
   g('j0', { g: 'carte', v: 'vaisseau' }); g('j0', { g: 'regle', k: 'voix', v: 'proche' }); for (const { id } of joueurs.slice(0, 4)) g(id, { g: 'voix', n: 1234 + +id[1] }); ok('avant-salle : tous ceux du vocal s’entendent, pas les autres', vu(0).h.length === 3 && !vu(4).h, vu(0).h);
