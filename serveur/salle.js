@@ -87,6 +87,7 @@ export class Salle extends DurableObject {
       if (la.length < jeu.joueurs[0]) return erreur(`Il faut au moins ${jeu.joueurs[0]} joueurs.`);
       if (la.some((x) => !x.pret && x.id !== s.hote)) return erreur('Tout le monde n’est pas prêt.');
       s.etat = 'partie'; s.engages = la.map((x) => ({ id: x.id, nom: x.nom, avatar: x.avatar }));
+      if (this.regles(s).experience) try { const n = await this.env.DB.prepare(`SELECT joueur, SUM(parties) AS n FROM mois WHERE jeu = ? AND joueur IN (${la.map(() => '?').join()}) GROUP BY joueur`).bind(s.jeu, ...la.map((x) => x.id)).all(); for (const x of n.results) s.engages.find((y) => y.id === x.joueur).parties = x.n; } catch (e) { console.error('experience', e.stack); }   // le jeu en tire un niveau
       await this.env.DB.prepare("UPDATE salles SET etat = 'partie' WHERE code = ?").bind(s.code).run();
       const p = this.regles(s).debut(this.contexte(s)); await this.ctx.storage.put('salle', s);
       await this.annonce(s); return this.avance(s, p, undefined, 'tous');
