@@ -88,6 +88,17 @@ Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec 
 
 Vocal : sans réglage, les navigateurs se parlent directement, et un joueur curieux peut voir l'adresse IP des autres. Avec un relais Cloudflare (Realtime, serveur TURN), poser les secrets `TURN_ID` et `TURN_CLE` sur le Worker (`npx wrangler secret put …`) : tout passe alors par le relais. Essai : `npm run essai-mutinerie-vocal`.
 
+## Sauvez le serveur (tower defense)
+
+Un seul jeu, identifiant `rempart`, cinq modes : Marathon, Dernier rempart, Défi du jour, Retour à l'envoyeur, Le Boss.
+
+- `public/js/jeux/rempart/donnees.js` : tours, ennemis, vagues, cartes, prix, difficultés. C'est là qu'on règle l'équilibre.
+- `public/js/jeux/rempart/moteur.js` : la partie, dix pas par seconde. **Le même fichier tourne sur le serveur et dans chaque navigateur**, et doit donner exactement le même résultat : pas d'heure, pas de `Math.random`, pas de `Math.sin`, seulement `alea(m)`.
+- `serveur/jeux/rempart.js` : reçoit les ordres, fait foi, et n'envoie que les ordres et le pas atteint. Une page qui s'écarte (l'empreinte ne correspond plus) redemande toute la partie.
+- `rempart.js`, `rempart/rendu.js`, `rempart/dessins.js`, `rempart/sons.js`, `rempart.css` : l'écran.
+
+`npm run essai-rempart` vérifie les règles, l'accord entre le serveur et la page, puis les cinq modes sur plusieurs tailles d'écran. `IMAGES=dossier` garde une image de chaque écran.
+
 ## Les jeux de NEON GAMES
 
 - **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : sauvegardes et scores restent dans le navigateur, sans points. Seuls Bubble Merge et Ligne ont un classement : le meilleur score y entre si le joueur est connecté (`POST /score`). Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
