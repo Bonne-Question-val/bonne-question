@@ -44,7 +44,8 @@ function joue(p, c, premiere) {
 function bilan(p, c) {
   if (p.phase === 'fin') return; const v = vivants(p), m = v.filter((j) => j.mutin).length, e = v.length - m, fini = avancement(p);
   if (!m) return termine(p, c, 'equipage', 'Tous les mutins sont hors jeu.');
-  if (cache(p) ? !e : m >= e) return termine(p, c, 'mutins', cache(p) ? 'Tout le monde a été trouvé.' : 'Les mutins sont aussi nombreux que l’équipage.');
+  const aTrois = p.ordre.length < 4;   // à trois, pour essayer : la première élimination ne finit pas la partie, il faut avoir tout le monde
+  if (cache(p) || aTrois ? !e : m >= e) return termine(p, c, 'mutins', cache(p) ? 'Tout le monde a été trouvé.' : aTrois ? 'Il ne reste plus personne dans l’équipage.' : 'Les mutins sont aussi nombreux que l’équipage.');
   if (!cache(p) && fini[1] && fini[0] >= fini[1]) termine(p, c, 'equipage', 'Toutes les missions sont faites.');
 }
 function termine(p, c, qui, raison) {
@@ -107,7 +108,7 @@ const GESTES = {
     if (regleValable(m.k, m.v)) p.regles[m.k] = m.v;
   },
   voeu(p, j, m, c) { if (p.phase !== 'prepa') return; if (!c.essai) return 'Le rôle est tiré au sort.'; if (['mutins', 'equipage'].includes(m.v) || Object.hasOwn(ROLES, m.v)) p.voeux[j.id] = m.v; else delete p.voeux[j.id]; },
-  lance(p, j, m, c) { if (p.phase !== 'prepa') return; if (j.id !== c.hote) return 'Seul l’hôte peut lancer.'; if (p.ordre.filter((id) => c.presents.includes(id)).length < 4) return 'Il faut au moins 4 joueurs.'; commence(p, c); },
+  lance(p, j, m, c) { if (p.phase !== 'prepa') return; if (j.id !== c.hote) return 'Seul l’hôte peut lancer.'; if (p.ordre.filter((id) => c.presents.includes(id)).length < 3) return 'Il faut au moins 3 joueurs.'; commence(p, c); },
   /* on se parle : tout le monde avant et après la partie, les vivants en réunion, les fantômes entre eux */
   dit(p, j, m, c) {
     const texte = String(m.texte || '').replace(/\s+/g, ' ').trim().slice(0, 140); if (!texte) return; if (c.maintenant - (j.dit || 0) < 900) return 'Doucement, un message à la fois.';

@@ -5,10 +5,10 @@
    records : meilleures valeurs du jeu, envoyées par le serveur à la fin d'une partie. petit : la plus petite valeur gagne.
    reglage : un choix laissé à l'hôte dans le salon, transmis au moteur du jeu. */
 export const JEUX = [
-  { id: 'mutinerie', nom: 'Mutinerie', joueurs: [4, 10], genre: '4 à 10 joueurs', duree: 'environ 10 minutes', ouvert: true,
+  { id: 'mutinerie', nom: 'Mutinerie', joueurs: [3, 10], genre: '3 à 10 joueurs', duree: 'environ 10 minutes', ouvert: true,
     phrase: 'Tout l’équipage travaille, sauf les mutins, qui éliminent en douce. Votez bien.', regles: ['Dans la salle d’accueil, choisis ta tenue. L’hôte choisit la map et les règles.', 'L’équipage finit ses missions. Les mutins sabotent et éliminent sans se faire voir.', 'Une épave trouvée ? On se réunit, on discute, on vote. Trompez-vous, et les mutins se rapprochent de la victoire.'],
     records: [{ cle: 'eliminations', titre: 'Meilleur mutin', unite: 'éliminations' }, { cle: 'votes', titre: 'Meilleur détective', unite: 'bons votes' }] },
-  { id: 'gribouille', nom: 'Gribouille', joueurs: [4, 8], genre: '4 à 8 joueurs', duree: 'environ 10 minutes', ouvert: true,
+  { id: 'gribouille', nom: 'Gribouille', joueurs: [3, 8], genre: '3 à 8 joueurs', duree: 'environ 10 minutes', ouvert: true,
     phrase: 'Une phrase, un dessin, une phrase. À la fin, plus rien n’a de sens.', regles: ['Écris une phrase.', 'Dessine celle d’un autre, puis décris le dessin suivant.', 'À la fin, on regarde ce que chaque phrase est devenue, et on vote pour le meilleur dessin.'],
     reglage: { titre: 'Temps pour dessiner', choix: [['vif', '60 secondes'], ['normal', '90 secondes'], ['tranquille', '2 minutes']], defaut: 'normal' },
     records: [] },
