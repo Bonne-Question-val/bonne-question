@@ -138,5 +138,6 @@ Réservé à l'administrateur :
 - La clé est dans les secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. Elle ne doit pouvoir modifier que le Worker `bonne-question` (portée « Specified Workers », rôle « Editor »).
 - Changer une table existante : `npx wrangler d1 execute bonne-question --remote --command "…"`.
 - Si `facade/` change : `node facade/publie.mjs`, avec une clé qui a le droit « Cloudflare Pages : Edit ».
+- Site d'essai à partager, https://bonne-question-essai.pages.dev : le même code sur un autre Worker et une autre base (`env.partage` dans `wrangler.jsonc`). On y entre avec un pseudo et la clé du lien (`?cle=…`, secret `CLE_PARTAGE`), sans Discord, et les jeux `ouvert: 'essai'` s'y jouent à plusieurs. Il ne suit pas `main` tout seul : `npm run partage` le met à jour depuis la branche en cours. Essais : `npm run essai-partage`.
 
 Le nombre de connectés et le choix du salon vocal viennent du widget public du serveur Discord. S'il est éteint, le bouton vocal ouvre `VOCAL`, ou le serveur.

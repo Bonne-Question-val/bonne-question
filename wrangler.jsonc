@@ -10,5 +10,13 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }],
   // Les mêmes application et serveur Discord que l'aim training. VOCAL : salon ouvert quand le widget du serveur est éteint.
   "vars": { "DISCORD_ID": "1585257912933294144", "SERVEUR_ID": "1324510824638976101", "VOCAL": "", "LIEN_PAGE": "https://tomlancereau1-design.github.io/bonne-question.html", "LIEN_BASE": "https://pzaxgimbvztmhnecbzkp.supabase.co" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Le site d'essai à partager : un autre serveur, une autre base. On y entre avec un pseudo et la clé du lien (secret CLE_PARTAGE). Mise en ligne : « npm run partage ».
+  "env": { "partage": {
+    "name": "bonne-question-essai", "workers_dev": false, "preview_urls": false,
+    "d1_databases": [{ "binding": "DB", "database_name": "bonne-question-essai", "database_id": "1249835f-9bca-45bf-9196-47ef015d6919" }],
+    "durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }],
+    "vars": { "PARTAGE": "oui", "VOCAL": "https://discord.com/channels/1324510824638976101" }
+  } }
 }
