@@ -55,12 +55,12 @@ await Promise.all(la.map(async (p) => { const rang = await p.evaluate(() => [...
 await Promise.all(la.map(async (p) => { await p.waitForSelector('.g-feuille'); await trait(p, [.3, .5], [.7, .5]); await p.click('[data-g=fini]'); }));
 /* relire */
 await Promise.all(la.map((p) => p.waitForSelector('.g-relit'))); ok('seul l’hôte tourne les pages', await hote.locator('[data-g=suite]').count() === 1 && await deux.locator('[data-g=suite]').count() === 0);
-const tourne = async (p) => { const avant = await p.locator('.g-page').last().getAttribute('data-page').catch(() => ''); await p.click('[data-g=suite]'); for (let i = 0; i < 50 && await p.locator('.g-page').last().getAttribute('data-page', { timeout: 200 }).catch(() => '') === avant; i++) await dort(60); };
+const tourne = async (p) => { const avant = await p.locator('.g-page').last().getAttribute('data-page').catch(() => ''); await p.click('[data-g=suite]', { timeout: 3000 }).catch(() => {}); for (let i = 0; i < 50 && await p.locator('.g-page').last().getAttribute('data-page', { timeout: 200 }).catch(() => '') === avant; i++) await dort(60); };
 for (let i = 0; i < 2; i++) await tourne(hote); ok('dessin reconnu', await attend(deux, '.g-rouleau', /Reconnu du premier coup/)); await dort(3000); await deux.screenshot({ path: D + 'gribouille-histoire.png' });
 await deux.reload(); await deux.waitForSelector('.g-relit'); ok('retour pendant la relecture : les pages lues sont là', await deux.locator('.g-page').count() === 3);
 await hote.goto(U + '/#accueil'); ok('l’hôte s’en va : le suivant tourne les pages', await (async () => { for (let i = 0; i < 150; i++) { for (const p of [deux, trois, quatre]) if (await p.locator('[data-g=suite]').count()) return true; await dort(100); } })());
 let chef = quatre; for (const p of [deux, trois, quatre]) if (await p.locator('[data-g=suite]').count()) chef = p; await hote.goto(`${U}/#salle-${code}`); await hote.waitForSelector('.g-relit');
-for (let i = 2; i < 16; i++) await tourne(chef);
+for (let i = 0; i < 40 && !await chef.locator('.g-vote').count(); i++) await tourne(chef);   // jusqu'au vote : sur une machine lente, un clic peut partir avant la nouvelle page, et le serveur l'ignore
 ok('aucune balise injectée', !await deux.locator('.gribouille img[src=x]').count());
 /* voter : tout le monde pour le même dessin, sauf son auteur */
 await Promise.all(la.map((p) => p.waitForSelector('.g-vote'))); ok('huit dessins au vote chez chacun', (await Promise.all(la.map((p) => p.locator('[data-vote]').count()))).join() === '8,8,8,8');

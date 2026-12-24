@@ -1,0 +1,5 @@
+/* Ce que chacun choisit pour son lamantin : un chapeau et la couleur de son nuage. Partagé avec le serveur, qui vérifie le choix. Tout est gratuit. */
+export const CHAPEAUX = { rien: 'Tête nue', bonnet: 'Bonnet', paille: 'Chapeau de paille', casquette: 'Casquette', couronne: 'Couronne', canard: 'Canard', masque: 'Masque et tuba', helice: 'Casquette à hélice', pirate: 'Tricorne' };
+export const NUAGES = { vert: ['Vert classique', '#a9c94f', '#7f9f35'], rose: ['Rose', '#ff9fb0', '#e06a80'], violet: ['Violet', '#b493e0', '#8a66bd'], bleu: ['Bleu', '#8fc4ec', '#5d96c4'], or: ['Doré', '#f2c27a', '#cf9646'], blanc: ['Blanc', '#ffffff', '#cfd2dc'], rouge: ['Rouge', '#ff5a70', '#c91f38'], fete: ['Arc-en-ciel', '', ''] };
+/* la couleur de la bouée de chaque place sur le radeau, et celle de chaque radeau */
+export const PLACES = ['#ff2140', '#ffffff', '#3f7be0', '#f2b632'], RADEAUX = ['#ff2140', '#3f7be0', '#f2b632', '#ffffff'], NOMS_RADEAUX = ['Radeau rouge', 'Radeau bleu', 'Radeau jaune', 'Radeau blanc'];
