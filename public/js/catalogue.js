@@ -38,10 +38,11 @@ export const SOLO = [
   { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
   { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
 ];
-/* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade. Ils gardent leurs salles sur le site de NEON GAMES. */
+/* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade.
+   ici : une page du site ; adresse : chez NEON GAMES, où sont les salles à plusieurs téléphones. */
 const NEON = 'https://tomlancereau1-design.github.io/';
 export const SOIREE = [
-  { id: 'apero', nom: 'Apéro Party', genre: 'Chacun sur son téléphone', phrase: 'Cinq jeux à boire : l’autoroute, je n’ai jamais, le plus susceptible de, le cercle des rois et la roulette.', regles: ['Quelqu’un crée la salle et donne le code à 4 lettres.', 'Tout le monde entre avec son prénom.', 'L’hôte choisit le jeu et le nombre de gorgées.'], adresse: NEON + 'Jeu%20d%27alcool/index.html' },
+  { id: 'apero', nom: 'Apéro Party', genre: 'Un seul téléphone pour tous', phrase: 'Huit jeux à boire et près de 400 questions, du plus soft au plus hard.', regles: ['Entre le nom des joueurs.', 'Choisis le niveau des questions et le jeu, ou laisse faire le hasard.', 'Passez-vous le téléphone.'], ici: 'apero', adresse: NEON + 'Jeu%20d%27alcool/index.html' },
   { id: 'casino', nom: 'Casino Duel', genre: 'À partir de 2 joueurs', phrase: 'Poker, blackjack, bataille et roulette, avec des jetons pour de faux.', regles: ['Connecte-toi avec un pseudo et un code PIN.', 'Crée une salle et choisis le jeu.', '10 jetons offerts chaque jour.'], adresse: NEON + 'Jeu%20de%20cartes/casino-duel.html' },
 ];
 export const jeu = (id) => JEUX.find((j) => j.id === id);

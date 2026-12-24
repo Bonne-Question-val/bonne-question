@@ -105,7 +105,7 @@ Un seul jeu, identifiant `rempart`, cinq modes : Marathon, Dernier rempart, Déf
 ## Les jeux de NEON GAMES
 
 - **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : sauvegardes et scores restent dans le navigateur, sans points. Seuls Bubble Merge et Ligne ont un classement : le meilleur score y entre si le joueur est connecté (`POST /score`). Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
-- **Soirée** (`SOIREE`) : Apéro Party et Casino Duel s'ouvrent sur leur site d'origine, où sont leurs salles. Cette salle est réservée aux jeux d'alcool et de casino ; les autres jeux à plusieurs restent dans l'arcade.
+- **Soirée** (`SOIREE`) : Apéro Party se joue ici, sur un seul téléphone qu'on se passe (`#apero`), sans compte ni serveur : `public/js/jeux/apero.js` (écran), `apero-regles.js`, `apero-commun.js` et `apero-questions.js`. Pour ajouter une question : une ligne dans la bonne liste, et autant dans chaque jeu. Le navigateur retient les questions vues et les garde pour la fin. Essai : `npm run essai-apero`. Sa version à plusieurs téléphones et Casino Duel s'ouvrent sur leur site d'origine, où sont leurs salles. Cette salle est réservée aux jeux d'alcool et de casino ; les autres jeux à plusieurs restent dans l'arcade.
 
 ## Lier un ancien pseudo de Bubble Merge
 
