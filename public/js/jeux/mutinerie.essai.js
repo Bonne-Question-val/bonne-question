@@ -24,7 +24,7 @@ export function cerveau() {
     };
     const arrete = () => { if (ici !== 'arret') { dit.push({ vif: { x, z, d: 0, p: 0, f } }); ici = 'arret'; } };
     if (v.phase === 'prepa') {
-      if (!habille) { habille = true; const libre = COULEURS.filter(([k]) => !v.joueurs.some((j) => j.tenue.couleur === k)); dit.push({ g: 'tenue', tenue: { ...(Math.random() < .45 ? au(Object.values(ENSEMBLES))[1] : Object.fromEntries(Object.entries(COSMETIQUES).map(([k, q]) => [k, Math.random() < (k === 'yeux' ? .8 : .55) ? au(Object.keys(q.choix)) : k === 'yeux' ? 'ronds' : 'rien']))), couleur: Math.random() < .3 && libre.length ? au(libre)[0] : moi.tenue.couleur } }); prochain = t + entre(4e3, 40e3); }
+      if (!habille) { habille = true; const libre = COULEURS.filter(([k]) => !v.joueurs.some((j) => j.tenue.couleur === k)); dit.push({ g: 'tenue', tenue: { ...(Math.random() < .45 ? au(Object.values(ENSEMBLES))[1] : Object.fromEntries(Object.entries(COSMETIQUES).map(([k, q]) => [k, Math.random() < (k === 'yeux' ? .8 : k === 'forme' ? .12 : .55) ? au(Object.keys(q.choix)) : k === 'yeux' ? 'ronds' : 'rien']))), couleur: Math.random() < .3 && libre.length ? au(libre)[0] : moi.tenue.couleur } }); prochain = t + entre(4e3, 40e3); }
       if (t > prochain) { prochain = t + entre(25e3, 90e3); dit.push({ g: 'dit', texte: au(DITS.accueil) }); }
       if (!pas(4) && t > attend) { arrete(); if (Math.random() < .5) attend = t + entre(500, 4000); else { route = va(c, entre(3, 25), entre(4, 13), v); ici = null; } } return dit;
     }

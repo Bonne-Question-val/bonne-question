@@ -102,6 +102,8 @@ Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec 
 
 Cosmétiques : `CO`, dans `robots.js`, est la couleur du joueur. Chaque vêtement doit en porter un peu, et la tête doit rester visible, pour qu'on reconnaisse quelqu'un même tout habillé. Un robot n'est construit qu'une fois par tenue, membre par membre ; les poses de marche ne font que bouger ses membres.
 
+Niveaux : une partie de Mutinerie finie fait gagner un niveau. `NIVEAUX`, dans `tenues.js`, dit ce qui se débloque et quand ; ce qui n'y est pas est ouvert dès le début (garder au moins la moitié des pièces ouvertes). Le niveau se compte dans la table `mois`, et le serveur refuse une pièce pas encore gagnée. La catégorie `forme` (dragon, poulet, etc.) remplace tout le corps : elle se dessine en entier dans `PIECES.forme`, avec la couleur du joueur bien visible. Dans la version d'essai, tout est ouvert.
+
 Vocal : sans réglage, les navigateurs se parlent directement, et un joueur curieux peut voir l'adresse IP des autres. Avec un relais Cloudflare (Realtime, serveur TURN), poser les secrets `TURN_ID` et `TURN_CLE` sur le Worker (`npx wrangler secret put …`) : tout passe alors par le relais. Essai : `npm run essai-mutinerie-vocal`.
 
 ## Sauvez le serveur (tower defense)

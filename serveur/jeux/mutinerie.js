@@ -13,7 +13,7 @@ const cache = (p) => p.regles.mode === 'cache', critique = (p) => p.sab && (p.sa
 const camp = (j) => j.mutin ? 'mutins' : 'equipage';
 
 function place(p, c) { const d = carte(p.phase === 'prepa' ? ACCUEIL[p.carte] : p.carte).departs; melange(liste(p)).forEach((j, i) => { [j.x, j.z] = d[i % d.length]; Object.assign(j, { f: j.f + 1, m: 0, marge: 1, vu: c.maintenant, trappe: null, ecran: '' }); }); }
-const neuf = (x, i) => ({ id: x.id, i, nom: x.nom, tenue: tenueValable({ couleur: COULEURS[i % COULEURS.length][0] }), x: 0, z: 0, d: 0, m: 0, k: cle(), f: 0, marge: 1, vu: 0, vivant: true, absent: 0, ecran: '', trappe: null });
+const neuf = (x, i) => ({ id: x.id, i, nom: x.nom, tenue: tenueValable({ couleur: COULEURS[i % COULEURS.length][0] }), niveau: 1 + (x.parties || 0), x: 0, z: 0, d: 0, m: 0, k: cle(), f: 0, marge: 1, vu: 0, vivant: true, absent: 0, ecran: '', trappe: null });
 
 function commence(p, c) {
   p.ordre = p.ordre.filter((id) => c.presents.includes(id)); for (const id in p.j) if (!p.ordre.includes(id)) delete p.j[id];
@@ -99,7 +99,7 @@ const GESTES = {
   /* vocal du jeu : n est le numéro de sa prise, 0 pour partir */
   voix(p, j, m) { j.voix = Number.isInteger(m.n) && m.n > 0 && m.n < 2 ** 32 && p.regles.voix !== 'discord' ? m.n : 0; },
   /* avant la partie */
-  tenue(p, j, m) { if (p.phase !== 'prepa') return; const o = tenueValable(m.tenue); if (liste(p).some((x) => x !== j && x.tenue.couleur === o.couleur)) o.couleur = j.tenue.couleur; j.tenue = o; },
+  tenue(p, j, m, c) { if (p.phase !== 'prepa') return; const o = tenueValable(m.tenue, c.essai ? Infinity : j.niveau || 1); if (liste(p).some((x) => x !== j && x.tenue.couleur === o.couleur)) o.couleur = j.tenue.couleur; j.tenue = o; },
   carte(p, j, m, c) { if (p.phase !== 'prepa' || !MAPS.includes(m.v)) return; if (j.id !== c.hote) return 'Seul l’hôte choisit la carte.'; if (p.carte !== m.v) { p.carte = m.v; for (const x of liste(p)) x.f++; } },
   regle(p, j, m, c) {
     if (p.phase !== 'prepa') return; if (j.id !== c.hote) return 'Seul l’hôte change les règles.';
@@ -170,6 +170,7 @@ const EN_JEU = new Set(['tache', 'scan', 'tue', 'signale', 'urgence', 'trappe', 
 
 export default {
   direct: true,
+  experience: true,   // la salle donne à chaque joueur son nombre de parties déjà finies
   debut(c) { const p = { phase: 'prepa', carte: 'lycee', regles: structuredClone(REGLES), voeux: {}, ordre: c.joueurs.map((x) => x.id), j: Object.fromEntries(c.joueurs.map((x, i) => [x.id, neuf(x, i)])), portes: {}, corps: [], messages: [], echeance: 0 }; p.regles.mutins = Math.min(2, maxMutins(p.ordre.length)); place(p, c); return p; },
   geste(p, id, m, c) { const j = p.j[id]; if (!j || !Object.hasOwn(GESTES, m.g)) return; if (EN_JEU.has(m.g) && (p.phase !== 'jeu' || j.parti)) return; return GESTES[m.g](p, j, m, c); },
   minuteur() {},
@@ -233,7 +234,7 @@ export default {
   /* ce que ce joueur sait. Un vivant n'apprend une élimination qu'en réunion */
   vue(p, id, c) {
     const j = p.j[id], jeu = !['prepa', 'fin'].includes(p.phase), fini = p.phase === 'fin', mort = !!j && !j.vivant && jeu, r = p.reunion, t = c.maintenant;
-    const o = { phase: p.phase, fin: p.fin || 0, carte: p.carte, regles: p.regles, hote: c.hote === id, moi: j ? j.i : -1, essai: !!c.essai, presents: p.ordre.filter((x) => c.presents.includes(x)).length,
+    const o = { phase: p.phase, fin: p.fin || 0, carte: p.carte, regles: p.regles, hote: c.hote === id, moi: j ? j.i : -1, essai: !!c.essai, niveau: (j?.niveau || 1) + (fini && !c.essai ? 1 : 0), presents: p.ordre.filter((x) => c.presents.includes(x)).length,
       joueurs: liste(p).map((x) => ({ i: x.i, nom: x.nom, tenue: x.tenue, ...(x.id === c.hote ? { hote: 1 } : {}), ...(x.absent ? { absent: 1 } : {}), ...(x.voix ? { voix: x.voix } : {}), ...(jeu && !x.vivant && (x.connu || mort) ? { mort: 1 } : {}), ...(x.parti ? { parti: 1 } : {}), ...(jeu && (j?.mutin || cache(p) || mort) && x.mutin ? { mutin: 1 } : {}), ...(fini ? { mutin: x.mutin ? 1 : 0, role: x.role, mort: x.vivant ? 0 : 1, elims: x.elims, faites: x.taches.reduce((s, k) => s + k.n, 0), sur: x.mutin ? 0 : etapes(x) } : {}) })),
       messages: p.messages.filter((m) => !m.mort || !j?.vivant || fini) };
     if (p.phase === 'prepa') { if (c.essai) o.voeu = p.voeux[id] || ''; return o; }
