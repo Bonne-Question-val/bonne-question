@@ -100,6 +100,8 @@ Un choix de l'hôte dans le salon se déclare dans `catalogue.js` : `reglage: { 
 
 Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec un seul nom de map) refait les images et la grille, et signale une mission inaccessible. Essais : `npm run essai-mutinerie` (règles, missions, vrai serveur) et `npm run essai-mutinerie-ecrans` (parties contre les robots, tailles d'écran).
 
+Cosmétiques : `CO`, dans `robots.js`, est la couleur du joueur. Chaque vêtement doit en porter un peu, et la tête doit rester visible, pour qu'on reconnaisse quelqu'un même tout habillé. Un robot n'est construit qu'une fois par tenue, membre par membre ; les poses de marche ne font que bouger ses membres.
+
 Vocal : sans réglage, les navigateurs se parlent directement, et un joueur curieux peut voir l'adresse IP des autres. Avec un relais Cloudflare (Realtime, serveur TURN), poser les secrets `TURN_ID` et `TURN_CLE` sur le Worker (`npx wrangler secret put …`) : tout passe alors par le relais. Essai : `npm run essai-mutinerie-vocal`.
 
 ## Sauvez le serveur (tower defense)
