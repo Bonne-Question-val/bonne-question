@@ -15,7 +15,7 @@ export const JEUX = [
   { id: 'quiz', nom: 'La Bonne Question', joueurs: [2, 8], genre: '2 à 8 joueurs', duree: 'environ 10 minutes', ouvert: false, vedette: true,
     phrase: 'Le quiz du serveur. Les questions, c’est vous qui les écrivez.', regles: ['Une question s’affiche pour tout le monde.', 'Réponds juste, et vite.', 'Le meilleur total gagne la partie.'],
     records: [{ cle: 'bonnes', titre: 'Meilleure partie', unite: 'bonnes réponses' }] },
-  { id: 'cable', nom: 'Câble rouge', joueurs: [2, 2], genre: '2 joueurs, coop', duree: '5 à 10 minutes', ouvert: 'essai',
+  { id: 'cable', nom: 'Câble rouge', joueurs: [2, 2], genre: '2 joueurs, coop', duree: '5 à 10 minutes', ouvert: true,
     phrase: 'L’un voit la machine, l’autre a la notice. Il faut se parler.', regles: ['Un joueur voit la machine, l’autre lit la notice. Parlez-vous sur le vocal.', 'Décrivez, écoutez, coupez. À la troisième erreur, tout saute.', 'Cinq machines à désamorcer, et vous échangez les rôles à chaque fois.'],
     reglage: { titre: 'Temps par machine', choix: [['tranquille', 'Tranquille'], ['normal', 'Normal'], ['expert', 'Expert, sans machine de rechange']], defaut: 'normal' },
     records: [{ cle: 'temps', titre: 'Meilleur temps', unite: 'temps', petit: true }] },
