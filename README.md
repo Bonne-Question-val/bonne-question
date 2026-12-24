@@ -25,6 +25,7 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | --- | --- |
 | `public/js/catalogue.js` | Les jeux, les points, les niveaux, les badges et les tenues. Partagé par le site et le serveur. |
 | `public/js/app.js` | Les pages : accueil, borne, salon, classements, profil. |
+| `public/js/fetes.js` | Les fêtes montrées sur l'accueil le jour même (Noël, Pâques, anniversaire du serveur…) : le mot, le décor, la coiffe et les vannes de Bé-Ku. Avec `npm run jouer`, `http://localhost:8080/?jour=2027-03-28` montre un jour choisi. |
 | `public/js/dessins.js` | Les images des bornes, la coupe et les badges. |
 | `public/js/reseau.js` | Les échanges avec le serveur. `essai.js` le remplace dans la version d'essai. |
 | `serveur/index.js` | Connexion Discord, parties, classement, profils. |

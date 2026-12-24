@@ -1,6 +1,7 @@
 /* Les pages du site. L'adresse après # dit laquelle montrer : #classements, #classements-quiz, #profil, #borne-quiz, #salle-K7QP, #jeu-gelee, #soiree. */
 import { BADGES, JEUX, SOIREE, SOLO, TENUES, jeu as jeuDe, niveau, valeur } from './catalogue.js';
 import { ART, BADGE, COUPE, NEONS } from './dessins.js';
+import { coiffe, decor, feteDu } from './fetes.js';
 const { appel, connexion, salon, essai } = await import(document.querySelector('meta[name=version][content=essai]') ? './essai.js' : './reseau.js');
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +13,7 @@ const VANNES_POUCE = ['Tu comptes viser avec ton pouce ? Reviens avec une souris
 const tactile = matchMedia('(hover:none) and (pointer:coarse)').matches, enAppli = navigator.standalone || matchMedia('(display-mode:standalone)').matches, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 let installe = null, pouce = Math.floor(Math.random() * VANNES_POUCE.length);   // installe : la question d'installation que Chrome nous confie
 addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installe = ev; });
-let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', partage = false, presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0;
+let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', partage = false, presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0, fete = null, vannes = VANNES;
 
 /* ---- morceaux communs */
 const art = (id, classe = '') => `<svg class="${classe}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[id]}</svg>`;
@@ -39,18 +40,21 @@ const porte = (quoi) => moi?.membre ? '' : `<section class="beku">${beku('armure
 /* ---- accueil */
 const image = (id) => `jeux/images/${id}.webp`;
 const borne = (j) => `<li><a class="borne ${j.vedette ? 'vedette' : ''}" href="#borne-${j.id}"><svg viewBox="0 0 250 500" aria-hidden="true"><ellipse cx="128" cy="488" rx="122" ry="10" fill="#000" opacity=".6"/><path d="M216 14L244 34V200L232 268V486H212Z" fill="#4e0a17"/><path d="M12 14H218V84L206 96V246L222 286V488H8V286L24 246V96L12 84Z" fill="${j.vedette ? '#cf1a34' : '#94112a'}"/><path d="M20 22H210V78H20Z" fill="#ece7ea"/><text x="115" y="60" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="${[30, 24, 21][((j.enseigne || j.nom).length > 12) + ((j.enseigne || j.nom).length > 15)]}" fill="#080910">${j.enseigne || j.nom}</text><path d="M30 92H200V240H30Z" fill="#080910"/>${ART[j.id] ? `<svg x="38" y="100" width="154" height="132" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${ART[j.id]}</svg>` : `<image href="${image(j.id)}" x="38" y="100" width="154" height="132" preserveAspectRatio="xMidYMid slice"/>`}<path d="M38 100H98L58 232H38Z" fill="#fff" opacity=".09"/><path d="M24 246H206L222 288H8Z" fill="#2b2e3b"/><path d="M8 288H222V302H8Z" fill="#11131b"/><path d="M62 272V250" stroke="#b9bdca" stroke-width="6"/><circle cx="62" cy="246" r="11" fill="#ff2140"/><ellipse cx="128" cy="268" rx="11" ry="7" fill="#fff"/><ellipse cx="156" cy="262" rx="11" ry="7" fill="#ff2140"/><ellipse cx="184" cy="268" rx="11" ry="7" fill="#fff"/><path d="M70 330H160V430H70Z" fill="#11131b"/><path d="M84 344H110V382H84ZM120 344H146V382H120Z" fill="#2b2e3b"/><path d="M95 352h4v18h-4zM131 352h4v18h-4z" fill="#ff2140"/><path d="M84 396H146V416H84Z" fill="#2b2e3b"/><path d="M8 462H222V488H8Z" fill="#11131b"/></svg><strong>${j.nom}</strong>${j.genre ? `<span>${j.genre}</span>` : ''}</a></li>`;
+const jourVoulu = essai && new URLSearchParams(location.search).get('jour') || undefined;   // version d'essai : ?jour=2027-03-28 montre la fête de ce jour-là
 function accueil() {
+  const f = feteDu(jourVoulu); if (f?.mot !== fete?.mot) { vannes = f ? [...f.vannes, ...VANNES] : VANNES; vanne = f ? 0 : Math.floor(Math.random() * VANNES.length); } fete = f;
   entete('accueil');
-  $('page').innerHTML = `<div class="enseigne"><h1>Bonne Question</h1><p>Choisis une borne, appelle les autres, c’est parti.</p></div>
+  $('page').innerHTML = `${fete ? decor(fete) : ''}<div class="enseigne"><h1>Bonne Question${fete ? coiffe(fete) : ''}</h1>${fete ? `<p class="fete">${fete.mot}</p>` : ''}<p>Choisis une borne, appelle les autres, c’est parti.</p></div>
 <main class="salle"><div class="rangee"><ul>${JEUX.map(borne).join('')}</ul></div>
 <section class="seul"><h2>Tout seul, tout de suite</h2><ul>${SOLO.map(borne).join('')}</ul></section></main>
 ${PORTE}
 ${tactile && !enAppli && !essai ? '<section class="appli"><img src="images/icone-180.png" alt=""><div><h2>Sur ton téléphone</h2><p>Garde Bonne Question sur ton écran d’accueil, comme une appli.</p></div><button class="bouton" data-act="appli">Ajouter</button></section>' : ''}
-<section class="beku">${beku(moi?.tenue || 'armure')}<div><button class="bulle" data-act="vanne" title="Une autre">${VANNES[vanne]}</button><div id="ouverte"></div></div><div id="rejoindre" style="flex:none"></div></section>`;
+<section class="beku">${fete ? `<div class="deguise ${moi?.tenue || 'armure'}">${beku(moi?.tenue || 'armure')}${coiffe(fete)}</div>` : beku(moi?.tenue || 'armure')}<div><button class="bulle" data-act="vanne" title="Une autre">${vannes[vanne]}</button><div id="ouverte"></div></div><div id="rejoindre" style="flex:none"></div></section>`;
   const r = document.querySelector('.rangee'); r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2;
   majAccueil();
 }
 async function majAccueil() {
+  if (feteDu(jourVoulu)?.mot !== fete?.mot && !$('fenetre').open) return accueil();   // minuit est passé, page restée ouverte
   let o; try { o = await appel('GET', 'accueil'); } catch (x) { return; }
   if (!$('ouverte')) return;
   if (JSON.stringify([presence, vocal]) !== JSON.stringify([o.presence, o.vocal])) { presence = o.presence; vocal = o.vocal; entete('accueil'); }
@@ -253,7 +257,7 @@ const ACTES = {
   async deconnexion() { await appel('POST', 'deconnexion'); await identite(); aller(); },
   async supprimer(b) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Clique encore pour tout effacer, c’est définitif'; return; } await appel('DELETE', 'compte'); await identite(); location.hash = 'accueil'; avis('Ton compte et tes scores sont effacés.'); },
   pouce(b) { pouce = (pouce + 1) % VANNES_POUCE.length; b.textContent = VANNES_POUCE[pouce]; }, appli,
-  vanne(b) { vanne = (vanne + 1) % VANNES.length; b.textContent = VANNES[vanne]; },
+  vanne(b) { vanne = (vanne + 1) % vannes.length; b.textContent = vannes[vanne]; },
   /* sur ordinateur, ouvre l'application Discord ; sur téléphone, le lien ordinaire l'ouvre déjà. L'adresse web reste proposée si rien ne s'ouvre. */
   discord(b, ev) {
     if (matchMedia('(pointer:coarse)').matches || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
