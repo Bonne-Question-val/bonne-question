@@ -27,13 +27,13 @@ export const JEUX = [
 /* Les jeux solo de NEON GAMES, repris par outils/jeux.mjs : un dossier dans jeux/ et une image dans jeux/images/ chacun. Ni salon, ni points.
    classe : le jeu a un classement sur le site NEON GAMES, repris ici tel quel. */
 export const SOLO = [
-  { id: 'gelee', nom: 'Bubble Merge', classe: true, phrase: 'Lâche les gelées et fusionne les jumelles jusqu’à 2048.', regles: ['Glisse pour viser, relâche pour lâcher.', 'Deux gelées du même nombre fusionnent.', 'Ne laisse pas la pile dépasser la ligne.'] },
+  { id: 'gelee', debout: true, nom: 'Bubble Merge', classe: true, phrase: 'Lâche les gelées et fusionne les jumelles jusqu’à 2048.', regles: ['Glisse pour viser, relâche pour lâcher.', 'Deux gelées du même nombre fusionnent.', 'Ne laisse pas la pile dépasser la ligne.'] },
   { id: 'genesis', nom: 'Genesis', phrase: 'Élève des créatures, croise leurs gènes et envoie-les combattre.', regles: ['Produis des ressources dans ton laboratoire.', 'Crée des créatures et modifie leur ADN.', 'Envoie ton escouade dans les donjons.'] },
   { id: 'ligne', nom: 'Ligne', classe: true, phrase: 'Cours sur les rails le plus loin possible.', regles: ['Change de voie, saute, glisse.', 'Ramasse les pièces.', 'Dépense-les dans la boutique.'] },
-  { id: 'slime', nom: 'Slime Saga', phrase: 'Une équipe de slimes contre des vagues d’ennemis.', regles: ['Tes slimes se battent tout seuls.', 'Compose l’équipe selon les éléments.', 'Améliore-les pour passer les zones.'] },
+  { id: 'slime', debout: true, nom: 'Slime Saga', phrase: 'Une équipe de slimes contre des vagues d’ennemis.', regles: ['Tes slimes se battent tout seuls.', 'Compose l’équipe selon les éléments.', 'Améliore-les pour passer les zones.'] },
   { id: 'ruban', nom: 'Ruban', phrase: 'Grandis, coupe la route aux autres, ne touche personne.', regles: ['Dirige ton ruban vers les orbes.', 'Le turbo sert à couper la route.', 'Toucher un autre ruban, c’est fini.'] },
-  { id: 'brasier', nom: 'Dépasse le Soleil', phrase: 'Nourris ton feu jusqu’à ce qu’il devienne plus grand que le Soleil.', regles: ['Souffle sur le feu pour gagner de la chaleur.', 'Pose du combustible sur les hexagones.', 'Débloque l’arbre et vise le cosmos.'] },
-  { id: 'particules', nom: 'Particle World', phrase: 'Un bac à sable où le sable, l’eau et le feu réagissent entre eux.', regles: ['Choisis une matière.', 'Dessine avec.', 'Regarde ce qui brûle, fond ou explose.'] },
+  { id: 'brasier', debout: true, nom: 'Dépasse le Soleil', phrase: 'Nourris ton feu jusqu’à ce qu’il devienne plus grand que le Soleil.', regles: ['Souffle sur le feu pour gagner de la chaleur.', 'Pose du combustible sur les hexagones.', 'Débloque l’arbre et vise le cosmos.'] },
+  { id: 'particules', debout: true, nom: 'Particle World', phrase: 'Un bac à sable où le sable, l’eau et le feu réagissent entre eux.', regles: ['Choisis une matière.', 'Dessine avec.', 'Regarde ce qui brûle, fond ou explose.'] },
   { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
   { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
 ];

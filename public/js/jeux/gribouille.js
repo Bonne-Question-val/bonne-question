@@ -20,6 +20,8 @@ const DIT = {
   decrire: ['Voilà, on l’a perdue.', 'Presque. Mais non.', 'Et la logique est partie dormir.', 'Personne n’a demandé ça, mais merci.'],
   reconnu: ['Attendez, quelqu’un a compris ?!', 'Du premier coup. Respect.'], vide: ['Page blanche. Très moderne.', 'Quelqu’un est parti chercher un kebab.'],
 };
+/* sur un téléphone, on passe par le menu de partage : Discord, ou « Enregistrer l'image » */
+const partage = matchMedia('(hover:none) and (pointer:coarse)').matches && !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] });
 const pioche = (l) => l[Math.floor(Math.random() * l.length)];
 const photo = (j, plus = '') => `<span class="photo ${plus}" aria-hidden="true">${j.avatar ? `<img src="${e(j.avatar)}" alt="">` : e([...j.nom][0]?.toUpperCase())}</span>`;
 const liste = (noms) => noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1);
@@ -47,7 +49,7 @@ export function monte(zone, { envoie }) {
       boutons();
     } else {
       const dessin = quoi === 'decrire';
-      scene.innerHTML = `<form class="g-ecrit ${dessin ? 'g-devine' : ''}">${dessin ? '<div class="g-vu"></div>' : ''}<div class="g-ticket"><label for="g-texte">${dessin ? (v.sujet.vide ? 'Page blanche. Invente ce que ça devait être.' : 'C’est quoi, ça ?') : 'Écris une phrase, la plus bizarre possible'}</label><textarea id="g-texte" maxlength="${LONGUEUR}" rows="3" autocomplete="off" spellcheck="true" placeholder="${dessin ? 'Je vois…' : 'Un…'}">${e(brouillon || '')}</textarea><p><span id="g-compte"></span></p></div><div class="g-valide">${dessin ? '' : '<button type="button" class="bouton" data-g="idee">Donne-moi une idée</button>'}<button class="bouton rouge">Valider</button></div></form>`;
+      scene.innerHTML = `<form class="g-ecrit ${dessin ? 'g-devine' : ''}">${dessin ? '<div class="g-vu"></div>' : ''}<div class="g-ticket"><label for="g-texte">${dessin ? (v.sujet.vide ? 'Page blanche. Invente ce que ça devait être.' : 'C’est quoi, ça ?') : 'Écris une phrase, la plus bizarre possible'}</label><textarea id="g-texte" maxlength="${LONGUEUR}" rows="3" enterkeyhint="done" autocomplete="off" spellcheck="true" placeholder="${dessin ? 'Je vois…' : 'Un…'}">${e(brouillon || '')}</textarea><p><span id="g-compte"></span></p></div><div class="g-valide">${dessin ? '' : '<button type="button" class="bouton" data-g="idee">Donne-moi une idée</button>'}<button class="bouton rouge">Valider</button></div></form>`;
       if (dessin) $('.g-vu').append(peint(v.sujet.traits));
       compteLettres(); $('#g-texte').focus({ preventScroll: true });
     }
@@ -97,7 +99,7 @@ export function monte(zone, { envoie }) {
   }
   const fini = (h, k) => k === v.joueurs.length - 1;
   function hote() { const z = $('.g-tourne'); if (!z) return; z.innerHTML = v.hote ? `<button class="bouton rouge" data-g="suite">${z.dataset.mot}</button>` : `<p class="doux">C’est ${v.nomHote ? e(v.nomHote) : 'l’hôte'} qui tourne les pages.</p>`; if (v.hote) z.firstElementChild.focus({ preventScroll: true }); }
-  const enregistre = (h) => `<div class="g-garde"><button class="bouton court" data-g="copie" data-h="${h}">Copier l’image</button><button class="bouton court" data-g="image" data-h="${h}">Enregistrer</button></div>`;
+  const enregistre = (h) => `<div class="g-garde"><button class="bouton court" data-g="copie" data-h="${h}">Copier l’image</button><button class="bouton court" data-g="image" data-h="${h}">${partage ? 'Partager' : 'Enregistrer'}</button></div>`;
   function ajoute(x, anime) {
     const r = $('.g-rouleau'); if (r.querySelector(`[data-page="${x.histoire}-${x.etape}"]`)) return;
     r.insertAdjacentHTML('beforeend', feuillet(x)); const li = r.lastElementChild; if (anime) li.classList.add('sort');
@@ -147,7 +149,8 @@ export function monte(zone, { envoie }) {
     modifie() { if (envoie({ g: 'reprend' }) === false) return; rouvre(); },
     suite: () => envoie({ g: 'suite', histoire: v.histoire, page: v.page }),
     async copie(b) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': planche(+b.dataset.h) })]); dit('Image copiée. Colle-la dans Discord avec Ctrl + V.'); } catch (x) { dit('La copie est refusée ici. Essaie « Enregistrer ».'); } },
-    async image(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(await planche(+b.dataset.h)); a.download = `gribouille-${+b.dataset.h + 1}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+    async image(b) { const nom = `gribouille-${+b.dataset.h + 1}.png`; if (partage) try { return await navigator.share({ files: [new File([await planche(+b.dataset.h)], nom, { type: 'image/png' })] }); } catch (x) { if (x.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await planche(+b.dataset.h)); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   };
   const clic = (ev) => {
     const b = ev.target.closest('button'); if (!b || !zone.contains(b)) return; const d = b.dataset;

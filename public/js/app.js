@@ -7,6 +7,11 @@ const $ = (id) => document.getElementById(id);
 const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const VANNES = ['Pourquoi « Bonne Question » ? Bonne question.', 'Rater, c’est viser ailleurs avec conviction.', 'Le traître dit toujours « c’est pas moi ». D’ailleurs, c’est pas moi.', 'Très beau dessin. C’est quoi ?', 'Coupe le câble rouge. Non, l’autre rouge.', 'Dernier au classement ? Vu d’en bas, tu es premier.'];
 const TEINTES = ['#fff', '#ff8b9a', '#e4e5ea', '#ff2140', '#c9ccd6'];
+/* pour la borne de l'aim training, touchée depuis un téléphone */
+const VANNES_POUCE = ['Tu comptes viser avec ton pouce ? Reviens avec une souris, champion.', '800 DPI sur un écran tactile… respect. Mais non.', 'Même moi, j’ai une souris. Et j’ai pas de mains.', 'Ton pouce cache la cible. Et le reste du jeu aussi.', 'Headshot à l’index ? Garde ça pour ton CV.', 'Sensibilité recommandée sur téléphone : aucune.'];
+const tactile = matchMedia('(hover:none) and (pointer:coarse)').matches, enAppli = navigator.standalone || matchMedia('(display-mode:standalone)').matches, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+let installe = null, pouce = Math.floor(Math.random() * VANNES_POUCE.length);   // installe : la question d'installation que Chrome nous confie
+addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installe = ev; });
 let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0;
 
 /* ---- morceaux communs */
@@ -40,6 +45,7 @@ function accueil() {
 <main class="salle"><div class="rangee"><ul>${JEUX.map(borne).join('')}</ul></div>
 <section class="seul"><h2>Tout seul, tout de suite</h2><ul>${SOLO.map(borne).join('')}</ul></section></main>
 ${PORTE}
+${tactile && !enAppli && !essai ? '<section class="appli"><img src="images/icone-180.png" alt=""><div><h2>Sur ton téléphone</h2><p>Garde Bonne Question sur ton écran d’accueil, comme une appli.</p></div><button class="bouton" data-act="appli">Ajouter</button></section>' : ''}
 <section class="beku">${beku(moi?.tenue || 'armure')}<div><button class="bulle" data-act="vanne" title="Une autre">${VANNES[vanne]}</button><div id="ouverte"></div></div><div id="rejoindre" style="flex:none"></div></section>`;
   const r = document.querySelector('.rangee'); r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2;
   majAccueil();
@@ -64,6 +70,7 @@ async function fenetre(id) {
   if (seul) { $('volet').innerHTML = `<h2>${j.phrase}</h2><p class="doux">Ta partie est gardée dans ce navigateur. Un jeu de NEON GAMES.</p><div class="bas"><a class="bouton rouge" href="#jeu-${id}">Jouer</a></div>`;
     if (seul.classe && moi?.membre) appel('GET', 'ancien?jeu=' + id).then((o) => { if (location.hash === '#borne-' + id && o.lignes.length) $('records').innerHTML = `<h2>L’ancien classement</h2>${anciens(o.lignes.slice(0, 3))}<p style="margin-top:.75rem"><a class="lien" href="#classements-${id}">Voir tout</a></p>`; }).catch(() => {});
     return; }
+  if (j.aPart && tactile) { $('volet').innerHTML = `<div class="pouce"><button class="bulle" data-act="pouce" title="Une autre">${VANNES_POUCE[pouce]}</button><img src="images/armure-petit.webp" alt="Bé-Ku"></div><p class="doux">L’aim training se joue sur ordinateur, avec une souris.</p>`; return; }
   if (j.aPart) { $('volet').innerHTML = `<h2>${j.phrase}</h2><p class="doux">S’ouvre dans un nouvel onglet. Ton niveau, tes skins et ton classement de l’aim training sont là-bas.</p><div class="bas"><a class="bouton rouge" href="${j.adresse}" target="_blank" rel="noopener">Jouer</a></div>`; return; }
   if (!moi?.membre) { $('volet').innerHTML = `<h2>Jouer</h2><p class="doux">${moi ? 'Les parties sont réservées aux membres du serveur Bonne Question.' : 'Connecte-toi avec Discord pour créer une partie ou en rejoindre une.'}</p><div class="bas">${moi ? '' : '<button class="bouton rouge" data-act="connexion">Connexion Discord</button>'}</div>`; return; }
   $('volet').innerHTML = '<p class="doux">Chargement…</p>';
@@ -86,13 +93,21 @@ ${mini === maxi ? `<p class="nombre"><strong>Joueurs</strong><output>${maxi}</ou
 <p class="faute" id="faute" role="alert"></p><div class="bas"><button type="button" class="bouton" data-act="retour" data-jeu="${j.id}">Retour</button><button class="bouton rouge">Créer la partie</button></div></form>`;
 }
 const regle = (d) => { const [mini, maxi] = jeuDe(creation.jeu).joueurs; creation.maximum = Math.min(maxi, Math.max(mini, creation.maximum + d)); $('maximum').textContent = creation.maximum; };
+/* Ajouter le site à l'écran d'accueil. Chrome sait le demander ; sur iPhone, il n'existe que la marche à suivre. */
+async function appli() {
+  if (installe) { const q = installe; installe = null; q.prompt(); if ((await q.userChoice).outcome === 'accepted') document.querySelector('.appli')?.remove(); return; }
+  const d = $('fenetre'), pas = iphone ? ['Ouvre cette page dans <b>Safari</b>.', 'Touche <b>Partager</b>, le carré avec une flèche vers le haut. Tu ne le vois pas ? Touche d’abord <b>…</b>', 'Descends et touche <b>Sur l’écran d’accueil</b>.', 'Laisse <b>Ouvrir comme une app web</b> allumé, puis touche <b>Ajouter</b>.'] : ['Ouvre cette page dans <b>Chrome</b>.', 'Touche les <b>trois points</b>, en haut à droite.', 'Touche <b>Ajouter à l’écran d’accueil</b>, puis <b>Installer</b>.'];
+  d.setAttribute('aria-label', 'Sur ton téléphone');
+  d.innerHTML = `<header><div><h1>Sur ton téléphone</h1></div><button class="ferme" data-act="ferme" aria-label="Fermer"><svg viewBox="0 0 24 24" width="1.75rem" height="1.75rem" aria-hidden="true"><path d="M4 4L20 20M20 4L4 20" stroke="#fff" stroke-width="4"/></svg></button></header><div class="volets"><section><ol class="regles pas">${pas.map((x) => `<li>${x}</li>`).join('')}</ol><p class="doux">L’icône s’ajoute à côté de tes applis. Rien à télécharger.</p></section></div>`;
+  if (!d.open) d.showModal();
+}
 function ferme() { if ($('fenetre').open) { document.body.append($('avis')); $('fenetre').close(); } if (location.hash.startsWith('#borne')) location.hash = 'accueil'; }
 
 /* ---- un jeu solo, en grand */
 function joue(id) {
   const j = SOLO.find((x) => x.id === id); if (!j) { location.hash = 'accueil'; return; }
   entete('jeu'); document.title = j.nom + ', Bonne Question';
-  $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe></div></div>`; taille();
+  $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe>${j.debout ? '<div class="tourne"><img src="images/gamer-petit.webp" alt=""><p>Tourne ton téléphone, ce jeu se joue debout.</p><button class="lien" data-act="couche">Jouer quand même</button></div>' : ''}</div></div>`; taille();
   $('ecran').addEventListener('load', () => $('ecran')?.contentWindow.focus());   // les touches vont tout de suite au jeu
 }
 
@@ -227,6 +242,7 @@ const ACTES = {
   connexion() { try { sessionStorage.setItem('bq-retour', location.hash); } catch (x) { /* stockage fermé */ } connexion(); },
   async deconnexion() { await appel('POST', 'deconnexion'); await identite(); aller(); },
   async supprimer(b) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Clique encore pour tout effacer, c’est définitif'; return; } await appel('DELETE', 'compte'); await identite(); location.hash = 'accueil'; avis('Ton compte et tes scores sont effacés.'); },
+  pouce(b) { pouce = (pouce + 1) % VANNES_POUCE.length; b.textContent = VANNES_POUCE[pouce]; }, appli,
   vanne(b) { vanne = (vanne + 1) % VANNES.length; b.textContent = VANNES[vanne]; },
   /* sur ordinateur, ouvre l'application Discord ; sur téléphone, le lien ordinaire l'ouvre déjà. L'adresse web reste proposée si rien ne s'ouvre. */
   discord(b, ev) {
@@ -236,6 +252,7 @@ const ACTES = {
     clearTimeout(minuterie); minuterie = setTimeout(() => { $('avis').textContent = ''; }, 12_000);
   },
   vocal() { avis(essai ? 'Sur le vrai site, ce bouton ouvrira le salon Gaming, ou celui où il y a du monde.' : 'Le salon vocal n’est pas encore réglé.'); },
+  couche: (b) => b.parentElement.remove(),
   grand: () => $('ecran').parentElement.requestFullscreen().catch(() => avis('Le plein écran est refusé ici.')),
   ferme, nouvelle: (b) => voletCreation(jeuDe(b.dataset.jeu)), retour: (b) => fenetre(b.dataset.jeu), moins: () => regle(-1), plus: () => regle(1),
   pret: (b) => { branchement?.envoie({ t: 'pret', v: b.getAttribute('aria-pressed') !== 'true' }); }, lancer: () => { branchement?.envoie({ t: 'lancer' }); }, rejouer: () => { branchement?.envoie({ t: 'rejouer' }); },
@@ -257,7 +274,7 @@ document.addEventListener('submit', async (ev) => {
   const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault(); const b = f.querySelector('.bouton:not([type=button])'); b.disabled = true;
   try { await FORMES[f.dataset.form](f); } catch (x) { if ($('faute')) $('faute').textContent = x.message; else avis(x.message); } finally { b.disabled = false; }
 });
-$('fenetre').addEventListener('close', ferme);
+$('fenetre').addEventListener('close', () => { if (!$('fenetre').open) ferme(); });   // déjà rouverte pour une autre borne : on n'y touche pas
 $('fenetre').addEventListener('click', (ev) => { if (ev.target === $('fenetre')) { const r = $('fenetre').getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) ferme(); } });
 
 /* ---- aiguillage */
