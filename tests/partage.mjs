@@ -17,7 +17,7 @@ const entre = async (p, nom) => { await p.fill('#pseudo', nom); await p.click('[
 
 const a = await neuf(), c = await neuf({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 await a.goto(U + '/'); await entre(a, 'Alix'); ok('sans la clé du lien, on n’entre pas', await attend(a, '#faute', /lien complet/));
-ok('pas de connexion Discord ici', (await a.request.get(U + '/api/connexion', { maxRedirects: 0 })).status() >= 400);
+ok('pas de connexion Discord ici', await a.evaluate(async () => (await fetch('/api/connexion', { redirect: 'manual' })).status) >= 400);
 await a.goto(`${U}/?cle=${CLE}`); await a.screenshot({ path: D + 'partage-entree.png' }); await entre(a, '<b>Alix</b>'); ok('avec elle, un pseudo suffit', await attend(a, '.moi', /<b>Alix<\/b>/)); ok('le site dit que c’est un essai', /Site d’essai/.test(await texte(a, '.version')));
 const jeu = BORNES.find((x) => x.ouvert === 'essai') || BORNES.find((x) => x.id === 'rempart');
 await a.goto(`${U}/?cle=${CLE}#borne-${jeu.id}`); await a.click('[data-act=nouvelle]'); await a.click('#volet .rouge'); await a.waitForSelector('.code');
