@@ -6,6 +6,7 @@
     "jouer": "node outils/essai.mjs --montre",
     "essai": "node tests/site.mjs",
     "essai-gribouille": "node tests/gribouille.mjs && node tests/gribouille-essai.mjs",
+    "essai-apero": "node tests/apero-regles.mjs && node tests/apero.mjs",
     "essai-cable": "node tests/cable-regles.mjs && node tests/cable.mjs",
     "essai-mutinerie": "node tests/mutinerie-regles.mjs && node tests/mutinerie-suivi.mjs && node tests/mutinerie-missions.mjs && node tests/mutinerie.mjs && node tests/mutinerie-soiree.mjs 1",
     "essai-mutinerie-vocal": "node tests/mutinerie-vocal.mjs",

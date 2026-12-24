@@ -1,4 +1,4 @@
-/* Les pages du site. L'adresse après # dit laquelle montrer : #classements, #classements-quiz, #profil, #borne-quiz, #salle-K7QP, #jeu-gelee, #soiree. */
+/* Les pages du site. L'adresse après # dit laquelle montrer : #classements, #classements-quiz, #profil, #borne-quiz, #salle-K7QP, #jeu-gelee, #soiree, #apero. */
 import { BADGES, JEUX, SOIREE, SOLO, TENUES, jeu as jeuDe, niveau, valeur } from './catalogue.js';
 import { ART, BADGE, COUPE, NEONS } from './dessins.js';
 import { coiffe, decor, feteDu } from './fetes.js';
@@ -130,8 +130,17 @@ function soiree() {
   entete('soiree');
   $('page').innerHTML = `<main class="boite"><div class="faisceaux" aria-hidden="true"><i></i><i></i><i></i><i></i></div><svg class="boule" viewBox="0 0 160 220" aria-hidden="true"><path d="M80 0V62" stroke="#94112a" stroke-width="4"/><circle cx="80" cy="130" r="68" fill="#cf1a34"/><g fill="none" stroke="#1d0c12" stroke-width="4"><path d="M80 62V198M12 130H148M22 95H138M22 165H138M43 72H117M43 188H117"/><ellipse cx="80" cy="130" rx="28" ry="68"/><ellipse cx="80" cy="130" rx="52" ry="68"/></g><path d="M54 97H79V128H52ZM109 132H129L124 163H106Z" fill="#fff"/><path d="M83 132H106V163H83Z" fill="#ff8b9a"/></svg>
 <h1>Soirée</h1><p class="sous">Sortez les verres et les jetons.</p>
-<ul class="neons">${SOIREE.map((j) => `<li><svg viewBox="0 0 300 260" aria-hidden="true">${NEONS[j.id]}</svg><h2>${j.nom}</h2><p class="genre">${j.genre}</p><p>${j.phrase}</p><ol class="regles">${j.regles.map((r) => `<li>${r}</li>`).join('')}</ol><a class="bouton rouge" href="${j.adresse}" target="_blank" rel="noopener">Ouvrir ${j.nom}</a></li>`).join('')}</ul>
-<p class="avertit">Ces jeux s’ouvrent sur le site NEON GAMES, avec leurs propres salles. Réservé aux majeurs. L’abus d’alcool est dangereux pour la santé, à consommer avec modération. Si tu bois, tu ne conduis pas.</p></main>`;
+<ul class="neons">${SOIREE.map((j) => `<li><svg viewBox="0 0 300 260" aria-hidden="true">${NEONS[j.id]}</svg><h2>${j.nom}</h2><p class="genre">${j.genre}</p><p>${j.phrase}</p><ol class="regles">${j.regles.map((r) => `<li>${r}</li>`).join('')}</ol>${j.ici ? `<a class="bouton rouge" href="#${j.ici}">Jouer</a><a class="lien" href="${j.adresse}" target="_blank" rel="noopener">Chacun son téléphone, sur NEON GAMES</a>` : `<a class="bouton rouge" href="${j.adresse}" target="_blank" rel="noopener">Ouvrir ${j.nom}</a>`}</li>`).join('')}</ul>
+<p class="avertit">Des jeux de NEON GAMES. Casino Duel s’ouvre sur leur site, avec ses propres salles. Réservé aux majeurs. L’abus d’alcool est dangereux pour la santé, à consommer avec modération. Si tu bois, tu ne conduis pas.</p></main>`;
+}
+
+/* Apéro Party : un seul téléphone qu'on se passe, sans compte ni salon */
+async function apero() {
+  entete('jeu'); document.title = 'Apéro Party, Bonne Question';
+  $('page').innerHTML = '<div class="partie seule"><header><h1>Apéro Party</h1><a class="lien" href="#soiree">Quitter</a></header><main id="zone"><p class="attente">Chargement…</p></main></div>';
+  const t = table = { vues: [], page: null, fini: false }; feuille('apero');
+  try { const { monte } = await import('./jeux/apero.js'); if (table !== t) return; $('zone').innerHTML = ''; t.page = monte($('zone')); }
+  catch (x) { console.error(x); if (table === t) $('zone').innerHTML = '<p class="attente">Le jeu ne s’est pas chargé. Recharge la page.</p>'; }
 }
 
 /* ---- salon d'attente */
@@ -165,11 +174,12 @@ async function salle(code) {
 /* ---- la partie elle-même : chaque jeu a sa page dans js/jeux/, avec monte(zone, outils) qui rend { vue, quitte } */
 let table = null;
 function quitteTable() { const t = table; table = null; try { t?.page?.quitte(); } catch (x) { console.error(x); } }
+function feuille(id) { if (document.querySelector(`link[data-jeu="${id}"]`)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `js/jeux/${id}.css`; l.dataset.jeu = id; document.head.append(l); }
 async function enJeu(j, m) {
   if (table) { table.vues.push(m); if (table.page) montreVues(); return; }
   const t = table = { vues: [m], page: null, fini: false };
   $('page').innerHTML = `<div class="partie"><header><h1>${j.nom}</h1><span id="fin"></span>${boutonVocal('Vocal', 'court')}<a class="lien" href="#accueil">Quitter</a></header><main id="zone"></main></div>`;
-  if (!document.querySelector(`link[data-jeu="${j.id}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `js/jeux/${j.id}.css`; l.dataset.jeu = j.id; document.head.append(l); }
+  feuille(j.id);
   try { const { monte } = await import(`./jeux/${j.id}.js`); if (table !== t) return; t.page = monte($('zone'), { moi: etat?.moi || moi.id, joueurs: etat?.joueurs || [], essai, envoie: (g) => branchement?.envoie({ t: 'geste', m: g }), vif: (g) => branchement?.envoie({ t: 'vif', m: g }), signale: essai ? null : (vers, m) => branchement?.envoie({ t: 'signal', vers, m }), relais: () => appel('GET', 'relais') }); if (essai) globalThis.partie = t.page; montreVues(); if (t.vif) t.page.vif?.(t.vif.v, t.vif.h); }   // le dernier message direct a pu arriver pendant le chargement
   catch (x) { console.error(x); if (table === t) $('zone').innerHTML = '<p class="attente">Le jeu ne s’est pas chargé. Recharge la page.</p>'; }
 }
@@ -308,10 +318,10 @@ async function aller() {
   if (!borneOuverte) ferme();
   if (partage && !moi) { ou = ''; return entree(); }
   if (page === 'lien') return retourLien(reste);
-  if (borneOuverte || !['classements', 'profil', 'salle', 'soiree', 'jeu'].includes(page)) { if (ou !== 'accueil' || !borneOuverte && !$('ouverte')) { accueil(); scrollTo(0, 0); } else majAccueil(); ou = 'accueil'; document.title = 'Bonne Question'; if (borneOuverte) fenetre(id); return; }
+  if (borneOuverte || !['classements', 'profil', 'salle', 'soiree', 'jeu', 'apero'].includes(page)) { if (ou !== 'accueil' || !borneOuverte && !$('ouverte')) { accueil(); scrollTo(0, 0); } else majAccueil(); ou = 'accueil'; document.title = 'Bonne Question'; if (borneOuverte) fenetre(id); return; }
   if (ou !== page) scrollTo(0, 0); ou = page;
   document.title = { classements: 'Classements', profil: 'Profil', salle: 'Salon', soiree: 'Soirée', jeu: 'Jeu' }[page] + ', Bonne Question';
-  if (page === 'soiree') return soiree(); if (page === 'jeu') return joue(id);
+  if (page === 'soiree') return soiree(); if (page === 'apero') return apero(); if (page === 'jeu') return joue(id);
   if (page === 'classements') return classements(id); if (page === 'profil') return profil(id); return salle(id.toUpperCase());
 }
 /* retour de la page de vérification : #lien-<jeton>-<identifiant>. L'identifiant est secret, il quitte tout de suite la barre d'adresse. */
