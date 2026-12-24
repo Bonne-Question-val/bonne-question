@@ -6,11 +6,14 @@ import { COULEURS, TENUE, tenueValable } from './tenues.js';
 const TEINTE = Object.fromEntries(COULEURS.map(([id, , c]) => [id, c]));
 
 /* ---- matières et formes */
-let env = null; const gardees = new Map();
-export function prepare(rendu) {   // une petite pièce lumineuse, pour les reflets
+let env = null, gardees = new Map(); const pieces = new WeakMap();
+/* une petite pièce lumineuse, pour les reflets : longue à calculer, donc une seule fois par moteur 3D, qui garde ses propres matières. À appeler avant robot() */
+export function prepare(rendu) {
+  let q = pieces.get(rendu); if (q) { ({ env, gardees } = q); return q; }
   const s = new T.Scene(), p = (x, y, z, w, h, c, i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   s.background = new T.Color(.1, .1, .115); p(-6, 6, 7, 6, 5, '#ffffff', 4.2); p(7, 2, 5, 2.4, 8, '#fff4f2', 2.4); p(0, 9, -1, 9, 4, '#ffffff', 2.2); p(-7, 1, -5, 3, 8, '#ff2a40', 4); p(7, 3, -6, 3, 8, '#ff2a40', 4); p(0, -6, 3, 12, 6, '#3a1016', 1);
-  gardees.clear(); env = new T.PMREMGenerator(rendu).fromScene(s, .02).texture;
+  const f = new T.PMREMGenerator(rendu); q = { env: f.fromScene(s, .02).texture, gardees: new Map() }; f.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  pieces.set(rendu, q); rendu.domElement.addEventListener('webglcontextrestored', () => pieces.delete(rendu), { once: true }); ({ env, gardees } = q); return q;
 }
 const garde = (cle, f) => { if (!gardees.has(cle)) gardees.set(cle, f()); return gardees.get(cle); };
 const mat = (c, r = .55, m = 0) => garde(`${c} ${r} ${m}`, () => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, envMap: env, envMapIntensity: .55, side: T.DoubleSide }));
