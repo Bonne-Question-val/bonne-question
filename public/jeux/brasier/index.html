@@ -341,7 +341,7 @@ function offline(sec){
 //#LOGIC_END
 
 /* ===================== INTERFACE ===================== */
-const dpr=Math.min(2,window.devicePixelRatio||1);
+let dpr=Math.min(2,window.devicePixelRatio||1);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const opts={snd:1,glow:1,wire:1};
 const KEY='brasier_save_v1',SK='brasier_sprites_v1';
@@ -456,15 +456,18 @@ function Cam(cv,wrap){
   };
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.14:1/1.14)},{passive:false});
-  new ResizeObserver(()=>{
+  c.mesure=()=>{
     const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
     cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);c.w=w;c.h=h;if(!c.user)c.fit();
-  }).observe(wrap);
+  };
+  new ResizeObserver(c.mesure).observe(wrap);
   return c;
 }
 const cf=$('#cf'),ct=$('#ct'),cc=$('#cc');
 const CF=Cam(cf,$('#w-foyer')),CT=Cam(ct,$('#w-tree')),CC={w:300,h:300};
-new ResizeObserver(()=>{const w=$('#w-cosmos');if(!w.clientWidth)return;cc.width=w.clientWidth*dpr;cc.height=w.clientHeight*dpr;CC.w=w.clientWidth;CC.h=w.clientHeight}).observe($('#w-cosmos'));
+const mesureCosmos=()=>{const w=$('#w-cosmos');if(!w.clientWidth)return;cc.width=w.clientWidth*dpr;cc.height=w.clientHeight*dpr;CC.w=w.clientWidth;CC.h=w.clientHeight};
+new ResizeObserver(mesureCosmos).observe($('#w-cosmos'));
+bqFinesse(k=>{dpr=Math.min(2,window.devicePixelRatio||1)*k;CF.mesure();CT.mesure();mesureCosmos()});
 CF.fitFn=()=>{const R=ST?ST.radius:2,ex=HS*(1.5*R+1.1),ey=HS*SQ3*(R+.6)+HS*.3;CF.x=0;CF.y=-HS*.25;CF.k=Math.min(CF.w/(2*ex),CF.h/(2*ey))*.97};
 CT.fitFn=()=>{CT.x=0;CT.y=-60;CT.k=.8};CT.min=.1;CF.min=.2;CF.max=2.5;
 $('#fit-f').onclick=()=>CF.fit();$('#fit-t').onclick=()=>CT.fit();
@@ -584,14 +587,13 @@ function arrow(ctx,x1,y1,x2,y2,col){
 function drawFoyer(t){
   const ctx=cf.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cf.width,cf.height);CF.apply(ctx);
   const R=ST.radius,lv=lvl(),em=G.emLeft>0,hint=SEL&&SEL.t!=='cell'&&SEL.t==='item'||SEL&&SEL.t==='cell';
-  ctx.lineJoin='round';ctx.lineWidth=1.3;
+  ctx.lineJoin='round';ctx.lineWidth=1.3;const TR=[[],[],[]];
   for(const c of ALL){
     if(c.d>R+1)continue;
     const[x,y]=hexPos(c.q,c.r),un=c.d<=R,occ=G.grid[c.k]!=null;
-    ctx.beginPath();hexPath(ctx,x,y,HS*.95);
-    ctx.strokeStyle=un?(!occ&&hint?'rgba(255,190,120,.42)':'rgba(255,170,100,.2)'):'rgba(255,170,100,.06)';
-    ctx.stroke();
+    const l=un?(!occ&&hint?TR[0]:TR[1]):TR[2];l.push(x,y);
   }
+  TR.forEach((l,i)=>{if(!l.length)return;ctx.beginPath();for(let j=0;j<l.length;j+=2)hexPath(ctx,l[j],l[j+1],HS*.95);ctx.strokeStyle=['rgba(255,190,120,.42)','rgba(255,170,100,.2)','rgba(255,170,100,.06)'][i];ctx.stroke()});
   const FK=focusKey(),FR=FK?rel(FK):null,PV=PREV&&SEL&&SEL.t==='item'?PREV:null;
   if(PV){
     for(const k in PV.out){
@@ -1029,12 +1031,12 @@ function frame(now){
   tick(dt);handleEvents();updFX(dt);
   if(view==='foyer'&&SEL&&SEL.t==='item'){PREVT-=dt;if(!PREV||PREV.id!==SEL.id||PREVT<=0){PREV=computePrev(SEL.id);PREVT=.5;updInfo()}}else PREV=null;
   const lv=lvl();
-  if(Math.random()<.25+lv*.5&&view==='foyer')PT.push({k:0,x:(Math.random()-.5)*HS*1.2,y:-HS*.3,vx:(Math.random()-.5)*10,vy:-(30+Math.random()*50)*(1+lv),l:0,m:1.1+Math.random()*1.4,c:'#ffb45a',s:1.3+Math.random()*1.4});
-  if(view==='foyer'&&P.placed&&Math.random()<Math.min(.5,.04+P.placed*.012)){
+  const parImage=Math.min(3,dt*60);if(Math.random()<(.25+lv*.5)*parImage&&view==='foyer')PT.push({k:0,x:(Math.random()-.5)*HS*1.2,y:-HS*.3,vx:(Math.random()-.5)*10,vy:-(30+Math.random()*50)*(1+lv),l:0,m:1.1+Math.random()*1.4,c:'#ffb45a',s:1.3+Math.random()*1.4});
+  if(view==='foyer'&&P.placed&&Math.random()<Math.min(.5,.04+P.placed*.012)*parImage){
     const ks=Object.keys(P.cells);
     if(ks.length){const k=ks[Math.random()*ks.length|0],c=CK[k],[x,y]=hexPos(c.q,c.r);emitFlow(x,y,ITEMS[G.grid[k]].col)}
   }
-  if(opts.snd&&AC&&Math.random()<.02+lv*.04)crackle(.015+Math.random()*.03);
+  if(opts.snd&&AC&&Math.random()<(.02+lv*.04)*parImage)crackle(.015+Math.random()*.03);
   hudT+=dt;if(hudT>.1){hudT=0;hud()}
   shT+=dt;if(shT>.25){shT=0;if(view==='foyer')updShelf()}
   msT+=dt;if(msT>.6){msT=0;if(view==='cosmos')updMs();if(view==='tree'&&(ninfoT++%2===0))updNInfo()}

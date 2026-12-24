@@ -1,7 +1,7 @@
 /* Reprend les jeux de l'ami depuis une copie de son site : node outils/jeux.mjs <dossier du site NEON GAMES>
    À relancer quand ses jeux changent, puis relire les différences avec git avant de les garder.
    Les copies jouent hors ligne : l'adresse et la clé de sa base sont vidées, rien n'est lu ni écrit chez lui. */
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import { FLUIDE } from './fluidite.mjs';
 const S = process.argv[2], D = path.join(import.meta.dirname, '../public/jeux');
 if (!S || !fs.existsSync(S + '/index.html')) { console.error('Donne le dossier du site NEON GAMES.'); process.exit(1); }
 const PAGES = {
@@ -44,6 +44,7 @@ function resize(){const d=densite();`);
     t = remplace(id, t, "g.fillStyle=me?'#e6c27a':'#e8ecf1';g.fillText(String(q.pseudo)", "g.fillStyle=q.ancien?'#ff8b9a':me?'#e6c27a':'#e8ecf1';if(q.ancien)g.font='italic '+f+'px ui-monospace,Consolas,\"Courier New\",monospace';g.fillText(String(q.pseudo)");
     t = remplace(id, t, "if(SB.url&&score>0){if(save.pseudo){if(score>(save.sub||0))lbPost(score)}else toast('Choisis un pseudo dans Classement pour publier ton score',4)}", "bqScore('ligne',Math.max(best,score));");
   }
+  FLUIDE[id]?.((avant, apres) => { t = remplace(id, t, avant, apres); });
   t = t.replace(/<meta name="claude:search"[^>]*>\n?/g, '');
   if (!/<head>/i.test(t)) throw new Error(id + ' : pas de <head>');
   return t.replace(/<head>/i, '$&\n<script src="../pont.js"></script>');
@@ -56,6 +57,10 @@ for (const [id, f] of Object.entries(PAGES)) {
 const corrige = (f, ...paires) => { const p = `${D}/genesis/src/${f}`; let t = fs.readFileSync(p, 'utf8'); for (const [a, b] of paires) t = remplace(f, t, a, b); fs.writeFileSync(p, t); };
 corrige('main.js', ["'serviceWorker' in navigator &&", 'false &&']);   // pas installé à part : pas de cache à lui
 corrige('data/config.json', ['"debug": true', '"debug": false']);       // pas de boutons de triche
+/* combat à pleine vitesse. Mode économe : plafond à 100, donc une image sur deux sur un écran à 120 (à 60 juste, un écran à 60 en sauterait). La traînée des tirs suit le temps, pas les images */
+corrige('core/Perf.js', ['30 images/s en combat', '60 images/s en combat'], ['return this.low ? 30 : 60;', 'return this.low ? 100 : 0;']);
+corrige('main.js', ['fps: { target: Perf.fps, limit: Perf.fps }', 'fps: { target: 60, limit: Perf.fps }']);
+corrige('combat/CombatFx.js', ['if (++n % 2 === 0) this.spawn', 'const t = performance.now(); if (t - n > 33 && (n = t)) this.spawn']);
 /* une sauvegarde importée ne peut pas glisser du code dans la page */
 corrige('core/SaveManager.js', ["typeof g.uid !== 'string'", '!/^[\\w-]{1,60}$/.test(g.uid)'], ["typeof c.uid !== 'string'", '!/^[\\w-]{1,60}$/.test(c.uid)']);
 const reste = fs.readdirSync(D, { recursive: true }).filter((f) => /\.(html|js|json)$/.test(f) && /[a-z0-9]{20}\.supabase\.co|sb_publishable|onesignal/i.test(fs.readFileSync(path.join(D, f), 'utf8')));

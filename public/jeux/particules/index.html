@@ -148,8 +148,8 @@ function applyPreset(name) {
 applyPreset('normal');
 
 // ---- générateur aléatoire rapide (xorshift32) ----
-let s = 2463534242;
-const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s >>> 0; };
+const graine = new Int32Array([2463534242]);
+const rnd = () => { let s = graine[0]; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; graine[0] = s; return s >>> 2; };
 const rf = () => (rnd() & 0xffff) / 65536; // flottant [0,1[
 
 // ---- tables des matériaux (remplies par initMaterials) ----
@@ -805,10 +805,12 @@ function drift(i, t) {
 function ignite(i, t) { G.flag[i] |= F_BURN; G.life[i] = T.fuelBurn[t]; }
 
 // mise à jour thermique d'une cellule non vide ; renvoie true si la cellule a changé de nature
+let INERTE = new Uint8Array(256);
 function thermalStep(i, x, y, t) {
   const g = G;
-  if (T.fire[t] && g.temp[i] < T.temp0[t]) g.temp[i] = T.temp0[t];
   let tp = g.temp[i];
+  if (INERTE[t] && tp < T.hiT[t] && tp > T.loT[t]) return false;
+  if (T.fire[t] && tp < T.temp0[t]) tp = g.temp[i] = T.temp0[t];
   // changements d'état
   // chaleur latente : la température reste "collée" au seuil pendant que la matière change d'état
   if (tp >= T.hiT[t]) { const to = T.hiTo[t]; if (to >= 0) { if (SIM.latent && T.latent[t] && rf() > 1 / T.latent[t]) g.temp[i] = T.hiT[t]; else { convert(i, to); return true; } } }
@@ -898,6 +900,7 @@ function step(rx0 = 0, ry0 = 0, rx1 = G.W, ry1 = G.H) { // la simulation peut ê
     const rev = (tick + y) & 1, row = y * W;
     for (let k = 0; k < rw; k++) {
       const x = rev ? rx1 - 1 - k : rx0 + k, i = row + x, t = type[i];
+      if (t === EMPTY && temp[i] === AMBIENT) continue;
       // voisin aléatoire (haut, bas, gauche, droite) partagé par conduction et réactions
       const r = rnd() & 3; let n = -1;
       if (r === 0) { if (y > 0) n = i - W; } else if (r === 1) { if (y < H - 1) n = i + W; } else if (r === 2) { if (x > 0) n = i - 1; } else if (x < W - 1) n = i + 1;
@@ -933,11 +936,11 @@ function step(rx0 = 0, ry0 = 0, rx1 = G.W, ry1 = G.H) { // la simulation peut ê
 const pack = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const BGC = [16, 18, 24];
 const GS = 4; // une cellule de lueur = 4x4 cellules
-let ctx, gctx, fctx, cv, gcv, fcv, img, out, gimg, gout, glowBuf, LUT, LUTN, GLOW, GR, GG, GB, W, H, cs, lw, lh;
+let ctx, gctx, fctx, cv, gcv, fcv, img, out, gimg, gout, glowBuf, TCOL, LUT, LUTN, GLOW, GR, GG, GB, W, H, cs, lw, lh;
 const view = { night: false };
 
 function buildLut() {
-  const n = M.n; LUT = new Uint32Array(n * 32); LUTN = new Uint32Array(n * 32); GLOW = new Float32Array(n); GR = new Uint8Array(n); GG = new Uint8Array(n); GB = new Uint8Array(n);
+  const n = M.n; TCOL = Uint8Array.from(M.list, m => m.tcolor ? 1 : 0); LUT = new Uint32Array(n * 32); LUTN = new Uint32Array(n * 32); GLOW = new Float32Array(n); GR = new Uint8Array(n); GG = new Uint8Array(n); GB = new Uint8Array(n);
   for (let t = 0; t < n; t++) {
     const m = M.list[t], [R, Gc, B] = m.color, a = m.var ?? 0, al = m.alpha ?? 1;
     if (m.glow) { GLOW[t] = m.glow[3]; GR[t] = m.glow[0]; GG[t] = m.glow[1]; GB[t] = m.glow[2]; }
@@ -1004,7 +1007,7 @@ function render(after) {
       if (t === 0) { const tp0 = temp[i]; if (tp0 > 60 && useGlow) { out[o] = bg; addGlow(x, y, 255, 120, 40, Math.min(.5, (tp0 - 60) / 900)); } else out[o] = bg; continue; }
       const base = lut[(t << 5) | col[i]], tp = temp[i];
       let gl = GLOW[t];
-      if (tp > 350 || tp < 0 || flag[i] || charge[i] || tint[i] || M.list[t].tcolor) {
+      if (tp > 350 || tp < 0 || flag[i] || charge[i] || tint[i] || TCOL[t]) {
         ga[3] = 0; out[o] = special(i, t, base, ga);
         if (ga[3] > 0) { if (useGlow) addGlow(x, y, ga[0], ga[1], ga[2], ga[3]); gl = 0; }
       } else out[o] = base;
@@ -1863,6 +1866,7 @@ function frame(now) {
 (async () => {
   const data = await loadData();
   initMaterials(data.materials); initReactions(data.reactions);
+  INERTE = Uint8Array.from(M.list, (m, t) => T.fire[t] || T.evap[t] || T.emitMat[t] >= 0 || T.clone[t] || T.lifespan[t] || T.vanish[t] || T.spent[t] || T.hasFuel[t] ? 0 : 1);
   loadSettings(matchMedia('(pointer:coarse)').matches ? 'normal' : 'realiste');
   buildUI(); buildWorldUI(); layout();
   new ResizeObserver(() => { clearTimeout(layout.t); layout.t = setTimeout(layout, 150); }).observe(stage);

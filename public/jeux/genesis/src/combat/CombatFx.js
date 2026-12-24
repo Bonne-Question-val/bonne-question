@@ -107,7 +107,7 @@ export class CombatFx {
     let n = 0;
     this.s.tweens.add({
       targets: p, x: to.x, y: to.y, duration: 200 / this.speed(),
-      onUpdate: () => { if (++n % 2 === 0) this.spawn(() => this.s.add.circle(p.x, p.y, 3, hex(color), 0.7).setDepth(490), { alpha: 0, scale: 0.2 }, 250); },
+      onUpdate: () => { const t = performance.now(); if (t - n > 33 && (n = t)) this.spawn(() => this.s.add.circle(p.x, p.y, 3, hex(color), 0.7).setDepth(490), { alpha: 0, scale: 0.2 }, 250); },
       onComplete: () => { p.destroy(); this.burst(to.x, to.y, color, 4, 12, 2, 250); }
     });
   }
