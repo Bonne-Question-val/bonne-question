@@ -9,11 +9,23 @@ import { eteint, joue, son } from './rempart/sons.js';
 const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, temps = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const TAMPON = 1.6;   // pas gardés d'avance pour absorber les hoquets de la connexion
 
+/* ne touche qu'à ce qui a changé : un bouton remplacé pendant qu'on appuie dessus perdrait le clic, et une rangée reviendrait au début pendant qu'on la fait défiler */
+const modele = document.createElement('template');
+function accorde(a, b) {
+  const l = [...a.childNodes], n = [...b.childNodes];
+  n.forEach((y, i) => {
+    const x = l[i]; if (!x) return a.append(y); if (x.nodeName !== y.nodeName) return x.replaceWith(y); if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; return; } if (x.isEqualNode(y)) return;
+    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && x.nodeName !== 'CANVAS') x.removeAttribute(name); for (const { name, value } of y.attributes) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+    accorde(x, y); if (x.nodeName === 'SELECT') x.value = y.value;
+  });
+  for (const x of l.slice(n.length)) x.remove();
+}
+
 export function monte(zone, { envoie, vif, moi, essai }) {
   let m = null, seq = 0, recus = [], cible = 0, t = 0, avant = 0, v = null, outil = null, choisie = 0, caseVide = null, survol = null, pointe = null, attente = null, onglet = 'defense', cibleJ = -1, entree = 0, pouvoir = null, vise = null, dernierVise = 0, boucle = 0, fini = false, empreintes = {}, demande = 0, R = null, mots = {}, replie = false, annonce = null, tactile = matchMedia('(pointer: coarse)').matches, ecoute = null;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = (s) => zone.querySelector(s), ordre = (...o) => vif({ o: [o] });
   const je = () => m.joueurs.find((j) => j.id === moi) || m.joueurs[0], bossOui = () => m.mode === 'boss' && m.boss === je().i, montre = () => m.terrains[je().vivant ? je().t : regarde()], regarde = () => { const l = m.joueurs.filter((j) => j.vivant); return (l.find((j) => j.i === cibleJ) || l[0] || je()).t; };
-  const met = (sel, html) => { if (mots[sel] === html) return false; mots[sel] = html; const n = $(sel); if (n) n.innerHTML = html; return true; };
+  const met = (sel, html) => { if (mots[sel] === html) return false; mots[sel] = html; const n = $(sel); if (n) { modele.innerHTML = html; accorde(n, modele.content); } return true; };
 
   /* ---- avant la partie : l'hôte choisit le mode */
   function choix() {
@@ -35,7 +47,7 @@ ${c.mode === 'marathon' || c.mode === 'rempart' ? `<section><h2>Difficulté</h2>
     c.addEventListener('pointerleave', () => { survol = null; }); c.addEventListener('contextmenu', (ev) => { ev.preventDefault(); lache(); });
     c.addEventListener('pointerup', (ev) => { if (ev.button) return; const q = lit(ev); if (pointe && Math.abs(q[0] - pointe[0]) + Math.abs(q[1] - pointe[1]) < .6) touche(q); pointe = null; if (tactile) survol = null; });
     c.addEventListener('pointercancel', () => { pointe = null; });
-    taille();
+    taille(); regard?.disconnect(); regard = new ResizeObserver(() => taille()); regard.observe($('.td-scene'));
   }
   const lit = (ev) => { const b = $('.td-terrain').getBoundingClientRect(); return R.vers(ev.clientX - b.left, ev.clientY - b.top); };
   function bouge(ev, oui) {   // la tourelle du Dernier rempart suit le doigt ou la souris
@@ -53,7 +65,7 @@ ${c.mode === 'marathon' || c.mode === 'rempart' ? `<section><h2>Difficulté</h2>
     choisie = 0; outil = null; caseVide = libre && !j.vise ? { x: a, y: b } : null; bas();
   }
   function construis(k, a, b) { const j = je(); if (j.pieces < prixDe(k, j)) { dit(`Il te manque ${pluriel(prixDe(k, j) - j.pieces, 'pièce')}.`); return; } ordre('b', k, a, b); attente = { k, x: a, y: b, t: performance.now() }; if (!maj) outil = null; caseVide = null; bas(); }
-  let maj = false;
+  let maj = false, regard = null;
   function taille() {
     if (!m || !R) return; const s = $('.td-scene'), l = s.clientWidth, h = s.clientHeight; if (l < 50 || h < 50) return; const T = montre(), { w: a, h: b } = plan(T.k), debout = Math.min(l / b, h / a) > Math.min(l / a, h / b);
     R.cadre(T.k, l, h, debout ? 'debout' : 'droit', T.k === 'fort' && (l < 700) ? je().cote : null); $('.td-radar').hidden = !(T.k === 'fort' && l < 700);
@@ -130,10 +142,12 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
     if (m.fin && !fini) { fin(); haut(); cote(); bas(); }
   }
   function recale() { recus = []; const h = performance.now(); if (h - demande > 1500) { demande = h; envoie({ t: 'recale' }); } }
-  let dernierHud = 0;
+  let dernierHud = 0, tour = 0, mini = 0, vueCle = '';
+  const vueChange = () => { const c = montre().k + je().cote; if (c !== vueCle) { vueCle = c; taille(); } };   // un autre terrain ou un autre côté : on recadre
   function image(h) {
     boucle = requestAnimationFrame(image); if (!m) return; avanceM(h); if (!m) return; const T = montre(), j = je();
-    if (h - dernierHud > 125) { dernierHud = h; if (!fini) { haut(); cote(); bas(); cartes(); } taille(); if (annonce && h > annonce.jusqu) { annonce = null; met('.td-dit', ''); } for (const c of zone.querySelectorAll('[data-mini]')) if (c.offsetParent) miniature(c, m.terrains[c.dataset.mini]); const rd = $('.td-radar'); if (rd && !rd.hidden) radar(rd, m, j.cote); }
+    /* un seul petit travail par image, à tour de rôle : à 144 images par seconde, une image n'a que 7 ms */
+    if (h - dernierHud > 24) { dernierHud = h; const q = tour = (tour + 1) % 6; if (q === 5) { const rd = $('.td-radar'); if (T.k === 'fort' && !rd.hidden) radar(rd, m, j.cote); const l = zone.querySelectorAll('[data-mini]'); if (l.length) { const c = l[mini = (mini + 1) % l.length]; miniature(c, m.terrains[c.dataset.mini]); } if (annonce && h > annonce.jusqu) { annonce = null; met('.td-dit', ''); } } else if (!fini) [haut, cote, bas, cartes, vueChange][q](); }
     if (vise && !vise.envoye && h - dernierVise > 110) { dernierVise = h; vise.envoye = true; ordre('w', +vise[0].toFixed(2), +vise[1].toFixed(2), 1); }
     if (attente && h - attente.t > 1500) attente = null;
     let fantome = attente && { ...attente }, q = choisie && T.tours.find((x) => x.i === choisie), sel = q ? { x: q.x, y: q.y, portee: q.k === 'canon' ? 0 : q.s.portee } : caseVide;
@@ -178,7 +192,7 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
       if (!o || !m) return; for (const q of o.o) if (q.s > seq && !recus.some((x) => x.s === q.s)) recus.push(q); recus.sort((a, b) => a.s - b.s); cible = Math.max(cible, o.n);
       if (o.h && empreintes[o.h[0]] !== undefined && empreintes[o.h[0]] !== o.h[1]) { empreintes = {}; if (essai) console.error('écart avec le serveur', o.h[0]); recale(); }
     },
-    quitte() { cancelAnimationFrame(boucle); zone.removeEventListener('click', clic); zone.removeEventListener('change', change); removeEventListener('keydown', touches); removeEventListener('keyup', touches); removeEventListener('resize', taille); eteint(); },
+    quitte() { cancelAnimationFrame(boucle); regard?.disconnect(); zone.removeEventListener('click', clic); zone.removeEventListener('change', change); removeEventListener('keydown', touches); removeEventListener('keyup', touches); removeEventListener('resize', taille); eteint(); },
     /* pour les essais automatiques */
     etat: () => ({ m, t, cible, seq, R, ordre, fini }),
   };
