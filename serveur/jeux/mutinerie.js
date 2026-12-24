@@ -1,7 +1,7 @@
 /* Les règles de Mutinerie. Tout se décide ici : qui est mutin, qui voit qui, qui peut éliminer. Le navigateur n'apprend que ce que son joueur a le droit de savoir.
    Jeu « direct » (voir README) : les déplacements arrivent par recoit(), tic() fait avancer le temps dix fois par seconde, instant() dit ce que chacun voit bouger.
    p : phase (prepa, annonce, jeu, reunion, exil, fin), fin (heure de fin de la phase), j (les joueurs, par identifiant), corps (les épaves), sab (le sabotage en cours). */
-import { ACCUEIL, CHANCES, MAPS, PORTEE, PRES, REGLES, ROLES, TRAPPE, VISION, VITESSE, avance, carte, dedans, maxMutins, passe, regleValable, salleDe, trajet, voit } from '../../public/js/jeux/mutinerie/commun.js';
+import { ACCUEIL, CHANCES, MAPS, PORTEE, PORTEE_VOIX, PRES, REGLES, ROLES, TRAPPE, VISION, VITESSE, avance, carte, dedans, maxMutins, passe, regleValable, salleDe, trajet, voit } from '../../public/js/jeux/mutinerie/commun.js';
 import { COULEURS, tenueValable } from '../../public/js/jeux/mutinerie/tenues.js';
 
 const S = 1000, ANNONCE = 6.5 * S, CRITIQUE = 45 * S, REPOS_SABOTAGE = 25 * S, REPOS_PORTES = 30 * S, ABSENCE = 20 * S, DEPOUILLE = 6 * S, EXIL = 6.5 * S, CACHE = 200 * S, FINALE = 45 * S;
@@ -87,7 +87,16 @@ function vision(p, j) { const b = VISION * (j.mutin ? p.regles.visionM * (cache(
 function apercoit(p, c, j, v) { if (!j.vivant) return true; const d = loin(j, v); return d < 1 || d <= vision(p, j) + .6 && voit(c, j.x, j.z, v.x, v.z, fermees(p)); }
 const invisible = (j, t) => j.trappe || j.role === 'ombre' && j.actif > t;
 
+/* à quel point a entend b : 0 pas du tout, 1 à 5, plus 10 à travers un mur. Vivants et morts ne s'entendent jamais, et une trappe ou l'invisibilité rend muet */
+function entend(p, l, a, b, t) {
+  if (a === b || !a.voix || !b.voix || p.regles.voix === 'discord' || a.absent || b.absent || p.phase === 'annonce') return 0; if (['prepa', 'fin'].includes(p.phase)) return 5; if (a.vivant !== b.vivant) return 0;
+  if (!a.vivant || p.phase !== 'jeu' || p.regles.voix === 'partout') return 5; if (invisible(a, t) || invisible(b, t)) return 0;
+  const mur = !voit(l, a.x, a.z, b.x, b.z, fermees(p)), n = Math.ceil(5 * (1 - loin(a, b) * (mur ? 1.8 : 1) / PORTEE_VOIX)); return n > 0 ? n + (mur ? 10 : 0) : 0;
+}
+
 const GESTES = {
+  /* vocal du jeu : n est le numéro de sa prise, 0 pour partir */
+  voix(p, j, m) { j.voix = Number.isInteger(m.n) && m.n > 0 && m.n < 2 ** 32 && p.regles.voix !== 'discord' ? m.n : 0; },
   /* avant la partie */
   tenue(p, j, m) { if (p.phase !== 'prepa') return; const o = tenueValable(m.tenue); if (liste(p).some((x) => x !== j && x.tenue.couleur === o.couleur)) o.couleur = j.tenue.couleur; j.tenue = o; },
   carte(p, j, m, c) { if (p.phase !== 'prepa' || !MAPS.includes(m.v)) return; if (j.id !== c.hote) return 'Seul l’hôte choisit la carte.'; if (p.carte !== m.v) { p.carte = m.v; for (const x of liste(p)) x.f++; } },
@@ -163,6 +172,8 @@ export default {
   debut(c) { const p = { phase: 'prepa', carte: 'lycee', regles: structuredClone(REGLES), voeux: {}, ordre: c.joueurs.map((x) => x.id), j: Object.fromEntries(c.joueurs.map((x, i) => [x.id, neuf(x, i)])), portes: {}, corps: [], messages: [], echeance: 0 }; p.regles.mutins = Math.min(2, maxMutins(p.ordre.length)); place(p, c); return p; },
   geste(p, id, m, c) { const j = p.j[id]; if (!j || !Object.hasOwn(GESTES, m.g)) return; if (EN_JEU.has(m.g) && (p.phase !== 'jeu' || j.parti)) return; return GESTES[m.g](p, j, m, c); },
   minuteur() {},
+  /* deux joueurs du vocal se mettent en relation : rend l'identifiant du destinataire et le numéro de l'expéditeur */
+  signal(p, id, vers) { const j = p.j[id], x = liste(p)[vers]; return j?.voix && x?.voix && x !== j && p.regles.voix !== 'discord' ? [x.id, j.i] : null; },
   presence(p, c) { for (const j of liste(p)) { const la = c.presents.includes(j.id); if (la) j.absent = 0; else j.absent ||= c.maintenant; } if (p.phase === 'reunion' && p.reunion.etape === 'vote' && tousVote(p, c)) depouille(p, c); },
 
   /* un message du joueur qui ne se garde pas : sa position, ou l'écran qu'il regarde */
@@ -200,6 +211,7 @@ export default {
   /* ce qui bouge sous les yeux de ce joueur. v : [clé, apparence, x, z, direction, marche + 2 fantôme + 4 scanner + 8 presque invisible] ; b : les épaves */
   instant(p, id, c) {
     const j = p.j[id], t = c.maintenant; if (!j) return null; const l = laCarte(p), prepa = p.phase === 'prepa', o = { c: [arrondi(j.x), arrondi(j.z), j.f] };
+    if (j.voix) { o.h = liste(p).map((x) => [x.i, entend(p, l, j, x, t)]).filter((x) => x[1]); o.s = liste(p).filter((x) => entend(p, l, x, j, t)).map((x) => x.i); }
     if (!prepa && p.phase !== 'jeu') return o;
     const montre = (x) => [x.k, x.deguise ?? x.i, arrondi(x.x), arrondi(x.z), x.d, x.m | (!prepa && !x.vivant ? 2 : 0) | (x.scan && p.regles.visibles ? 4 : 0) | (x.role === 'ombre' && x.actif > t ? 8 : 0) | (x.protege > t && (!j.vivant || x === j) ? 16 : 0), x.m ? Math.min(400, Math.max(0, Math.round(t - (x.quand || x.vu)))) : 0];   // le dernier : âge de la position, en ms
     o.v = liste(p).filter((x) => x !== j && !(prepa ? x.absent : x.parti) && (prepa || (x.vivant ? !x.trappe && (!invisible(x, t) || j.mutin || !j.vivant) && apercoit(p, l, j, x) : !j.vivant))).map(montre);
@@ -221,7 +233,7 @@ export default {
   vue(p, id, c) {
     const j = p.j[id], jeu = !['prepa', 'fin'].includes(p.phase), fini = p.phase === 'fin', mort = !!j && !j.vivant && jeu, r = p.reunion, t = c.maintenant;
     const o = { phase: p.phase, fin: p.fin || 0, carte: p.carte, regles: p.regles, hote: c.hote === id, moi: j ? j.i : -1, essai: !!c.essai, presents: p.ordre.filter((x) => c.presents.includes(x)).length,
-      joueurs: liste(p).map((x) => ({ i: x.i, nom: x.nom, tenue: x.tenue, ...(x.id === c.hote ? { hote: 1 } : {}), ...(x.absent ? { absent: 1 } : {}), ...(jeu && !x.vivant && (x.connu || mort) ? { mort: 1 } : {}), ...(x.parti ? { parti: 1 } : {}), ...(jeu && (j?.mutin || cache(p) || mort) && x.mutin ? { mutin: 1 } : {}), ...(fini ? { mutin: x.mutin ? 1 : 0, role: x.role, mort: x.vivant ? 0 : 1, elims: x.elims, faites: x.taches.reduce((s, k) => s + k.n, 0), sur: x.mutin ? 0 : etapes(x) } : {}) })),
+      joueurs: liste(p).map((x) => ({ i: x.i, nom: x.nom, tenue: x.tenue, ...(x.id === c.hote ? { hote: 1 } : {}), ...(x.absent ? { absent: 1 } : {}), ...(x.voix ? { voix: x.voix } : {}), ...(jeu && !x.vivant && (x.connu || mort) ? { mort: 1 } : {}), ...(x.parti ? { parti: 1 } : {}), ...(jeu && (j?.mutin || cache(p) || mort) && x.mutin ? { mutin: 1 } : {}), ...(fini ? { mutin: x.mutin ? 1 : 0, role: x.role, mort: x.vivant ? 0 : 1, elims: x.elims, faites: x.taches.reduce((s, k) => s + k.n, 0), sur: x.mutin ? 0 : etapes(x) } : {}) })),
       messages: p.messages.filter((m) => !m.mort || !j?.vivant || fini) };
     if (p.phase === 'prepa') { if (c.essai) o.voeu = p.voeux[id] || ''; return o; }
     if (fini) return { ...o, gagnants: p.gagnants, raison: p.raison, gagne: !!p.resultats.find((x) => x.joueur === id)?.gagne };

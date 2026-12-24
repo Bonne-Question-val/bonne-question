@@ -127,6 +127,7 @@ async function salle(code) {
     if (m.t === 'erreur') return avis(m.texte);
     if (m.t === 'coupure') { if ($('combien')) $('combien').textContent = 'Connexion perdue, je réessaie…'; else avis('Connexion perdue, je réessaie…'); return; }
     if (m.t === 'vif') { if (table) table.vif = m; try { table?.page?.vif?.(m.v, m.h); } catch (x) { console.error(x); } return; }
+    if (m.t === 'signal') { table?.page?.signal?.(m.de, m.m); return; }
     if (m.t === 'partie') return enJeu(j, m);
     if (m.etat !== 'attente') { etat = m; if (table) majFin(table.fini); return; }
     if (table) { quitteTable(); etat = null; attente(j); }   // l'hôte relance : retour au salon
@@ -141,7 +142,7 @@ async function enJeu(j, m) {
   const t = table = { vues: [m], page: null, fini: false };
   $('page').innerHTML = `<div class="partie"><header><h1>${j.nom}</h1><span id="fin"></span>${boutonVocal('Vocal', 'court')}<a class="lien" href="#accueil">Quitter</a></header><main id="zone"></main></div>`;
   if (!document.querySelector(`link[data-jeu="${j.id}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `js/jeux/${j.id}.css`; l.dataset.jeu = j.id; document.head.append(l); }
-  try { const { monte } = await import(`./jeux/${j.id}.js`); if (table !== t) return; t.page = monte($('zone'), { moi: etat?.moi || moi.id, joueurs: etat?.joueurs || [], essai, envoie: (g) => branchement?.envoie({ t: 'geste', m: g }), vif: (g) => branchement?.envoie({ t: 'vif', m: g }) }); if (essai) globalThis.partie = t.page; montreVues(); if (t.vif) t.page.vif?.(t.vif.v, t.vif.h); }   // le dernier message direct a pu arriver pendant le chargement
+  try { const { monte } = await import(`./jeux/${j.id}.js`); if (table !== t) return; t.page = monte($('zone'), { moi: etat?.moi || moi.id, joueurs: etat?.joueurs || [], essai, envoie: (g) => branchement?.envoie({ t: 'geste', m: g }), vif: (g) => branchement?.envoie({ t: 'vif', m: g }), signale: essai ? null : (vers, m) => branchement?.envoie({ t: 'signal', vers, m }), relais: () => appel('GET', 'relais') }); if (essai) globalThis.partie = t.page; montreVues(); if (t.vif) t.page.vif?.(t.vif.v, t.vif.h); }   // le dernier message direct a pu arriver pendant le chargement
   catch (x) { console.error(x); if (table === t) $('zone').innerHTML = '<p class="attente">Le jeu ne s’est pas chargé. Recharge la page.</p>'; }
 }
 /* toutes les vues, dans l'ordre : un jeu peut n'envoyer que ce qui est nouveau */
