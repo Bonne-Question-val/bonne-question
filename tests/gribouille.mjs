@@ -6,7 +6,7 @@ let ko = 0; const ok = (nom, v, x) => { if (!v) ko++; console.log(v ? 'ok ' : 'K
 if (!process.env.DEJA) spawnSync('node', [R + '/outils/construire.mjs'], { stdio: 'inherit' });
 const sql = spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--file', R + '/serveur/schema.sql'], { cwd: R, env, encoding: 'utf8' }); if (sql.status) { console.log(sql.stdout, sql.stderr); process.exit(1); }
 const journal = fs.openSync(B + '/dev.log', 'w');
-const enfants = [spawn('node', [R + '/tests/faux.mjs'], { env: { ...env, FAUX, SITE: U } }), spawn('node', [W, 'dev', '--local', '--persist-to', B, '--port', PORT, '--inspector-port', '9060', '--var', `DISCORD:http://localhost:${FAUX}`, '--var', 'DISCORD_ID:42', '--var', 'SERVEUR_ID:777', '--var', 'ESSAI:oui'], { cwd: R, env, stdio: ['ignore', journal, journal] })];
+const enfants = [spawn('node', [R + '/tests/faux.mjs'], { env: { ...env, FAUX, SITE: U } }), spawn('node', [W, 'dev', '--local', '--persist-to', B, '--port', PORT, '--inspector-port', '9060', '--var', `DISCORD:http://localhost:${FAUX}`, '--var', 'DISCORD_ID:42', '--var', 'SERVEUR_ID:777'], { cwd: R, env, stdio: ['ignore', journal, journal] })];
 process.on('exit', () => enfants.forEach((p) => p.kill()));
 for (let i = 0; ; i++) { try { if ((await fetch(U)).ok) break; } catch (e) { /* pas encore prêt */ } if (i > 60) { console.log(fs.readFileSync(B + '/dev.log', 'utf8')); process.exit(1); } await dort(500); }
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {}), erreurs = [];
