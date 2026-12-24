@@ -1,5 +1,5 @@
 /* Essai complet du site : vrai serveur local, base neuve, faux Discord, navigateurs. « npm run essai » */
-import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { chromium, devices } from 'playwright'; import { choixVocal } from '../serveur/vocal.js'; import { JEUX, SOLO } from '../public/js/catalogue.js';
+import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { chromium, devices } from 'playwright'; import { choixVocal } from '../serveur/vocal.js'; import { JEUX, SOLO } from '../public/js/catalogue.js'; import { coiffe, decor, feteDu } from '../public/js/fetes.js';
 const R = path.join(import.meta.dirname, '..'), PORT = 8950, FAUX = 8951, U = `http://localhost:${PORT}`, D = R + '/tests/captures/', B = fs.mkdtempSync(os.tmpdir() + '/bq-'), env = { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, W = R + '/node_modules/wrangler/bin/wrangler.js';
 fs.mkdirSync(D, { recursive: true });
 let ko = 0; const ok = (nom, v, x) => { if (!v) ko++; console.log(v ? 'ok ' : 'KO ', nom, v || x === undefined ? '' : JSON.stringify(x)); };
@@ -148,6 +148,13 @@ const m = await neuf('4', { width: 390, height: 800 }); await entre(m); for (con
   ok('aucune page ne dépasse, du téléphone à la 4K', !etroit.length, etroit); ok('le texte grandit sur les grands écrans seulement', corps.slice(0, 4).every((x) => x === 18) && corps[4] > 23 && corps[5] > 35, corps);
   const c4 = await p.locator('#ecran').evaluate((x) => { const r = x.getBoundingClientRect(), q = x.parentElement.getBoundingClientRect(); return { echelle: r.width / x.offsetWidth, bord: Math.abs(r.right - q.right) + Math.abs(r.bottom - q.bottom) }; }); ok('jeu solo agrandi, bord à bord', c4.echelle > 1.9 && c4.bord < 2, c4);
   await p.click('[data-act=grand]'); await p.waitForTimeout(400); ok('plein écran : le jeu reste agrandi', await p.evaluate(() => document.fullscreenElement?.className === 'ecran' && document.getElementById('ecran').getBoundingClientRect().width > innerWidth - 1)); await p.close(); }
+
+/* les fêtes : bons jours, heure de Paris, page restée ouverte à minuit */
+{ const mot = (j) => feteDu(j)?.mot; ok('fêtes à date fixe', mot('2026-12-24') === 'Joyeux Noël' && mot('2026-12-25') === 'Joyeux Noël' && !mot('2026-12-26') && mot('2027-01-01') === 'Bonne année 2027' && mot('2027-01-02') === 'Bonne Question a 2 ans');
+  ok('fêtes qui bougent', ['2027-03-28', '2027-03-29', '2028-04-16', '2029-04-01', '2030-04-21', '2038-04-25'].every((j) => mot(j) === 'Joyeuses Pâques') && mot('2027-02-09') === 'Joyeux Mardi gras' && mot('2028-02-29') === 'Joyeux Mardi gras' && mot('2027-01-03') === 'Bonne galette');
+  let n = 0; for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2032, 0, 1); t += 864e5) { const f = feteDu(new Date(t).toISOString().slice(0, 10)); if (f) { n++; if (/undefined/.test(decor(f) + coiffe(f)) || !f.vannes.length) ko++; } } ok('chaque fête a son décor et sa coiffe', n > 70, n);
+  const p = await neuf(null, { width: 390, height: 800 }); await p.clock.install({ time: new Date('2026-12-23T22:59:30Z') }); await va(p, ''); ok('jour ordinaire : aucun décor', !await p.locator('.ciel, .coiffe, .fete').count());
+  await p.clock.runFor(60_000); ok('minuit à Paris : Noël arrive sans recharger', await attend(p, '.enseigne', /Joyeux Noël/) && await p.locator('.deguise .coiffe').count() === 1); ok('le décor ne gêne ni les clics ni la largeur', await p.evaluate(() => getComputedStyle(document.querySelector('.ciel')).pointerEvents === 'none' && document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: D + 'noel.png' }); await p.close(); }
 
 /* un téléphone : écran d'accueil, borne de l'aim training, jeux qui se jouent debout */
 { const { defaultBrowserType, ...iphone } = devices['iPhone 13'], c = await b.newContext(iphone), p = await c.newPage(); suit(p); p.on('pageerror', (e) => erreurs.push(e.message)); p.setDefaultTimeout(8000); await va(p, '');
