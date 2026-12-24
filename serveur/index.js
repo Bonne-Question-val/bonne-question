@@ -13,6 +13,11 @@ const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { stat
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hasard = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const empreinte = async (t) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+/* Vocal du jeu : par où passent les voix. Avec TURN_ID et TURN_CLE (clé secrète d'un relais Cloudflare), tout passe par le relais et personne ne voit l'adresse IP des autres ; sans, les navigateurs se parlent directement. */
+async function relais(env) {
+  if (env.TURN_ID && env.TURN_CLE) try { const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_ID}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: 'Bearer ' + env.TURN_CLE, 'content-type': 'application/json' }, body: '{"ttl":14400}' }); if (r.ok) return { ...(await r.json()), relais: true }; console.error('relais', r.status); } catch (e) { console.error('relais', e.message); }
+  return { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], relais: false };
+}
 const temoin = (req, nom) => (req.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(nom + '='))?.slice(nom.length + 1) || '';
 const pose = (nom, v, s, chemin = '/') => `${nom}=${v}; Path=${chemin}; Max-Age=${s}; HttpOnly; Secure; SameSite=Lax`;
 const photo = (id, a) => a ? `https://cdn.discordapp.com/avatars/${id}/${a}.png?size=256` : '';
@@ -191,6 +196,7 @@ async function api(req, url, env) {
     await env.DB.prepare('UPDATE joueurs SET tenue = ? WHERE id = ?').bind(o.tenue, j.id).run(); return json({ ok: true });
   }
   if (route === 'POST /lien' && liable(env)) return lie(req, env, j);
+  if (route === 'GET /relais') return json(await relais(env));
   if (route === 'POST /salles') return ouvre(req, env, j);
   const code = codeDe(url);
   if (route === 'GET /salle') { const s = code && await env.DB.prepare('SELECT code, jeu FROM salles WHERE code = ?').bind(code).first(); return s ? json(s) : json({ erreur: 'Aucune partie avec ce code.' }, 404); }
