@@ -1,7 +1,7 @@
 /* Mutinerie, l'écran du jeu. Les règles sont sur le serveur (serveur/jeux/mutinerie.js) ; ici on affiche ce qu'il veut bien dire, et l'on envoie ce que fait le joueur.
    Dessin de la map et des robots : mutinerie/rendu.js. Petits jeux : mutinerie/missions.js. Écrans (vestiaire, règles, plan, réunion, fin) : mutinerie/ecrans.js. */
 import { ACCUEIL, PORTEE, PRES, ROLES, TRAPPE, VITESSE, avance, carte, regard, salleDe } from './mutinerie/commun.js';
-import { developpe, planche, scene2d, trie, vignette, CO, SI } from './mutinerie/rendu.js';
+import { developpe, planche, scene2d, trie, photographie, CO, SI } from './mutinerie/rendu.js';
 import { JEUX, REPARE } from './mutinerie/missions.js';
 import { ecrans } from './mutinerie/ecrans.js';
 import { joue, son } from './mutinerie/sons.js';
@@ -47,7 +47,7 @@ export function monte(zone, { envoie, vif, essai, signale, relais }) {
   }
   function ferme() { const p = panneau; if (!p) return; panneau = null; const n = $('.m-panneau'); n.hidden = true; n.innerHTML = ''; try { p.quitte?.(); } catch (y) { console.error(y); } voile.focus({ preventScroll: true }); }
   /* dessine les portraits demandés dans un morceau de page : <canvas data-j="numéro du joueur"> ou <canvas data-tenue="…"> */
-  function habille(racine) { for (const c of racine.querySelectorAll('canvas[data-j],canvas[data-tenue]')) { const q = c.dataset.tenue ? JSON.parse(c.dataset.tenue) : v.joueurs[c.dataset.j]?.tenue; if (!q) continue; const s = vignette(q); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); } }
+  function habille(racine) { for (const c of racine.querySelectorAll('canvas[data-j],canvas[data-tenue]')) { const q = c.dataset.tenue ? JSON.parse(c.dataset.tenue) : v.joueurs[c.dataset.j]?.tenue; if (q) photographie(c, q); } }
 
   /* ---- ce que l'on peut faire ici */
   function cherche() {
