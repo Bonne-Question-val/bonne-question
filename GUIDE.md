@@ -55,6 +55,8 @@ La marche à suivre est dans [README.md](README.md#ajouter-un-mini-jeu). En bref
 | `public/js/jeux/patate.js` et `patate.css` | Ce que le joueur voit |
 | `public/js/jeux/patate.essai.js` | Des robots, pour y jouer seul avec `npm run jouer` |
 
+Le jeu doit rester fluide : la liste à suivre est dans [README.md](README.md#fluidité).
+
 Mets d'abord `ouvert: 'essai'` : le jeu est jouable avec `npm run jouer`, mais personne ne peut le lancer sur le vrai site. Quand il est prêt, passe à `ouvert: true`.
 
 Un jeu solo tout fait, dans une seule page, est plus simple : ajoute-le dans `outils/jeux.mjs` s'il vient de NEON GAMES, sinon dans `public/jeux/<nom>/index.html`, avec une image `public/jeux/images/<nom>.webp` et une entrée dans `SOLO`.

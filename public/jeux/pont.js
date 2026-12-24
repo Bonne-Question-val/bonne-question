@@ -37,6 +37,22 @@
     port1.onmessage = ({ data }) => { clearTimeout(trop); port1.close(); if (data.lignes) oui(data.lignes.map((x) => ({ pseudo: x.nom, score: x.score, ancien: !x.id, toi: x.toi }))); else non(new Error(data.erreur)); };
     parent.postMessage({ bq: 'classement', jeu, record }, '*', [port2]);
   });
+  /* dessine moins fin quand l'appareil peine : change(k) reçoit la nouvelle finesse, de 1 à 0,56. Si ça n'accélère pas (écran ou batterie bridés à 30 images), on revient en arrière et on n'y touche plus. */
+  window.bqFinesse = (change) => {
+    let k = 1, avant = 1, lent = 0, suite = 0, duree = 0, images = 0, der = 0;
+    const pas = (t) => {
+      const ms = t - der; der = t;
+      if (document.hidden || ms > 250) duree = images = 0;
+      else if (images++, (duree += ms) >= 800) {
+        const m = duree / images; duree = images = 0;
+        if (lent && m > lent * .88) { change(avant); return; }
+        lent = 0; suite = m > 21 ? suite + 1 : 0;   // trois mesures lentes de suite : un simple accroc au chargement ne compte pas
+        if (suite === 3) { if (k * .75 < .5) return; suite = 0; lent = m; avant = k; change(k *= .75); }
+      }
+      requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+  };
   /* fin de partie : enregistre le score sans rien afficher. Sans compte, il reste seulement dans le navigateur. */
   window.bqScore = (jeu, record) => { if (record > 0) window.bqClassement(jeu, record).catch(() => {}); };
 })();
