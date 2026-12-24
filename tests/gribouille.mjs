@@ -55,7 +55,8 @@ await Promise.all(la.map(async (p) => { const rang = await p.evaluate(() => [...
 await Promise.all(la.map(async (p) => { await p.waitForSelector('.g-feuille'); await trait(p, [.3, .5], [.7, .5]); await p.click('[data-g=fini]'); }));
 /* relire */
 await Promise.all(la.map((p) => p.waitForSelector('.g-relit'))); ok('seul l’hôte tourne les pages', await hote.locator('[data-g=suite]').count() === 1 && await deux.locator('[data-g=suite]').count() === 0);
-const tourne = async (p) => { const avant = await p.locator('.g-page').last().getAttribute('data-page').catch(() => ''); await p.click('[data-g=suite]'); for (let i = 0; i < 50 && await p.locator('.g-page').last().getAttribute('data-page', { timeout: 200 }).catch(() => '') === avant; i++) await dort(60); };
+/* attend la page suivante, ou le vote : une lecture trop lente ne compte pas pour une page tournée, sinon le clic suivant passe pour un double clic */
+const tourne = async (p) => { const avant = await p.locator('.g-page').last().getAttribute('data-page'); await p.click('[data-g=suite]'); await p.waitForFunction((x) => document.querySelector('.g-vote') || ![x, undefined].includes([...document.querySelectorAll('.g-page')].at(-1)?.dataset.page), avant); };
 for (let i = 0; i < 2; i++) await tourne(hote); ok('dessin reconnu', await attend(deux, '.g-rouleau', /Reconnu du premier coup/)); await dort(3000); await deux.screenshot({ path: D + 'gribouille-histoire.png' });
 await deux.reload(); await deux.waitForSelector('.g-relit'); ok('retour pendant la relecture : les pages lues sont là', await deux.locator('.g-page').count() === 3);
 await hote.goto(U + '/#accueil'); ok('l’hôte s’en va : le suivant tourne les pages', await (async () => { for (let i = 0; i < 150; i++) { for (const p of [deux, trois, quatre]) if (await p.locator('[data-g=suite]').count()) return true; await dort(100); } })());
