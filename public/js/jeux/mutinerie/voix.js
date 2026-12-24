@@ -34,9 +34,9 @@ export function vocal({ envoie, signale, relais, change }) {
     volume_(x) { volume = x; for (const a of autres.values()) regle(a); },
     sort() { retenu = null; quitte(); },
     /* la liste des joueurs a changé */
-    vue(v) { moi = v.moi; joueurs = v.joueurs; if (v.regles.voix === 'discord' || moi < 0) { if (n) quitte(); return; } if (n && joueurs[moi].voix !== n) envoie({ g: 'voix', n }); relie(); if (v.phase === 'fin') o.niveaux({ h: joueurs.filter((j) => j.voix).map((j) => [j.i, 5]), s: joueurs.map((j) => j.i) }); if (retenu && !n) { const r = retenu; retenu = null; o.entre(r.micro).then(() => { if (r.micro && !r.ouvert) o.bascule(); }); } },
+    vue(v) { moi = v.moi; joueurs = v.joueurs; if (v.regles.voix === 'discord' || moi < 0) { if (n) quitte(); return; } if (n && joueurs[moi].voix !== n) envoie({ g: 'voix', n }); relie(); if (v.phase === 'fin') o.niveaux({ h: joueurs.filter((j) => j.voix).map((j) => [j.i, 5]), q: joueurs.map((j) => j.i) }); if (retenu && !n) { const r = retenu; retenu = null; o.entre(r.micro).then(() => { if (r.micro && !r.ouvert) o.bascule(); }); } },
     /* h : qui j'entends, et à quel point ; s : qui m'entend */
-    niveaux({ h, s }) { su = { h, s }; if (n) for (const a of autres.values()) applique(a); },
+    niveaux({ h, q }) { su = { h, s: q }; if (n) for (const a of autres.values()) applique(a); },
     async signal(i, m) {
       if (!n || !glace || !joueurs[i] || m.a !== n) return; let a = autres.get(i); if (m.d?.type === 'offer' && a && a.numero !== m.n) { jette(a); a = null; } if (!a) { if (m.d?.type !== 'offer' || i > moi) return; a = cree(i, m.n); }
       try {

@@ -211,7 +211,7 @@ export default {
   /* ce qui bouge sous les yeux de ce joueur. v : [clé, apparence, x, z, direction, marche + 2 fantôme + 4 scanner + 8 presque invisible] ; b : les épaves */
   instant(p, id, c) {
     const j = p.j[id], t = c.maintenant; if (!j) return null; const l = laCarte(p), prepa = p.phase === 'prepa', o = { c: [arrondi(j.x), arrondi(j.z), j.f] };
-    if (j.voix) { o.h = liste(p).map((x) => [x.i, entend(p, l, j, x, t)]).filter((x) => x[1]); o.s = liste(p).filter((x) => entend(p, l, x, j, t)).map((x) => x.i); }
+    if (j.voix) { o.h = liste(p).map((x) => [x.i, entend(p, l, j, x, t)]).filter((x) => x[1]); o.q = liste(p).filter((x) => entend(p, l, x, j, t)).map((x) => x.i); }
     if (!prepa && p.phase !== 'jeu') return o;
     const montre = (x) => [x.k, x.deguise ?? x.i, arrondi(x.x), arrondi(x.z), x.d, x.m | (!prepa && !x.vivant ? 2 : 0) | (x.scan && p.regles.visibles ? 4 : 0) | (x.role === 'ombre' && x.actif > t ? 8 : 0) | (x.protege > t && (!j.vivant || x === j) ? 16 : 0), x.m ? Math.min(400, Math.max(0, Math.round(t - (x.quand || x.vu)))) : 0];   // le dernier : âge de la position, en ms
     o.v = liste(p).filter((x) => x !== j && !(prepa ? x.absent : x.parti) && (prepa || (x.vivant ? !x.trappe && (!invisible(x, t) || j.mutin || !j.vivant) && apercoit(p, l, j, x) : !j.vivant))).map(montre);
