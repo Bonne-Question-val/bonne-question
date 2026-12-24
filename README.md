@@ -80,9 +80,13 @@ Un choix de l'hôte dans le salon se déclare dans `catalogue.js` : `reglage: { 
 | `public/js/jeux/mutinerie/commun.js` | Rôles, réglages, déplacements, vision, chemins |
 | `public/js/jeux/mutinerie.js`, `mutinerie/ecrans.js`, `mutinerie/missions.js` | La partie, les écrans par-dessus, les petits jeux |
 | `public/js/jeux/mutinerie/tenues.js`, `robots.js`, `rendu.js` | Les cosmétiques, leurs formes, l'affichage |
+| `public/js/jeux/mutinerie/suivi.js` | Lisse les déplacements des autres, même avec une connexion irrégulière |
+| `public/js/jeux/mutinerie/voix.js` | Le vocal du jeu, au choix de l'hôte : les voix vont d'un navigateur à l'autre, et seulement vers ceux que le serveur autorise à entendre |
 | `outils/mutinerie/maps.js` | Les trois maps : salles, décor, missions, trappes |
 
 Après un changement dans `maps.js` : `node outils/mutinerie/maps.mjs` (ou avec un seul nom de map) refait les images et la grille, et signale une mission inaccessible. Essais : `npm run essai-mutinerie` (règles, missions, vrai serveur) et `npm run essai-mutinerie-ecrans` (parties contre les robots, tailles d'écran).
+
+Vocal : sans réglage, les navigateurs se parlent directement, et un joueur curieux peut voir l'adresse IP des autres. Avec un relais Cloudflare (Realtime, serveur TURN), poser les secrets `TURN_ID` et `TURN_CLE` sur le Worker (`npx wrangler secret put …`) : tout passe alors par le relais. Essai : `npm run essai-mutinerie-vocal`.
 
 ## Les jeux de NEON GAMES
 

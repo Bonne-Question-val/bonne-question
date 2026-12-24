@@ -42,6 +42,10 @@ export function ecrans(jeu) {
     const r = structuredClone(v().regles); if (d.regle) r[d.regle] = JSON.parse(ev.target.value); else r.roles[d.pouvoir] = JSON.parse(ev.target.value); pref.regles = r; jeu.garde();
   }
   jeu.zone.addEventListener('change', change);
+  function vocal() {
+    const V = jeu.V, off = !jeu.signale; jeu.ouvre({ titre: 'Vocal du jeu', classe: 'm-petit', id: 'vocal', html: off ? '<p>Ici, les autres joueurs sont des robots : ils n’ont rien à dire. Le vocal marche sur le vrai site, à plusieurs.</p>' : !V.possible ? '<p>Ton navigateur ne sait pas faire de vocal. Reste sur Discord.</p>' : `<p>${v().regles.voix === 'proche' ? 'Plus un robot est loin, moins tu l’entends, et les murs étouffent. Les fantômes ne parlent qu’entre eux.' : 'Tout le monde s’entend, où que l’on soit. Les fantômes ne parlent qu’entre eux.'}</p>${V.faute ? `<p class="m-faute" role="alert">${V.faute}</p>` : ''}${V.la ? `<p>${V.lies ? `Relié à ${V.lies} joueur${V.lies > 1 ? 's' : ''}.` : 'En attente des autres…'}</p><label class="m-volume">Volume des voix <input type="range" min="0" max="2" step="0.1" value="${V.volume}" data-volume></label><p><button class="bouton rouge" data-e="micro">${V.ouvert ? 'Couper mon micro' : 'Ouvrir mon micro'}</button> <button class="bouton" data-e="sorsVocal">Quitter le vocal</button></p>` : `<ul class="m-avis"><li>Coupe-toi sur Discord pendant la partie, sinon on t’entendra deux fois.</li><li>Un casque évite l’écho.</li><li>Les voix ne sont jamais enregistrées. Sans relais, elles vont directement d’un joueur à l’autre, et une personne douée peut alors voir ton adresse IP.</li></ul><p><button class="bouton rouge" data-e="entreVocal" data-k="1">Rejoindre avec mon micro</button> <button class="bouton" data-e="entreVocal" data-k="0">Écouter seulement</button></p>`}` });
+  }
+  jeu.zone.addEventListener('input', (q) => { if (q.target.dataset.volume !== undefined) jeu.V.volume_(+q.target.value); });
   function reglages() { jeu.ouvre({ titre: 'Affichage et sons', classe: 'm-petit', html: `<div class="m-regles une"><label><span><b>Montrer</b> Ce que tu vois au-dessus des robots, sur ton écran seulement</span><select data-pref="couleurs"><option value="0" ${pref.couleurs ? '' : 'selected'}>Les pseudos</option><option value="1" ${pref.couleurs ? 'selected' : ''}>Seulement les couleurs</option></select></label><label><span><b>Sons</b></span><select data-pref="son"><option value="1" ${pref.son ? 'selected' : ''}>Oui</option><option value="0" ${pref.son ? '' : 'selected'}>Non</option></select></label></div>
 <h3>Commandes</h3><dl class="m-touches"><dt>ZQSD ou flèches</dt><dd>Se déplacer. À la souris : garder le clic enfoncé. Au doigt : glisser sur la map.</dd><dt>E ou Espace</dt><dd>Utiliser, faire une mission</dd><dt>R</dt><dd>Signaler une épave</dd><dt>Tab ou M</dt><dd>Plan</dd><dt>C</dt><dd>Pouvoir</dd><dt>F</dt><dd>Éliminer (mutins)</dd><dt>X</dt><dd>Saboter (mutins)</dd><dt>V</dt><dd>Trappe</dd><dt>Entrée</dt><dd>Écrire un message</dd></dl>` }); }
 
@@ -99,12 +103,12 @@ export function ecrans(jeu) {
   }
   const CLICS = {
     onglet(k) { onglet = k; rayon(); $('.m-rayon').scrollTop = 0; }, piece(k) { met(essaie(onglet, k)); }, ensemble(k) { met({ ...(k ? ENSEMBLES[k][1] : TENUE), couleur: jeu.moi().tenue.couleur }); }, hasard() { met({ ...Object.fromEntries(Object.entries(COSMETIQUES).map(([k, q]) => [k, au(Object.keys(q.choix))])), couleur: jeu.moi().tenue.couleur }); },
-    carte(k) { envoie({ g: 'carte', v: k }); pref.carte = k; jeu.garde(); jeu.ferme(); }, defaut() { envoie({ g: 'regle', toutes: REGLES }); delete pref.regles; jeu.garde(); }, ouvre(k) { E[k](); }, lance() { envoie({ g: 'lance' }); },
+    carte(k) { envoie({ g: 'carte', v: k }); pref.carte = k; jeu.garde(); jeu.ferme(); }, defaut() { envoie({ g: 'regle', toutes: REGLES }); delete pref.regles; jeu.garde(); }, ouvre(k) { E[k](); }, lance() { envoie({ g: 'lance' }); }, entreVocal(k) { jeu.V.entre(k === '1').then(() => { if (jeu.V.la && !jeu.V.faute) jeu.ferme(); }); }, micro() { jeu.V.bascule(); }, sorsVocal() { jeu.V.sort(); jeu.ferme(); },
     sabote(k) { envoie({ g: 'sabote', quoi: k }); }, portes(k) { envoie({ g: 'sabote', quoi: 'portes', salle: k }); }, urgence() { envoie({ g: 'urgence' }); }, copie(k) { envoie({ g: 'pouvoir', i: +k }); joue.pouvoir(); jeu.ferme(); },
     vise(k) { choix = k === '' ? null : k === 'passe' ? k : +k; joue.clic(); reunion(); }, vote(k) { envoie({ g: 'vote', pour: k === 'passe' ? k : +k }); choix = null; joue.vote(); reunion(); }, volet(k) { ongletR = k; cleReunion = ''; reunion(); },
   };
   const E = {
-    vestiaire, carte: choisit, regles, reglages, plan: montrePlan, registre, constantes, cameras, urgence, copie, mort,
+    vocal, vestiaire, carte: choisit, regles, reglages, plan: montrePlan, registre, constantes, cameras, urgence, copie, mort,
     clic(b) { if (b.dataset.e && !b.disabled) CLICS[b.dataset.e]?.(b.dataset.k); },
     vue(avant) {
       const n = v(), neuf = avant?.phase !== n.phase; accueil();

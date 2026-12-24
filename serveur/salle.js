@@ -45,9 +45,13 @@ export class Salle extends DurableObject {
   async webSocketMessage(w, brut) {
     if (typeof brut !== 'string' || brut.length > GESTE) return;
     let m; try { m = JSON.parse(brut); } catch (e) { return; }
-    if (m?.t !== 'geste' && brut.length > 2000) return;
+    if (m?.t !== 'geste' && brut.length > (m?.t === 'signal' ? 12_000 : 2000)) return;
     const s = await this.lit(), moi = w.deserializeAttachment(); if (!s || !m || moi.remplace) return;
     if (m.t === 'vif') { if (s.etat === 'partie' && this.regles(s).direct) { const p = await this.enDirect(s); if (p) this.regles(s).recoit(p, moi.id, m.m, this.contexte(s)); } return; }
+    if (m.t === 'signal') {   // vocal du jeu : fait passer un message d'un navigateur à l'autre, sans rien garder
+      const f = Math.floor(Date.now() / 10_000); if (this.fenetre !== f) { this.fenetre = f; this.signaux = {}; } if ((this.signaux[moi.id] = (this.signaux[moi.id] || 0) + 1) > 500 || s.etat === 'attente') return;
+      const p = await this.partie(), q = p && this.regles(s).signal?.(p, moi.id, m.vers); if (q) for (const { w: x, id } of this.presents()) if (id === q[0]) x.send(JSON.stringify({ t: 'signal', de: q[1], m: m.m })); return;
+    }
     const erreur = (texte) => w.send(JSON.stringify({ t: 'erreur', texte }));
     if (m.t === 'geste') {
       if (s.etat !== 'partie') return;

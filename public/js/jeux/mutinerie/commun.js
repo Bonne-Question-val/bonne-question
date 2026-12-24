@@ -1,7 +1,7 @@
 /* Mutinerie : ce que le serveur, la page et les robots ont en commun. Les réglages, les pouvoirs, la grille des maps, la vue et les chemins. */
 import CARTES from './cartes.js';
 
-export const VITESSE = 6.2, PORTEE = { courte: 1.5, moyenne: 2.1, longue: 2.9 }, VISION = 7.5, PRES = 2.3;
+export const VITESSE = 6.2, PORTEE = { courte: 1.5, moyenne: 2.1, longue: 2.9 }, VISION = 7.5, PORTEE_VOIX = 10, PRES = 2.3;
 export const MAPS = ['lycee', 'centrale', 'vaisseau'];
 export const ACCUEIL = { lycee: 'accueilLycee', centrale: 'accueilCentrale', vaisseau: 'accueilVaisseau' };
 export const TRAPPE = 1.6;
@@ -22,6 +22,7 @@ export const ROLES = {
 export const REGLAGES = [
   { titre: 'Partie', lignes: [
     ['mode', 'Mode de jeu', [['classique', 'Classique'], ['cache', 'Cache-cache']], 'classique'],
+    ['voix', 'Vocal', [['discord', 'Discord'], ['proche', 'Du jeu, selon la distance'], ['partout', 'Du jeu, partout']], 'discord'],
     ['mutins', 'Nombre de mutins', [[1, '1'], [2, '2'], [3, '3']], 1],
     ['vitesse', 'Vitesse des robots', [[.75, '0,75'], [1, '1'], [1.25, '1,25'], [1.5, '1,5']], 1],
     ['visionE', 'Vision de l’équipage', [[.5, '0,5'], [.75, '0,75'], [1, '1'], [1.25, '1,25'], [1.5, '1,5'], [2, '2']], 1],
