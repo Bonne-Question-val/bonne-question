@@ -121,7 +121,7 @@ function propose(m, j) {
 const N = (m) => NIVEAUX[m.niv] || NIVEAUX.moyen;
 function arrive(m, T, k, c, plus = {}) {
   const b = ENNEMIS[k], n = m.mode === 'boss' ? 1 + (m.n - m.debut) / 190 : Math.max(1, m.vague), gens = m.mode === 'envoyeur' ? 1 : m.joueurs.length - (m.mode === 'boss' ? 1 : 0);
-  let pv = b.pv * force(n) * (m.mode === 'boss' ? m.rage : 1) * (m.defi?.pv || 1) * N(m).pv * (gens > 1 ? .55 + .45 * gens : 1);
+  let pv = b.pv * force(n) * (m.mode === 'boss' ? m.rage : 1) * (m.defi?.pv || 1) * N(m).pv * (gens > 1 ? .55 + .45 * Math.min(gens, 4) + (m.niv && m.mode !== 'rempart' || m.mode === 'jour' ? .22 : .45) * Math.max(0, gens - 4) : 1);
   if (m.mode === 'envoyeur' && n > 11) pv *= 1 + .16 * (n - 11);
   if (m.mode === 'rempart') pv *= [0, .28, .8, 1.03, 1.3][m.joueurs.length] || 1.3; if (T.k === 'escargot') pv *= 1.25;
   const d = plus.d || 0, [x, y] = ou(plan(T.k).chemins[c], d);
@@ -221,11 +221,14 @@ function pense(m, j) {
   if (j.stock && alea(m) < .25) { const v = m.joueurs.filter((x) => x.vivant && x !== j), k = Object.keys(j.envoi).filter((x) => RENVOIS[x].prix <= j.stock); if (v.length && k.length) return fait('r', tire(m, k), tire(m, v).i); }
   if (m.mode === 'rempart' && T.vies < 60 && j.pieces >= 60 && alea(m) < .3) return fait('h');
   if (j.beku <= m.n && T.ennemis.length > 7) { const e = T.ennemis[0]; return fait('k', e.x, e.y); }
-  const miennes = T.tours.filter((t) => t.j === j.i), envie = miennes.length < 22 ? ENVIES.filter((k) => !interdit(m, k))[miennes.length % ENVIES.filter((k) => !interdit(m, k)).length] : null;
+  /* à côté d'une vraie personne, un robot reste poli : il attend un peu, garde peu de tours et lui laisse les six meilleures cases libres */
+  const la = m.joueurs.filter((x) => x.vivant && x.t === j.t && !(m.mode === 'boss' && x.i === m.boss)), poli = la.some((x) => !x.ia), voisin = la.some((x) => !x.ia && (m.mode !== 'rempart' || x.cote === j.cote)), limite = poli ? Math.max(2, Math.floor(14 / la.filter((x) => x.ia).length)) : 22;
+  if (poli && !m.vague && m.n < 90) return;
+  const miennes = T.tours.filter((t) => t.j === j.i && t.k !== 'canon'), envie = miennes.length < limite ? ENVIES.filter((k) => !interdit(m, k))[miennes.length % ENVIES.filter((k) => !interdit(m, k)).length] : null;
   const haut = miennes.filter((t) => t.n < 4 && t.k !== 'relais').sort((a, b) => b.s.degats / b.s.cadence - a.s.degats / a.s.cadence || a.i - b.i)[Math.floor(alea(m) * 3)];
-  if (haut && miennes.length > 3 && (miennes.length > m.vague * .7 + 3 || !envie)) { if (j.pieces >= prixHausse(haut, j)) fait('u', haut.i, alea(m) < .5 ? 0 : 1); return; }
+  if (haut && (!envie || miennes.length > 3 && miennes.length > m.vague * .7 + 3)) { if (j.pieces >= prixHausse(haut, j)) fait('u', haut.i, alea(m) < .5 ? 0 : 1); return; }
   if (!envie || j.pieces < prixDe(envie, j)) return;
-  const pris = new Set(T.tours.map((t) => t.x + ',' + t.y)), note = (c) => m.mode === 'rempart' ? c.n[j.cote * 2] + c.n[j.cote * 2 + 1] : c.t, l = P.notes.filter((c) => !pris.has(c.x + ',' + c.y) && note(c) > 1).sort((a, b) => note(b) - note(a) || a.x - b.x || a.y - b.y).slice(0, 4);
+  const pris = new Set(T.tours.map((t) => t.x + ',' + t.y)), note = (c) => m.mode === 'rempart' ? c.n[j.cote * 2] + c.n[j.cote * 2 + 1] : c.t, l = P.notes.filter((c) => !pris.has(c.x + ',' + c.y) && note(c) > 1).sort((a, b) => note(b) - note(a) || a.x - b.x || a.y - b.y).slice(voisin ? 6 : 0, voisin ? 12 : 4);
   if (l.length) { const c = tire(m, l); fait('b', envie, c.x, c.y); }
 }
 
