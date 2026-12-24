@@ -221,10 +221,11 @@ rpc('register_player',{p_id:pid,p_pseudo:v}).then(ok).catch(function(err){$('nb'
 if(/pseudo_pris/.test(s))$('ne').textContent='Ce pseudo est déjà pris, choisis-en un autre.';else if(/pseudo_invalide/.test(s))$('ne').textContent='Pseudo invalide.';else ok()})}
 function submit(){if(!nick||!score)return;rpc('submit_score',{p_id:pid,p_pseudo:nick,p_score:score,p_lvl:maxL}).catch(function(e){console.error('submit_score',e)})}
 function showLB(){lock=true;$('lb').classList.add('on');var L=$('ll');
-if(!SB_URL){L.innerHTML='<p>Classement en ligne non configuré.<br>Ton record local : <b>'+best.toLocaleString('fr-FR')+'</b></p>';return}
+
 L.textContent='Chargement…';
-fetch(SB_URL+'/rest/v1/scores?select=pseudo,score,lvl&score=gt.0&order=score.desc&limit=50',{headers:hd({})}).then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d)){L.textContent='Erreur : '+((d&&(d.message||d.hint))||'réponse inattendue');return}if(!d.length){L.textContent='Aucun score pour le moment.';return}
-L.innerHTML=d.map(function(x,i){var lv=x.lvl||0;ensure(lv);return'<div class="row'+(x.pseudo===nick?' me':'')+'"><span>'+(i+1)+'</span><span>'+esc(x.pseudo)+'</span><span>'+Number(x.score).toLocaleString('fr-FR')+'</span><span>'+fmt(V[lv])+'</span></div>'}).join('')}).catch(function(){L.textContent='Connexion impossible : vérifie SB_URL et SB_KEY.'})}
+var note='<p>Scores faits sur NEON GAMES.<br>Ton record ici : <b>'+best.toLocaleString('fr-FR')+'</b></p>';
+bqClassement('gelee').then(function(d){if(!d.length){L.textContent='Aucun score pour le moment.';return}
+L.innerHTML=note+d.map(function(x,i){return'<div class="row'+(x.pseudo===nick?' me':'')+'"><span>'+(i+1)+'</span><span>'+esc(x.pseudo)+'</span><span>'+Number(x.score).toLocaleString('fr-FR')+'</span></div>'}).join('')}).catch(function(e){L.innerHTML=note;L.firstChild.prepend(e.message,document.createElement('br'))})}
 function hideLB(){$('lb').classList.remove('on');lock=$('nick').classList.contains('on')}
 $('nb').onclick=saveNick;$('ni').onkeydown=function(e){if(e.key==='Enter')saveNick()};
 $('lbb').onclick=showLB;$('go2').onclick=showLB;$('lc').onclick=hideLB;

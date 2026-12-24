@@ -110,6 +110,11 @@ function joue(id) {
   $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe>${j.debout ? '<div class="tourne"><img src="images/gamer-petit.webp" alt=""><p>Tourne ton téléphone, ce jeu se joue debout.</p><button class="lien" data-act="couche">Jouer quand même</button></div>' : ''}</div></div>`; taille();
   $('ecran').addEventListener('load', () => $('ecran')?.contentWindow.focus());   // les touches vont tout de suite au jeu
 }
+/* Bubble Merge et Ligne demandent leur classement à cette page (bqClassement, dans jeux/pont.js) */
+addEventListener('message', async (ev) => {
+  const jeu = ev.data?.bq === 'classement' && ev.source === $('ecran')?.contentWindow && SOLO.find((x) => x.classe && x.id === ev.data.jeu); if (!jeu || !ev.ports[0]) return;
+  ev.ports[0].postMessage(!moi ? { erreur: 'Connecte-toi avec Discord pour voir le classement.' } : await appel('GET', 'ancien?jeu=' + jeu.id).then((o) => ({ lignes: o.lignes }), (x) => ({ erreur: x.message })));
+});
 
 /* ---- la salle Soirée, derrière sa porte au néon */
 const PORTE = `<a class="porte" href="#soiree"><svg viewBox="0 0 230 300" aria-hidden="true"><path d="M22 300V34Q22 12 44 12H186Q208 12 208 34V300" fill="none" stroke="#ff2140" stroke-width="7"/><path d="M38 300V42Q38 28 52 28H178Q192 28 192 42V300Z" fill="#050203"/><path d="M38 300V42Q38 28 52 28H64V300Z" fill="#ff2140"/><path d="M64 28L64 300L166 284V46Z" fill="#2a0711"/><path d="M80 66L150 74V148L80 152Z" fill="none" stroke="#ff8b9a" stroke-width="4"/><path d="M97 88L115 110L133 91M115 110V131M103 132L127 131" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="153" cy="180" r="6" fill="#fff"/></svg><span><strong>Soirée</strong><span>Jeux à boire et casino, derrière la porte. Réservé aux majeurs.</span></span></a>`;

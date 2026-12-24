@@ -99,7 +99,7 @@ Bubble Merge range un identifiant secret dans le navigateur, sous l'adresse de s
 
 Éteint si `LIEN_PAGE` ou `LIEN_BASE` est vide dans `wrangler.jsonc`, ou si `LIEN_CLE` (la clé publique de cette base) n'est pas posée (`npx wrangler secret put LIEN_CLE`).
 
-Les mêmes réglages servent à montrer les classements de Bubble Merge et de Ligne, lus dans cette base et copiés dans notre table `anciens`, qui prend le relais si la sienne disparaît (`ancienClassement` dans `serveur/index.js`).
+Les mêmes réglages servent à montrer les classements de Bubble Merge et de Ligne, lus dans cette base et copiés dans notre table `anciens`, qui prend le relais si la sienne disparaît (`ancienClassement` dans `serveur/index.js`). Ils s'affichent sur la borne, dans la page Classements et dans les deux jeux, qui les demandent au site par `public/jeux/pont.js`.
 
 ## Mettre en ligne
 

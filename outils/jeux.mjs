@@ -23,6 +23,20 @@ function fluide(ms){if(lent<0)return;if(document.hidden||ms>250){duree=images=0;
 function resize(){const d=densite();`);
     t = remplace(id, t, 'function loop(n){\n', 'function loop(n){\n  fluide(n-last);\n');
   }
+  /* Le classement, dans le jeu : demandé à notre site par pont.js, jamais à la base de l'ami. Les parties jouées ici n'y entrent pas. */
+  if (id === 'gelee') {
+    t = remplace(id, t, `if(!SB_URL){L.innerHTML='<p>Classement en ligne non configuré.<br>Ton record local : <b>'+best.toLocaleString('fr-FR')+'</b></p>';return}`, '');
+    t = remplace(id, t, `fetch(SB_URL+'/rest/v1/scores?select=pseudo,score,lvl&score=gt.0&order=score.desc&limit=50',{headers:hd({})}).then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d)){L.textContent='Erreur : '+((d&&(d.message||d.hint))||'réponse inattendue');return}`, `var note='<p>Scores faits sur NEON GAMES.<br>Ton record ici : <b>'+best.toLocaleString('fr-FR')+'</b></p>';\nbqClassement('gelee').then(function(d){`);
+    t = remplace(id, t, 'L.innerHTML=d.map(function(x,i){var lv=x.lvl||0;ensure(lv);return', 'L.innerHTML=note+d.map(function(x,i){return');
+    t = remplace(id, t, `+'</span><span>'+fmt(V[lv])+'</span></div>'}).join('')}).catch(function(){L.textContent='Connexion impossible : vérifie SB_URL et SB_KEY.'})}`, `+'</span></div>'}).join('')}).catch(function(e){L.innerHTML=note;L.firstChild.prepend(e.message,document.createElement('br'))})}`);
+  }
+  if (id === 'ligne') {
+    t = remplace(id, t, "if(!SB.url||!SB.key){lb.st='off';return}lb.st='load';", "lb.st='load';");
+    t = remplace(id, t, "fetch(sbU('ligne_top'),{method:'POST',headers:sbH(),body:JSON.stringify({p_limit:20})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})", "bqClassement('ligne')");
+    t = remplace(id, t, "if(!SB.url||!SB.key){txt('Classement en ligne non configuré',H*.35,m*.04,'#e6c27a',600);txt('Renseigne SB.url et SB.key en haut du fichier',H*.41,m*.032,'#8b95a3')}\n      else if(lb.st==='load'", "txt('Scores faits sur NEON GAMES',H*.15,m*.03,'#8b95a3');\n      if(lb.st==='load'");
+    t = remplace(id, t, "txt('Connexion impossible ('+lb.msg+')',", 'txt(lb.msg,');
+    t = remplace(id, t, "addBtn(save.pseudo?'Pseudo : '+save.pseudo:'Choisir un pseudo',rx,y1,rw/2-gp/2,bh,askPseudo,save.pseudo?0:1);\n      addBtn('Actualiser',rx+rw/2+gp/2,y1,rw/2-gp/2,bh,lbLoad,0);", "addBtn('Actualiser',rx,y1,rw,bh,lbLoad,0);");
+  }
   t = t.replace(/<meta name="claude:search"[^>]*>\n?/g, '');
   if (!/<head>/i.test(t)) throw new Error(id + ' : pas de <head>');
   return t.replace(/<head>/i, '$&\n<script src="../pont.js"></script>');
