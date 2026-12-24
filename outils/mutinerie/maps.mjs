@@ -13,7 +13,7 @@ for (const id of await p.evaluate(() => Object.keys(M))) {
   if (seules.length && !seules.includes(id)) continue;
   const d = await p.evaluate((id) => { const { deco, salles, ...m } = M[id]; return JSON.parse(JSON.stringify({ ...m, salles: salles.map(({ id, n, r, plus }) => ({ id, n, r, plus })) })); }, id);
   const L = d.w + 3, H = Math.ceil((d.h + 1.5) * .809 - Y0), nx = Math.ceil(L / CARRE), ny = Math.ceil(H / CARRE); let poids = 0;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const w = Math.min(CARRE, L - i * CARRE), h = Math.min(CARRE, H - j * CARRE); poids += pose(`${id}-${j}${i}.webp`, await p.evaluate((a) => image(...a), [id, X0 + i * CARRE, Y0 + j * CARRE, w, h, ECHELLE, .82])); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const w = Math.min(CARRE, L - i * CARRE), h = Math.min(CARRE, H - j * CARRE); poids += pose(`${id}-${j}${i}.webp`, await p.evaluate((a) => image(...a), [id, X0 + i * CARRE, Y0 + j * CARRE, w, h, ECHELLE, .76])); }
   poids += pose(`${id}.webp`, await p.evaluate((a) => image(...a), [id, X0, Y0, L, H, 10, .8]));
   poids += pose(`${id}-z.png`, await p.evaluate((a) => O.profondeur(...a), [X0, Y0, L, H, PROFONDEUR]));
   const g = await p.evaluate((id) => { const g = O.grille(M[id]); return { W: g.W, H: g.H, plein: [...g.plein], opaque: [...g.opaque] }; }, id), { W } = g;
