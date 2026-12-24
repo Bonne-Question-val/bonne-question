@@ -1,0 +1,32 @@
+/* Une vraie partie de « Sauvez le serveur » à deux navigateurs, sur un serveur local : un ordinateur et un téléphone, une coupure, puis une partie seul. « node tests/rempart.mjs », environ une minute. */
+import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { chromium } from 'playwright';
+const R = path.join(import.meta.dirname, '..'), PORT = 8984, FAUX = 8985, U = `http://localhost:${PORT}`, B = fs.mkdtempSync(os.tmpdir() + '/bqr-'), env = { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, W = R + '/node_modules/wrangler/bin/wrangler.js';
+let ko = 0; const ok = (nom, v, x) => { if (!v) ko++; console.log(v ? 'ok ' : 'KO ', nom, v || x === undefined ? '' : JSON.stringify(x)); }, dort = (ms) => new Promise((r) => setTimeout(r, ms));
+if (!process.env.DEJA) spawnSync('node', [R + '/outils/construire.mjs'], { stdio: 'inherit' });
+const sql = spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--file', R + '/serveur/schema.sql'], { cwd: R, env, encoding: 'utf8' }); if (sql.status) { console.log(sql.stdout, sql.stderr); process.exit(1); }
+const journal = fs.openSync(B + '/dev.log', 'w');
+const enfants = [spawn('node', [R + '/tests/faux.mjs'], { env: { ...env, FAUX, SITE: U } }), spawn('node', [W, 'dev', '--local', '--persist-to', B, '--port', PORT, '--inspector-port', '9084', '--var', `DISCORD:http://localhost:${FAUX}`, '--var', 'DISCORD_ID:42', '--var', 'SERVEUR_ID:777'], { cwd: R, env, stdio: ['ignore', journal, journal] })];
+process.on('exit', () => enfants.forEach((p) => p.kill()));
+for (let i = 0; ; i++) { try { if ((await fetch(U)).ok) break; } catch (e) { /* pas encore prêt */ } if (i > 60) { console.log(fs.readFileSync(B + '/dev.log', 'utf8')); process.exit(1); } await dort(500); }
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {}), erreurs = [];
+const neuf = async (qui, options) => {
+  const c = await b.newContext(options); await c.addCookies([{ name: 'faux', value: qui, domain: 'localhost', path: '/' }]); const p = await c.newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.setDefaultTimeout(15_000);
+  p.on('websocket', (w) => w.on('framereceived', ({ payload }) => { try { const m = JSON.parse(payload); if (m.t === 'partie') { p.v = m.v; if (m.v?.m) p.m = m.v.m; } if (m.t === 'vif' && m.v?.n) p.n = m.v.n; if (m.t === 'vif' && m.o?.n) p.n = m.o.n; } catch (e) { /* pong */ } }).on('framesent', ({ payload }) => { if (String(payload).includes('"recale"')) p.recales = (p.recales || 0) + 1; }));
+  await p.goto(U + '/#accueil'); await p.locator('[data-act=connexion]').first().click(); await p.waitForSelector('.moi'); return p;
+};
+const api = (p, m, r, c) => p.evaluate(async ([m, r, c]) => { const x = await fetch('/api/' + r, { method: m, body: c && JSON.stringify(c) }); return x.json(); }, [m, r, c]);
+const quand = async (f, n = 200) => { for (let i = 0; i < n; i++) { if (await f()) return true; await dort(50); } return false; }, texte = (p, s) => p.locator(s).first().innerText().catch(() => ''), pieces = async (p) => +await texte(p, '.td-pieces b');
+const pc = await neuf('1', { viewport: { width: 1366, height: 768 } }), tel = await neuf('2', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), la = [pc, tel];
+async function lance(mode, ps, max) { const { code } = await api(ps[0], 'POST', 'salles', { jeu: 'rempart', publique: false, maximum: max }); for (const p of ps) { p.m = null; await p.goto(`${U}/#salle-${code}`); } if (ps[1]) await ps[1].click('[data-act=pret]'); await ps[0].click('[data-act=lancer]:not([disabled])'); await Promise.all(ps.map((p) => p.waitForSelector('.td-choix'))); if (ps[1]) ok('seul l’hôte choisit', await ps[1].locator('[data-mode=boss]').isDisabled()); await ps[0].click(`[data-mode=${mode}]`); await ps[0].waitForSelector(`[data-mode=${mode}][aria-pressed=true]`); await ps[0].click('[data-td=lancer]'); await Promise.all(ps.map((p) => p.waitForSelector('.td-terrain'))); }
+/* pose une tour comme un joueur : l'outil, puis des cases, jusqu'à ce que les pièces baissent */
+async function pose(p, doigt) {
+  const avant = await pieces(p), r = await p.locator('.td-terrain').boundingBox();
+  for (const [u, v] of [[.5, .5], [.3, .5], [.6, .35], [.45, .65], [.2, .3], [.75, .6], [.35, .8], [.65, .2]]) { if (await p.getAttribute('[data-outil=viseur]', 'aria-pressed').catch(() => null) !== 'true') { if (await p.locator('.td-fiche').count()) await p.click('[data-td=ferme]'); await p.click('[data-outil=viseur]'); } const x = r.x + r.width * u, y = r.y + r.height * v; if (doigt) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); if (await quand(async () => await pieces(p) < avant, 16)) return true; }
+  return false;
+}
+await lance('marathon', la, 2); ok('le même départ des deux côtés', JSON.stringify(pc.m) === JSON.stringify(tel.m) && pc.m.joueurs.length === 2);
+ok('une tour posée à la souris', await pose(pc)); ok('une tour posée au doigt', await pose(tel, true));
+await pc.reload(); ok('après une coupure, la partie revient', await quand(() => pc.locator('.td-terrain').count().then((n) => n && pc.m?.terrains[0].tours.some((t) => t.j === 0)), 300)); ok('la tour de l’autre aussi', pc.m.terrains[0].tours.some((t) => t.j === 1), pc.m.terrains[0].tours);
+ok('la vague arrive', await quand(async () => /Vague [1-9]/.test(await texte(tel, '.td-vague')), 500)); await dort(8000); ok('les deux écrans suivent le serveur sans jamais s’écarter', !tel.recales && !pc.recales, [pc.recales, tel.recales]); ok('même vague, mêmes vies', await texte(pc, '.td-vies') === await texte(tel, '.td-vies'), [await texte(pc, '.td-vies'), await texte(tel, '.td-vies')]);
+await tel.close(); await lance('rempart', [pc], 1); const avant = await texte(pc, '.td-vague'); await pc.click('[data-vitesse="0"]'); await dort(700); const fige = await texte(pc, '.td-vague'); await dort(1600); ok('seul : la pause arrête la partie', await texte(pc, '.td-vague') === fige && !!avant, [fige, await texte(pc, '.td-vague')]); await pc.click('[data-vitesse="2"]'); ok('et elle repart', await quand(async () => await texte(pc, '.td-vague') !== fige)); ok('une tour posée au fort', await pose(pc));
+ok('aucune erreur de page', !erreurs.length, erreurs); console.log('KO', ko); await b.close(); process.exit(ko ? 1 : 0);

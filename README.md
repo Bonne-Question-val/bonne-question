@@ -96,6 +96,7 @@ Un seul jeu, identifiant `rempart`, cinq modes : Marathon, Dernier rempart, Déf
 - `public/js/jeux/rempart/donnees.js` : tours, ennemis, vagues, cartes, prix, difficultés. C'est là qu'on règle l'équilibre.
 - `public/js/jeux/rempart/moteur.js` : la partie, dix pas par seconde. **Le même fichier tourne sur le serveur et dans chaque navigateur**, et doit donner exactement le même résultat : pas d'heure, pas de `Math.random`, pas de `Math.sin`, seulement `alea(m)`.
 - `serveur/jeux/rempart.js` : reçoit les ordres, fait foi, et n'envoie que les ordres et le pas atteint. Une page qui s'écarte (l'empreinte ne correspond plus) redemande toute la partie.
+- `rempart/infos.js` : les bulles d'explication (survol, ou rester appuyé au doigt).
 - `rempart.js`, `rempart/rendu.js`, `rempart/dessins.js`, `rempart/sons.js`, `rempart.css` : l'écran.
 
 `npm run essai-rempart` vérifie les règles, l'accord entre le serveur et la page, puis les cinq modes sur plusieurs tailles d'écran. `IMAGES=dossier` garde une image de chaque écran.
@@ -124,5 +125,6 @@ Réservé à l'administrateur :
 - La clé est dans les secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. Elle ne doit pouvoir modifier que le Worker `bonne-question` (portée « Specified Workers », rôle « Editor »).
 - Changer une table existante : `npx wrangler d1 execute bonne-question --remote --command "…"`.
 - Si `facade/` change : `node facade/publie.mjs`, avec une clé qui a le droit « Cloudflare Pages : Edit ».
+- Site d'essai à partager, https://bonne-question-essai.pages.dev : le même code sur un autre Worker et une autre base (`env.partage` dans `wrangler.jsonc`). On y entre avec un pseudo et la clé du lien (`?cle=…`, secret `CLE_PARTAGE`), sans Discord, et les jeux `ouvert: 'essai'` s'y jouent à plusieurs. Il ne suit pas `main` tout seul : `npm run partage` le met à jour depuis la branche en cours. Essais : `npm run essai-partage`.
 
 Le nombre de connectés et le choix du salon vocal viennent du widget public du serveur Discord. S'il est éteint, le bouton vocal ouvre `VOCAL`, ou le serveur.

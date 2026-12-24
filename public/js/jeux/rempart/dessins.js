@@ -42,8 +42,9 @@ export function peins(ctx, k) {
 }
 /* une image toute prête, à la bonne taille : dessiner une image coûte bien moins cher que ses tracés */
 const PRETES = new Map();
-export function image(k, echelle) {
-  const cle = k + echelle.toFixed(3); let i = PRETES.get(cle); if (i) return i; if (PRETES.size > 160) PRETES.clear();
-  const c = document.createElement('canvas'), l = Math.ceil(120 * echelle), h = Math.ceil(136 * echelle); c.width = l; c.height = h; const x = c.getContext('2d'); x.scale(echelle, echelle); x.translate(60, 112); peins(x, k);
+/* eclat : la même image, toute blanche, posée un instant par-dessus un ennemi touché */
+export function image(k, echelle, eclat) {
+  const cle = k + echelle.toFixed(3) + (eclat ? '!' : ''); let i = PRETES.get(cle); if (i) return i; if (PRETES.size > 220) PRETES.clear();
+  const c = document.createElement('canvas'), l = Math.ceil(120 * echelle), h = Math.ceil(136 * echelle); c.width = l; c.height = h; const x = c.getContext('2d'); x.scale(echelle, echelle); x.translate(60, 112); peins(x, k); if (eclat) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, l, h); }
   PRETES.set(cle, i = { c, dx: 60 * echelle, dy: 112 * echelle }); return i;
 }
