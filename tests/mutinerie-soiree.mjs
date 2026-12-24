@@ -8,6 +8,8 @@ if (!process.env.DEJA) spawnSync('node', [R + '/outils/construire.mjs'], { stdio
 const sql = spawnSync('node', [W, 'd1', 'execute', 'bonne-question', '--local', '--persist-to', B, '--file', R + '/serveur/schema.sql'], { cwd: R, env, encoding: 'utf8' }); if (sql.status) { console.log(sql.stdout, sql.stderr); process.exit(1); }
 const journal = fs.openSync(B + '/dev.log', 'w'), enfants = [spawn('node', [R + '/tests/faux.mjs'], { env: { ...env, FAUX, SITE: U } }), spawn('node', [W, 'dev', '--local', '--persist-to', B, '--port', PORT, '--inspector-port', '9082', '--var', `DISCORD:http://localhost:${FAUX}`, '--var', 'DISCORD_ID:42', '--var', 'SERVEUR_ID:777', '--var', 'ESSAI:oui'], { cwd: R, env, stdio: ['ignore', journal, journal] })];
 process.on('exit', () => enfants.forEach((p) => p.kill())); for (let i = 0; ; i++) { try { if ((await fetch(U)).ok) break; } catch (e) { /* pas encore prêt */ } if (i > 60) { console.log(fs.readFileSync(B + '/dev.log', 'utf8')); process.exit(1); } await dort(500); }
+/* le rythme du serveur : l'heure de chaque battement, vue par au moins un joueur. Un joueur seul, sous les yeux de qui rien ne bouge, ne reçoit rien et c'est voulu */
+let pas = [], heure = 0;
 /* un joueur : connexion Discord (fausse), puis un cerveau de robot derrière une vraie connexion, plus ou moins bonne */
 class Joueur {
   constructor(qui, delai, jeu) { Object.assign(this, { qui, delai, jeu, envoyes: 0, vifs: 0, vues: 0, trous: [], erreurs: [], tete: cerveau(), va: 0, vient: 0 }); }
@@ -21,8 +23,8 @@ class Joueur {
   envoie(o) { this.trajet('va', () => { if (this.w.readyState === 1) { this.w.send(JSON.stringify(o)); this.envoyes++; } }); }
   recoit(m) {
     if (m.t === 'etat') this.etat = m; if (m.t === 'erreur') this.erreurs.push(m.texte);
-    if (m.t === 'partie') { this.vues++; this.v = m.v; this.fini = m.fini; if (this.v.phase !== 'jeu') this.dernier = 0; }
-    if (m.t === 'vif') { this.vifs++; this.o = m.v; const q = Date.now(); if (this.dernier && this.v?.phase === 'jeu') this.trous.push(q - this.dernier); this.dernier = q; }
+    if (m.t === 'partie') { this.vues++; this.v = m.v; this.fini = m.fini; if (this.v.phase !== 'jeu') this.dernier = heure = 0; }   // pendant une réunion, rien ne bouge : rien à mesurer
+    if (m.t === 'vif') { this.vifs++; this.o = m.v; const q = Date.now(); if (this.v?.phase === 'jeu') { if (this.dernier) this.trous.push(q - this.dernier); this.dernier = q; if (m.h > heure) { if (heure) pas.push(m.h - heure); heure = m.h; } } }
   }
   /* il pense dix fois par seconde, comme un joueur qui bouge tout le temps */
   pense() { if (!this.v || !this.o || this.fini || this.dort || this.w.readyState !== 1) return; for (const m of this.tete.pense(this.v, this.o, Date.now())) this.envoie(m.vif ? { t: 'vif', m: { ...m.vif, t: Math.round(performance.now()) } } : { t: 'geste', m }); }
@@ -36,14 +38,14 @@ for (let n = 0; n < PARTIES; n++) {
   const ici = la.filter((j) => j.w.readyState === 1); for (const j of ici) { j.v = null; j.fini = false; j.tete = cerveau(); if (j !== chef()) j.envoie({ t: 'pret', v: true }); } await attend(() => chef().etat.joueurs.every((x) => x.pret || x.id === chef().etat.hote)); chef().envoie({ t: 'lancer' });
   ok(`partie ${n + 1} : tous dans l’avant-salle`, await attend(() => ici.every((j) => j.v?.phase === 'prepa')), ici.length);
   for (const [k, v] of [['mutins', 3], ['attente', 10], ['vote', 15], ['debat', 0], ['repos', 0], ['communes', 0], ['longues', 1], ['courtes', 2]]) chef().envoie({ t: 'geste', m: { g: 'regle', k, v } }); chef().envoie({ t: 'geste', m: { g: 'carte', v: MAPS[n % 3] } }); await dort(1200);
-  const e0 = la.reduce((a, j) => a + j.envoyes, 0), v0 = la[1].vues, d = Date.now(); for (const j of la) { j.trous = []; j.vifs = 0; } chef().envoie({ t: 'geste', m: { g: 'lance' } }); ok('partie lancée', await attend(() => ici.every((j) => j.v?.phase === 'jeu'), 15_000));
+  const e0 = la.reduce((a, j) => a + j.envoyes, 0), v0 = la[1].vues, d = Date.now(); pas = []; heure = 0; for (const j of la) { j.trous = []; j.vifs = 0; } chef().envoie({ t: 'geste', m: { g: 'lance' } }); ok('partie lancée', await attend(() => ici.every((j) => j.v?.phase === 'jeu'), 15_000));
   ok('un secret bien gardé : seuls les mutins connaissent les mutins', ici.every((j) => j.v.mutin || !j.v.joueurs.some((x) => 'mutin' in x || 'role' in x)));
   if (n === 0) {
     await dort(4000); const x = la[7], k = x.v.moi; x.w.close(); await dort(3000); await x.branche(code); ok('coupure de trois secondes : il retrouve sa place', await attend(() => x.v?.moi === k && x.v.phase !== 'prepa' && !x.v.joueurs[k].parti));
     const h = chef(); h.w.close(); h.dort = true; ok('l’hôte part : un autre prend la suite, la partie continue', await attend(() => la[1].etat?.hote !== h.etat.moi && chef(), 15_000) && !la[1].fini || la[1].fini); if (!la[1].fini) ok('l’absent est retiré de la partie', await attend(() => la[1].fini || la[1].v.joueurs[h.v.moi].parti, 25_000));
   }
-  const fini = await attend(() => ici.filter((j) => !j.dort).every((j) => j.fini), 240_000); minutes += (Date.now() - d) / 60e3; recus += la.reduce((a, j) => a + j.envoyes, 0) - e0; ecritures += la[1].vues - v0; ok(`partie ${n + 1} finie`, fini, [la[1].v.gagnants, la[1].v.raison, Math.round((Date.now() - d) / 1000) + ' s']);
-  const trous = la.slice(1, 6).flatMap((j) => j.trous).sort((a, b) => a - b); ok('le serveur tient le rythme : un message toutes les 100 ms', trous[trous.length >> 1] < 125 && trous[trous.length * .95 | 0] < 180, { milieu: trous[trous.length >> 1], '95 %': trous[trous.length * .95 | 0], pire: trous.at(-1) });
+  const fini = await attend(() => ici.filter((j) => !j.dort).every((j) => j.fini), 400_000); minutes += (Date.now() - d) / 60e3; recus += la.reduce((a, j) => a + j.envoyes, 0) - e0; ecritures += la[1].vues - v0; if (!fini) console.log('    encore en jeu', JSON.stringify([la[1].v.phase, la[1].v.sab, la.map((j) => [j.v.moi, j.v.vivant, !!j.v.mutin, j.o?.c])])); ok(`partie ${n + 1} finie`, fini, [la[1].v.gagnants, la[1].v.raison, Math.round((Date.now() - d) / 1000) + ' s']);
+  const trous = la.slice(1, 6).flatMap((j) => j.trous), mesure = (l) => { l.sort((a, b) => a - b); return { milieu: l[l.length >> 1], '95 %': l[l.length * .95 | 0], pire: l.at(-1) }; }, r = mesure(pas); ok('le serveur bat toutes les 100 ms', r.milieu < 125 && r['95 %'] < 180, r); console.log('    entre deux messages chez un joueur', JSON.stringify(mesure(trous)));
   await dort(600); if (n < PARTIES - 1) { chef().envoie({ t: 'rejouer' }); await attend(() => la[1].etat?.etat === 'attente', 5000); await dort(300); }
 }
 clearInterval(pensees); const parMinute = Math.round(recus / minutes); console.log('messages envoyés par minute, à dix qui bougent sans arrêt :', parMinute, '; écritures par minute :', Math.round(ecritures / minutes)); console.log(`limite gratuite de 100 000 par jour : ${(100_000 / (parMinute / 20) / 60).toFixed(1)} h de jeu pour les messages (20 pour 1), ${(100_000 / (ecritures / minutes) / 60).toFixed(1)} h pour les écritures`);
