@@ -8,7 +8,7 @@ const au = (l) => l[Math.floor(Math.random() * l.length)], json = (o) => JSON.st
 const img = (id) => `images/mutinerie/${id}.webp`;
 export function ecrans(jeu) {
   const { e, $, envoie, vif, pref, ICO, t } = jeu, v = () => jeu.v, nom = (j) => e(jeu.nomme(j)), teinte = (j) => jeu.couleur(j.tenue.couleur)[2];
-  let cab = null, onglet = 'ensembles', angle = .4, tourne = 0, cleReunion = '', choix = null, ongletR = 'vote', finMort = 0, cleMessages = '', reste = '';
+  let cab = null, onglet = 'ensembles', angle = .4, tourne = 0, cleReunion = '', choix = null, ongletR = 'vote', finMort = 0, cleMessages = '', reste = '', roleVu = false;
   const tete = (i, plus = '') => `<canvas data-j="${i}" class="m-tete ${plus}"></canvas>`;
 
   /* ---- vestiaire */
@@ -112,7 +112,7 @@ export function ecrans(jeu) {
     clic(b) { if (b.dataset.e && !b.disabled) CLICS[b.dataset.e]?.(b.dataset.k); },
     vue(avant) {
       const n = v(), neuf = avant?.phase !== n.phase; accueil();
-      if (neuf) { cleReunion = ''; choix = null; ongletR = 'vote'; finMort = 0; if (n.phase === 'annonce') annonce(); else if (n.phase === 'exil') exil(); else if (n.phase === 'fin') fin(); else couche(''); if (n.phase === 'reunion') joue[n.reunion.corps === null ? 'reunion' : 'corps'](); }
+      if (neuf) { cleReunion = ''; choix = null; ongletR = 'vote'; finMort = 0; if (n.phase === 'prepa') roleVu = false; if (n.phase === 'annonce') { annonce(); roleVu = true; } else if (n.phase === 'exil') exil(); else if (n.phase === 'fin') fin(); else if (n.phase === 'jeu' && !roleVu && n.vivant) { /* page rechargée, ou connexion coupée pendant l'annonce : on rappelle le rôle un instant */ annonce(); roleVu = true; setTimeout(() => { if (jeu.zone.isConnected && v().phase === 'jeu' && $('.m-couche .m-annonce')) couche(''); }, 3000); } else couche(''); if (n.phase === 'reunion') joue[n.reunion.corps === null ? 'reunion' : 'corps'](); }
       reunion(); messages();
     },
     seconde() { if (finMort && Date.now() > finMort) { finMort = 0; if (v().phase === 'jeu') couche(''); } const c = $('.m-chrono'); if (c) { const n = v(), s = Math.max(0, Math.ceil((n.fin - t()) / 1000)), d = n.reunion.etape === 'debat' ? `Vote dans ${s} s` : n.reunion.etape === 'vote' ? `Fin du vote dans ${s} s` : 'Résultat'; if (d !== reste) { reste = d; } if (c.textContent !== d) c.textContent = d; } if ($('.m-panneau').hidden === false) jeu.panneauMaj?.(); },
