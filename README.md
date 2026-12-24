@@ -35,6 +35,7 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | `serveur/schema.sql` | La base de données. |
 | `public/js/jeux/` | La page de chaque jeu à plusieurs. |
 | `public/js/jeux/gribouille*` | Gribouille : écrans, feuille de dessin, textes et réglages communs avec le serveur (`-commun.js`), robots de la version d'essai. |
+| `public/js/jeux/cable*`, `serveur/jeux/cable.js` | Câble rouge : la machine et la notice, les règles. Les phrases de la notice et leur sens sont dans `cable-commun.js`. La notice est tirée au hasard à chaque partie. Essais : `npm run essai-cable`. |
 | `public/jeux/` | Les jeux de NEON GAMES, repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
 | `ami/` | Ce que le site NEON GAMES doit ajouter pour lier un ancien pseudo. |
 
