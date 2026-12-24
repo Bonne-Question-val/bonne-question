@@ -30,11 +30,13 @@
     if (attendue === texte && t - le < 5000) { attendue = ''; document.getElementById('bq-dit')?.remove(); return true; }
     attendue = texte; le = t; dit(texte + ' Clique encore une fois pour confirmer.'); return false;
   };
-  /* le classement d'un jeu, demandé à la page du site qui affiche ce cadre (app.js) */
-  window.bqClassement = (jeu) => new Promise((oui, non) => {
+  /* le classement d'un jeu, demandé à la page du site qui affiche ce cadre (app.js). record : le meilleur score fait ici, enregistré avant de lire. */
+  window.bqClassement = (jeu, record) => new Promise((oui, non) => {
     if (parent === window) return non(new Error('Ouvre ce jeu depuis le site Bonne Question.'));
     const { port1, port2 } = new MessageChannel(), trop = setTimeout(() => non(new Error('Le classement ne répond pas.')), 8000);
-    port1.onmessage = ({ data }) => { clearTimeout(trop); port1.close(); if (data.lignes) oui(data.lignes.map((x) => ({ pseudo: x.nom, score: x.score }))); else non(new Error(data.erreur)); };
-    parent.postMessage({ bq: 'classement', jeu }, '*', [port2]);
+    port1.onmessage = ({ data }) => { clearTimeout(trop); port1.close(); if (data.lignes) oui(data.lignes.map((x) => ({ pseudo: x.nom, score: x.score, ancien: !x.id, toi: x.toi }))); else non(new Error(data.erreur)); };
+    parent.postMessage({ bq: 'classement', jeu, record }, '*', [port2]);
   });
+  /* fin de partie : enregistre le score sans rien afficher. Sans compte, il reste seulement dans le navigateur. */
+  window.bqScore = (jeu, record) => { if (record > 0) window.bqClassement(jeu, record).catch(() => {}); };
 })();

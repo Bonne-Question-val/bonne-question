@@ -25,7 +25,7 @@ export const JEUX = [
     phrase: 'Neuf modes de visée, ta sensibilité Valorant, tes skins.', regles: ['Choisis un mode de visée.', 'Touche les cibles, le centre rapporte le plus.', 'Débloque des skins en montant de niveau.'], records: [] },
 ];
 /* Les jeux solo de NEON GAMES, repris par outils/jeux.mjs : un dossier dans jeux/ et une image dans jeux/images/ chacun. Ni salon, ni points.
-   classe : le jeu a un classement sur le site NEON GAMES, repris ici tel quel. */
+   classe : le jeu a un classement, qui mêle les anciens scores du site NEON GAMES et ceux faits ici. */
 export const SOLO = [
   { id: 'gelee', debout: true, nom: 'Bubble Merge', classe: true, phrase: 'Lâche les gelées et fusionne les jumelles jusqu’à 2048.', regles: ['Glisse pour viser, relâche pour lâcher.', 'Deux gelées du même nombre fusionnent.', 'Ne laisse pas la pile dépasser la ligne.'] },
   { id: 'genesis', nom: 'Genesis', phrase: 'Élève des créatures, croise leurs gènes et envoie-les combattre.', regles: ['Produis des ressources dans ton laboratoire.', 'Crée des créatures et modifie leur ADN.', 'Envoie ton escouade dans les donjons.'] },

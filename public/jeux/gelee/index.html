@@ -29,7 +29,7 @@ button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;p
 .ov{position:absolute;inset:0;background:rgba(10,25,22,.9);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px}.ov.on{display:flex}.ov h2{margin:0;font-size:32px}.ov p{margin:0}
 #ni{font:inherit;font-size:20px;text-align:center;padding:6px 12px;border-radius:12px;border:2px solid var(--acc);background:#fff;color:#12302b;width:85%;user-select:text;-webkit-user-select:text}
 #ne{color:#ff8a95;min-height:20px;font-size:15px}
-#ll{width:100%;max-height:380px;overflow:auto}.row{display:flex;gap:8px;padding:3px 8px;border-radius:10px;font-size:16px}.row.me{background:rgba(63,209,179,.3)}.row span:nth-child(1){width:28px;color:#9fc}.row span:nth-child(2){flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row span:nth-child(4){width:46px;text-align:right;color:#9fc}
+#ll{width:100%;max-height:380px;overflow:auto}.row{display:flex;gap:8px;padding:3px 8px;border-radius:10px;font-size:16px}.vieux{font-family:ui-monospace,Consolas,"Courier New",monospace;font-style:italic;color:#ffb3c0}.row.me{background:rgba(63,209,179,.3)}.row span:nth-child(1){width:28px;color:#9fc}.row span:nth-child(2){flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row span:nth-child(4){width:46px;text-align:right;color:#9fc}
 #lbb,#nw{font-size:20px;padding:2px 8px}
 </style>
 </head>
@@ -219,13 +219,13 @@ $('nb').disabled=true;$('ne').textContent='';
 function ok(){nick=v;try{localStorage.setItem('gelee_nick',v)}catch(e){}$('nb').disabled=false;$('nick').classList.remove('on');lock=false}
 rpc('register_player',{p_id:pid,p_pseudo:v}).then(ok).catch(function(err){$('nb').disabled=false;var s=JSON.stringify(err||{});console.error('register_player',err);
 if(/pseudo_pris/.test(s))$('ne').textContent='Ce pseudo est déjà pris, choisis-en un autre.';else if(/pseudo_invalide/.test(s))$('ne').textContent='Pseudo invalide.';else ok()})}
-function submit(){if(!nick||!score)return;rpc('submit_score',{p_id:pid,p_pseudo:nick,p_score:score,p_lvl:maxL}).catch(function(e){console.error('submit_score',e)})}
+function submit(){bqScore('gelee',Math.max(best,score))}
 function showLB(){lock=true;$('lb').classList.add('on');var L=$('ll');
 
 L.textContent='Chargement…';
-var note='<p>Scores faits sur NEON GAMES.<br>Ton record ici : <b>'+best.toLocaleString('fr-FR')+'</b></p>';
-bqClassement('gelee').then(function(d){if(!d.length){L.textContent='Aucun score pour le moment.';return}
-L.innerHTML=note+d.map(function(x,i){return'<div class="row'+(x.pseudo===nick?' me':'')+'"><span>'+(i+1)+'</span><span>'+esc(x.pseudo)+'</span><span>'+Number(x.score).toLocaleString('fr-FR')+'</span></div>'}).join('')}).catch(function(e){L.innerHTML=note;L.firstChild.prepend(e.message,document.createElement('br'))})}
+var note='<p>Ton record : <b>'+best.toLocaleString('fr-FR')+'</b><br><small>Nouveaux scores · <span class="vieux">Anciens scores (NEON GAMES)</span></small></p>';
+bqClassement('gelee',best).then(function(d){if(!d.length){L.textContent='Aucun score pour le moment.';return}
+L.innerHTML=note+d.map(function(x,i){return'<div class="row'+(x.toi?' me':'')+(x.ancien?' vieux':'')+'"><span>'+(i+1)+'</span><span>'+esc(x.pseudo)+'</span><span>'+Number(x.score).toLocaleString('fr-FR')+'</span></div>'}).join('')}).catch(function(e){L.innerHTML=note;L.firstChild.prepend(e.message,document.createElement('br'))})}
 function hideLB(){$('lb').classList.remove('on');lock=$('nick').classList.contains('on')}
 $('nb').onclick=saveNick;$('ni').onkeydown=function(e){if(e.key==='Enter')saveNick()};
 $('lbb').onclick=showLB;$('go2').onclick=showLB;$('lc').onclick=hideLB;
@@ -249,7 +249,7 @@ document.addEventListener('focusout',function(){setTimeout(sched,300)});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sched);document.fonts.ready.then(sched)}catch(e){}
 cv.addEventListener('pointercancel',function(){});
 fit();
-if(!nick)askNick();
+
 function r1(v,k){return Math.round(v*k)/k}
 function save(){try{if(over){localStorage.removeItem('gelee_save');return}if(!score&&!balls.length)return;
 localStorage.setItem('gelee_save',JSON.stringify({s:score,m:maxL,r:reached,c:curL,n:nextL,u:uid,b:balls.map(function(a){return[a.id,r1(a.x,10),r1(a.y,10),r1(a.vx,100),r1(a.vy,100),a.l,r1(a.e,100),a.age]})}))}catch(e){}}

@@ -68,7 +68,7 @@ async function fenetre(id) {
 <div class="volets"><section>${seul ? `<img class="image" src="${image(id)}" alt="">` : art(j.id, 'image')}${j.regles.length ? `<h2>Les règles</h2><ol class="regles">${j.regles.map((r) => `<li>${r}</li>`).join('')}</ol>` : ''}<div id="records"></div></section><section id="volet"></section></div>`;
   if (!d.open) d.showModal();
   if (seul) { $('volet').innerHTML = `<h2>${j.phrase}</h2><p class="doux">Ta partie est gardée dans ce navigateur. Un jeu de NEON GAMES.</p><div class="bas"><a class="bouton rouge" href="#jeu-${id}">Jouer</a></div>`;
-    if (seul.classe && moi?.membre) appel('GET', 'ancien?jeu=' + id).then((o) => { if (location.hash === '#borne-' + id && o.lignes.length) $('records').innerHTML = `<h2>L’ancien classement</h2>${anciens(o.lignes.slice(0, 3))}<p style="margin-top:.75rem"><a class="lien" href="#classements-${id}">Voir tout</a></p>`; }).catch(() => {});
+    if (seul.classe && moi?.membre) appel('GET', 'ancien?jeu=' + id).then((o) => { if (location.hash === '#borne-' + id && o.lignes.length) $('records').innerHTML = `<h2>Classement</h2>${anciens(o.lignes.slice(0, 3))}<p style="margin-top:.75rem"><a class="lien" href="#classements-${id}">Voir tout</a></p>`; }).catch(() => {});
     return; }
   if (j.aPart && tactile) { $('volet').previousElementSibling.remove(); $('volet').innerHTML = `<div class="pouce"><button class="bulle" data-act="pouce" title="Une autre">${VANNES_POUCE[pouce]}</button><img src="images/armure-petit.webp" alt="Bé-Ku"></div><p class="doux">L’aim training se joue sur ordinateur, avec une souris.</p>`; return; }
   if (j.aPart) { $('volet').innerHTML = `<h2>${j.phrase}</h2><p class="doux">S’ouvre dans un nouvel onglet. Ton niveau, tes skins et ton classement de l’aim training sont là-bas.</p><div class="bas"><a class="bouton rouge" href="${j.adresse}" target="_blank" rel="noopener">Jouer</a></div>`; return; }
@@ -113,7 +113,11 @@ function joue(id) {
 /* Bubble Merge et Ligne demandent leur classement à cette page (bqClassement, dans jeux/pont.js) */
 addEventListener('message', async (ev) => {
   const jeu = ev.data?.bq === 'classement' && ev.source === $('ecran')?.contentWindow && SOLO.find((x) => x.classe && x.id === ev.data.jeu); if (!jeu || !ev.ports[0]) return;
-  ev.ports[0].postMessage(!moi ? { erreur: 'Connecte-toi avec Discord pour voir le classement.' } : await appel('GET', 'ancien?jeu=' + jeu.id).then((o) => ({ lignes: o.lignes }), (x) => ({ erreur: x.message })));
+  if (!moi) { ev.ports[0].postMessage({ erreur: 'Connecte-toi avec Discord pour voir le classement.' }); return; }
+  try {
+    if (Number.isInteger(ev.data.record) && ev.data.record > 0) await appel('POST', 'score', { jeu: jeu.id, score: ev.data.record });
+    ev.ports[0].postMessage({ lignes: (await appel('GET', 'ancien?jeu=' + jeu.id)).lignes.map((x) => ({ ...x, toi: x.id === moi?.id })) });
+  } catch (x) { ev.ports[0].postMessage({ erreur: x.message }); }
 });
 
 /* ---- la salle Soirée, derrière sa porte au néon */
@@ -190,15 +194,15 @@ function dessineSalon(j, m) {
 async function copie(texte, dit) { try { await navigator.clipboard.writeText(texte); avis(dit); } catch (x) { avis(`À envoyer aux autres : ${texte}`); } }
 
 /* ---- classements */
-const anciens = (l) => l.length ? `<ol class="suite">${l.map((x, i) => `<li><span>${i + 1}</span><span>${e(x.nom)}</span><em>${x.score.toLocaleString('fr-FR')}</em></li>`).join('')}</ol>` : '<p class="doux">Aucun score pour l’instant.</p>';
+const anciens = (l) => l.length ? `<ol class="suite">${l.map((x, i) => `<li${x.id ? '' : ' class="vieux"'}><span>${i + 1}</span>${x.id ? `<a href="#profil-${e(x.id)}">${e(x.nom)}</a>` : `<span>${e(x.nom)}</span>`}<em>${x.score.toLocaleString('fr-FR')}</em></li>`).join('')}</ol>` : '<p class="doux">Aucun score pour l’instant.</p>';
 async function classements(id) {
   entete('classements'); const n = tour, j = id && jeuDe(id), vieux = SOLO.find((x) => x.classe && x.id === id);
   if (!moi?.membre) { $('page').innerHTML = porte('voir les classements'); return; }
   const onglets = `<nav class="onglets" aria-label="Classement de"><a href="#classements" ${j || vieux ? '' : 'aria-current="page"'}>Général</a>${[...JEUX.filter((x) => !x.aPart), ...SOLO.filter((x) => x.classe)].map((x) => `<a href="#classements-${x.id}" ${x === j || x === vieux ? 'aria-current="page"' : ''}>${x.nom}</a>`).join('')}</nav>`;
   if (vieux) {
     const o = await appel('GET', 'ancien?jeu=' + id).catch((x) => ({ faute: x.message })); if (n !== tour) return;
-    $('page').innerHTML = `<div class="titre">${coupe(84)}<div><h1>Classements</h1><p class="doux">Depuis toujours, scores faits sur le site NEON GAMES</p></div></div>${onglets}
-<main class="deux marge" style="padding-bottom:2.5rem"><section style="flex:999 1 35rem"><h2>${vieux.nom}</h2>${o.faute ? `<p class="faute">${e(o.faute)}</p>` : anciens(o.lignes)}</section><section style="flex:1 1 25rem"><img class="image" src="${image(id)}" alt=""><p class="doux" style="margin:1rem 0 1.375rem">C’est l’ancien classement, repris tel quel. Il ne donne pas de points ici, et les parties jouées sur ce site n’y entrent pas.</p><a class="bouton rouge" href="#jeu-${id}">Jouer</a></section></main>`;
+    $('page').innerHTML = `<div class="titre">${coupe(84)}<div><h1>Classements</h1><p class="doux">Depuis toujours, anciens et nouveaux scores</p></div></div>${onglets}
+<main class="deux marge" style="padding-bottom:2.5rem"><section style="flex:999 1 35rem"><h2>${vieux.nom}</h2><p class="legende"><span>Nouveaux scores</span><span class="vieux">Anciens scores, faits sur NEON GAMES</span></p>${o.faute ? `<p class="faute">${e(o.faute)}</p>` : anciens(o.lignes)}</section><section style="flex:1 1 25rem"><img class="image" src="${image(id)}" alt=""><p class="doux" style="margin:1rem 0 1.375rem">Connecté avec Discord, ton meilleur score s’ajoute tout seul. Ce classement ne donne pas de points.</p><a class="bouton rouge" href="#jeu-${id}">Jouer</a></section></main>`;
     return;
   }
   const o = await charge('classement?jeu=' + (j ? j.id : ''), n); if (!o) return;

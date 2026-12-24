@@ -182,7 +182,14 @@ async function api(req, url, env) {
   const id = url.searchParams.get('jeu') || '';
   if (route === 'GET /ancien') {
     if (!Object.hasOwn(NEON, id)) return json({ erreur: 'Jeu inconnu.' }, 400);
-    return json({ lignes: await ancienClassement(env, id) });
+    /* anciens scores (sans id) et nouveaux (avec l'id du joueur), ensemble */
+    const neufs = (await env.DB.prepare(`SELECT j.id, j.nom, r.valeur AS score FROM records r JOIN joueurs j ON j.id = r.joueur WHERE r.jeu = ? AND r.cle = 'score' ${MEMBRES(env)} ORDER BY r.valeur DESC, r.le LIMIT 50`).bind(id).all()).results;
+    return json({ lignes: [...await ancienClassement(env, id), ...neufs].sort((a, b) => b.score - a.score).slice(0, 50) });
+  }
+  /* meilleur score d'un jeu solo, envoyé par le navigateur : on vérifie la forme, pas la partie. Il ne donne ni points ni badge. */
+  if (route === 'POST /score') {
+    const o = await corps(req); if (!Object.hasOwn(NEON, String(o?.jeu)) || !Number.isInteger(o.score) || o.score < 1 || o.score > 1e9) return json({ erreur: 'Score refusé.' }, 400);
+    await env.DB.prepare("INSERT INTO records (joueur, jeu, cle, valeur, le) VALUES (?, ?, 'score', ?, ?) ON CONFLICT DO UPDATE SET valeur = excluded.valeur, le = excluded.le WHERE excluded.valeur > records.valeur").bind(j.id, o.jeu, o.score, Date.now()).run(); return json({ ok: true });
   }
   if (id && !jeuDe(id)) return json({ erreur: 'Jeu inconnu.' }, 400);
   if (route === 'GET /borne' && id) { const [salles, r] = await Promise.all([publiques(env, id), records(env, id)]); return json({ salles, records: r }); }

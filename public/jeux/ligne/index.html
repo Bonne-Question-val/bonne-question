@@ -69,7 +69,7 @@ if(!save.dev)save.dev=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.ra
 const lb={rows:[],st:'idle',msg:''};
 const sbH=()=>({apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'}),sbU=f=>SB.url.replace(/\/$/,'')+'/rest/v1/rpc/'+f;
 function lbLoad(){lb.st='load';
-  bqClassement('ligne')
+  bqClassement('ligne',best)
     .then(j=>{lb.rows=Array.isArray(j)?j:[];lb.st='ok'}).catch(e=>{lb.st='err';lb.msg=String(e.message||e)})}
 function lbPost(sc){if(!SB.url||!SB.key||!save.pseudo)return;
   fetch(sbU('ligne_submit'),{method:'POST',headers:sbH(),body:JSON.stringify({p_device:save.dev,p_pseudo:save.pseudo,p_score:sc})})
@@ -121,7 +121,7 @@ function crash(){
   if(st!=='play')return;st='dying';dyT=1.2;shake=.6;flash=.7;
   const x=W/2+P.x*LW,y=by-U*.6;boom(x,y,120);boom(x,y-U*.3,50,1);
   snd(200,.1,'square',.06);nz(.8,.25,2500);sw(220,40,.7,'sawtooth',.09);
-  save.coins+=cn-bk;bk=cn;if(SB.url&&score>0){if(save.pseudo){if(score>(save.sub||0))lbPost(score)}else toast('Choisis un pseudo dans Classement pour publier ton score',4)}mev('score',score,1);sv();vib(200);if(score>best){best=score;try{localStorage.setItem('ligne_best',best)}catch(e){}}
+  save.coins+=cn-bk;bk=cn;bqScore('ligne',Math.max(best,score));mev('score',score,1);sv();vib(200);if(score>best){best=score;try{localStorage.setItem('ligne_best',best)}catch(e){}}
 }
 function update(dt){
   speed=13+dist*.009;
@@ -421,15 +421,15 @@ function draw(){btns=[];
       const bh=Math.max(44,Math.min(m*.1,H*.11)),pad=Math.max(12,H*.03),gp=Math.max(8,bh*.2),rx=W/2-bw*.54,rw=bw*1.08;
       txt('Classement',H*.11,ts*.6,'#e8ecf1',700);
       const y2=H-bh-pad,y1=y2-bh-gp,top=H*.17,rh=Math.max(24,Math.min(m*.075,(y1-top-8)/9-3));
-      txt('Scores faits sur NEON GAMES',H*.15,m*.03,'#8b95a3');
+      txt('En rose penché : anciens scores, faits sur NEON GAMES',H*.15,m*.026,'#8b95a3');
       if(lb.st==='load'&&!lb.rows.length)txt('Chargement…',H*.4,m*.045,'#aab2be');
       else if(lb.st==='err'&&!lb.rows.length)txt(lb.msg,H*.4,m*.038,'#a8514b');
       else if(!lb.rows.length)txt('Aucun score pour le moment',H*.4,m*.04,'#aab2be');
       const nr=Math.min(lb.rows.length,Math.max(0,Math.floor((y1-top-8)/(rh+3))));
-      for(let i=0;i<nr;i++){const q=lb.rows[i],y=top+i*(rh+3),me=q.pseudo===save.pseudo&&q.score===save.sub,f=Math.max(12,Math.min(rh*.5,rw*.045));
+      for(let i=0;i<nr;i++){const q=lb.rows[i],y=top+i*(rh+3),me=q.toi,f=Math.max(12,Math.min(rh*.5,rw*.045));
         g.fillStyle=me?'rgba(230,194,122,.18)':'rgba(255,255,255,.07)';g.beginPath();g.roundRect(rx,y,rw,rh,rh*.3);g.fill();
         g.textBaseline='middle';g.font='600 '+f+'px system-ui,sans-serif';g.textAlign='left';g.fillStyle=i<3?['#e6c27a','#cfd6df','#d9a06b'][i]:'#8b95a3';g.fillText('#'+(i+1),rx+rh*.3,y+rh/2+1);
-        g.fillStyle=me?'#e6c27a':'#e8ecf1';g.fillText(String(q.pseudo).slice(0,16),rx+rh*1.5,y+rh/2+1);g.textAlign='right';g.fillText(q.score,rx+rw-rh*.3,y+rh/2+1);g.textBaseline='alphabetic'}
+        g.fillStyle=q.ancien?'#ff8b9a':me?'#e6c27a':'#e8ecf1';if(q.ancien)g.font='italic '+f+'px ui-monospace,Consolas,"Courier New",monospace';g.fillText(String(q.pseudo).slice(0,16),rx+rh*1.5,y+rh/2+1);g.textAlign='right';g.fillText(q.score,rx+rw-rh*.3,y+rh/2+1);g.textBaseline='alphabetic'}
       addBtn('Actualiser',rx,y1,rw,bh,lbLoad,0);
       addBtn('Retour',W/2-bw/2,y2,bw,bh,()=>{scr='main'},0);
     }else if(st==='menu'&&scr==='shop'){

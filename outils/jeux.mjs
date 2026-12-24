@@ -23,19 +23,26 @@ function fluide(ms){if(lent<0)return;if(document.hidden||ms>250){duree=images=0;
 function resize(){const d=densite();`);
     t = remplace(id, t, 'function loop(n){\n', 'function loop(n){\n  fluide(n-last);\n');
   }
-  /* Le classement, dans le jeu : demandé à notre site par pont.js, jamais à la base de l'ami. Les parties jouées ici n'y entrent pas. */
+  /* Le classement, dans le jeu : demandé à notre site par pont.js, jamais à la base de l'ami. Le record fait ici part avec la demande ; les anciens scores gardent une police et une couleur à part. */
   if (id === 'gelee') {
     t = remplace(id, t, `if(!SB_URL){L.innerHTML='<p>Classement en ligne non configuré.<br>Ton record local : <b>'+best.toLocaleString('fr-FR')+'</b></p>';return}`, '');
-    t = remplace(id, t, `fetch(SB_URL+'/rest/v1/scores?select=pseudo,score,lvl&score=gt.0&order=score.desc&limit=50',{headers:hd({})}).then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d)){L.textContent='Erreur : '+((d&&(d.message||d.hint))||'réponse inattendue');return}`, `var note='<p>Scores faits sur NEON GAMES.<br>Ton record ici : <b>'+best.toLocaleString('fr-FR')+'</b></p>';\nbqClassement('gelee').then(function(d){`);
-    t = remplace(id, t, 'L.innerHTML=d.map(function(x,i){var lv=x.lvl||0;ensure(lv);return', 'L.innerHTML=note+d.map(function(x,i){return');
+    t = remplace(id, t, `fetch(SB_URL+'/rest/v1/scores?select=pseudo,score,lvl&score=gt.0&order=score.desc&limit=50',{headers:hd({})}).then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d)){L.textContent='Erreur : '+((d&&(d.message||d.hint))||'réponse inattendue');return}`, `var note='<p>Ton record : <b>'+best.toLocaleString('fr-FR')+'</b><br><small>Nouveaux scores · <span class="vieux">Anciens scores (NEON GAMES)</span></small></p>';\nbqClassement('gelee',best).then(function(d){`);
+    t = remplace(id, t, 'L.innerHTML=d.map(function(x,i){var lv=x.lvl||0;ensure(lv);return', `L.innerHTML=note+d.map(function(x,i){return`);
+    t = remplace(id, t, `(x.pseudo===nick?' me':'')`, `(x.toi?' me':'')+(x.ancien?' vieux':'')`);
+    t = remplace(id, t, '.row.me{', '.vieux{font-family:ui-monospace,Consolas,"Courier New",monospace;font-style:italic;color:#ffb3c0}.row.me{');
+    t = remplace(id, t, `function submit(){if(!nick||!score)return;rpc('submit_score',{p_id:pid,p_pseudo:nick,p_score:score,p_lvl:maxL}).catch(function(e){console.error('submit_score',e)})}`, `function submit(){bqScore('gelee',Math.max(best,score))}`);
+    t = remplace(id, t, 'if(!nick)askNick();', '');   // le classement prend le pseudo Discord
     t = remplace(id, t, `+'</span><span>'+fmt(V[lv])+'</span></div>'}).join('')}).catch(function(){L.textContent='Connexion impossible : vérifie SB_URL et SB_KEY.'})}`, `+'</span></div>'}).join('')}).catch(function(e){L.innerHTML=note;L.firstChild.prepend(e.message,document.createElement('br'))})}`);
   }
   if (id === 'ligne') {
     t = remplace(id, t, "if(!SB.url||!SB.key){lb.st='off';return}lb.st='load';", "lb.st='load';");
-    t = remplace(id, t, "fetch(sbU('ligne_top'),{method:'POST',headers:sbH(),body:JSON.stringify({p_limit:20})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})", "bqClassement('ligne')");
-    t = remplace(id, t, "if(!SB.url||!SB.key){txt('Classement en ligne non configuré',H*.35,m*.04,'#e6c27a',600);txt('Renseigne SB.url et SB.key en haut du fichier',H*.41,m*.032,'#8b95a3')}\n      else if(lb.st==='load'", "txt('Scores faits sur NEON GAMES',H*.15,m*.03,'#8b95a3');\n      if(lb.st==='load'");
+    t = remplace(id, t, "fetch(sbU('ligne_top'),{method:'POST',headers:sbH(),body:JSON.stringify({p_limit:20})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})", "bqClassement('ligne',best)");
+    t = remplace(id, t, "if(!SB.url||!SB.key){txt('Classement en ligne non configuré',H*.35,m*.04,'#e6c27a',600);txt('Renseigne SB.url et SB.key en haut du fichier',H*.41,m*.032,'#8b95a3')}\n      else if(lb.st==='load'", "txt('En rose penché : anciens scores, faits sur NEON GAMES',H*.15,m*.026,'#8b95a3');\n      if(lb.st==='load'");
     t = remplace(id, t, "txt('Connexion impossible ('+lb.msg+')',", 'txt(lb.msg,');
     t = remplace(id, t, "addBtn(save.pseudo?'Pseudo : '+save.pseudo:'Choisir un pseudo',rx,y1,rw/2-gp/2,bh,askPseudo,save.pseudo?0:1);\n      addBtn('Actualiser',rx+rw/2+gp/2,y1,rw/2-gp/2,bh,lbLoad,0);", "addBtn('Actualiser',rx,y1,rw,bh,lbLoad,0);");
+    t = remplace(id, t, 'me=q.pseudo===save.pseudo&&q.score===save.sub,', 'me=q.toi,');
+    t = remplace(id, t, "g.fillStyle=me?'#e6c27a':'#e8ecf1';g.fillText(String(q.pseudo)", "g.fillStyle=q.ancien?'#ff8b9a':me?'#e6c27a':'#e8ecf1';if(q.ancien)g.font='italic '+f+'px ui-monospace,Consolas,\"Courier New\",monospace';g.fillText(String(q.pseudo)");
+    t = remplace(id, t, "if(SB.url&&score>0){if(save.pseudo){if(score>(save.sub||0))lbPost(score)}else toast('Choisis un pseudo dans Classement pour publier ton score',4)}", "bqScore('ligne',Math.max(best,score));");
   }
   t = t.replace(/<meta name="claude:search"[^>]*>\n?/g, '');
   if (!/<head>/i.test(t)) throw new Error(id + ' : pas de <head>');
