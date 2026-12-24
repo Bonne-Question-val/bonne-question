@@ -24,6 +24,9 @@ export function rendu(canvas) {
     /* écran vers case, et l'inverse */
     vers(px, py) { const a = (px - ox) / s, b = (py - oy) / s; return [M[0] * a + M[2] * b, M[1] * a + M[3] * b]; },
     ecran(a, b) { return [ox + s * (M[0] * a + M[1] * b), oy + s * (M[2] * a + M[3] * b)]; },
+    /* l'ennemi sous le curseur, d'après sa place à l'écran */
+    sous(px, py) { let q = null, n = .5 * s; for (const [i, v] of suivis) { if (!v.X) continue; const b = ENNEMIS[v.e.k], d = Math.hypot(v.X - px, v.Y - s * (b.boss ? .6 : .28) - py) - (b.boss ? s * .4 : 0); if (d < n) { n = d; q = i; } } return q; },
+    ou(i) { const q = suivis.get(i); return q?.X ? [q.X, q.Y - s * .3] : null; },
     taille: () => s, oublie() { cle = ''; },
     /* après chaque pas du moteur : l = ce qui vient de se passer, T = le terrain. Le moteur enlève la vie d'un coup ; ici on attend que la balle arrive pour le montrer. */
     effet(l, t, T) {

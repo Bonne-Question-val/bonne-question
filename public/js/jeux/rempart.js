@@ -4,9 +4,11 @@ import { BONUS, CONSTRUIRE, COTES, DEFIS, ENERGIE, ENNEMIS, ENTRE, MANCHE, MODES
 import { combien, contenu, empreinte, envois, interdit, nombres, pas, peutSuite, plan, prixDe, prixEnvoi, prixHausse, seuil } from './rempart/moteur.js';
 import { icone } from './rempart/dessins.js';
 import { couleur, miniature, nomTour, radar, rendu } from './rempart/rendu.js';
+import * as infos from './rempart/infos.js';
 import { eteint, joue, son } from './rempart/sons.js';
 
 const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, temps = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const NON = 'aria-disabled="true"';   // éteint, mais on peut encore lire ce qu'il fait
 const TAMPON = 1.6;   // pas gardés d'avance pour absorber les hoquets de la connexion
 
 /* ne touche qu'à ce qui a changé : un bouton remplacé pendant qu'on appuie dessus perdrait le clic, et une rangée reviendrait au début pendant qu'on la fait défiler */
@@ -40,12 +42,12 @@ ${c.mode === 'marathon' || c.mode === 'rempart' ? `<section><h2>Difficulté</h2>
   function installe() {
     mots = {}; zone.innerHTML = `<div class="td" data-mode="${m.mode}"><div class="td-haut"><div class="td-vague"></div><div class="td-vies"></div><div class="td-pieces"></div><div class="td-boutons"></div></div>
 <div class="td-corps"><div class="td-scene"><canvas class="td-terrain" tabindex="0" aria-label="Le terrain"></canvas><canvas class="td-radar" hidden></canvas><div class="td-dit" role="status"></div><div class="td-cartes"></div><div class="td-fin"></div></div><aside class="td-cote"></aside></div>
-<nav class="td-onglets"></nav><div class="td-bas"></div></div>`;
+<nav class="td-onglets"></nav><div class="td-bas"></div><div class="td-bulle" role="tooltip" id="td-bulle" hidden></div></div>`;
     R = rendu($('.td-terrain')); const c = $('.td-terrain');
     c.addEventListener('pointerdown', (ev) => { tactile = ev.pointerType !== 'mouse'; pointe = lit(ev); survol = pointe; if (tactile && !outil && !pouvoir) { c.setPointerCapture(ev.pointerId); bouge(ev, true); } });
     c.addEventListener('pointermove', (ev) => { survol = lit(ev); bouge(ev, ev.pointerType === 'mouse' || ev.buttons > 0); });
-    c.addEventListener('pointerleave', () => { survol = null; }); c.addEventListener('contextmenu', (ev) => { ev.preventDefault(); lache(); });
-    c.addEventListener('pointerup', (ev) => { if (ev.button) return; const q = lit(ev); if (pointe && Math.abs(q[0] - pointe[0]) + Math.abs(q[1] - pointe[1]) < .6) touche(q); pointe = null; if (tactile) survol = null; });
+    c.addEventListener('pointerleave', () => { survol = null; if (!bulle?.fin) range(); }); c.addEventListener('contextmenu', (ev) => { ev.preventDefault(); lache(); });
+    c.addEventListener('pointerup', (ev) => { if (ev.button) return; const q = lit(ev); if (pointe && Math.abs(q[0] - pointe[0]) + Math.abs(q[1] - pointe[1]) < .6 && !(tactile && !outil && !pouvoir && vise1(ev, true))) touche(q); pointe = null; if (tactile) survol = null; });
     c.addEventListener('pointercancel', () => { pointe = null; });
     taille(); regard?.disconnect(); regard = new ResizeObserver(() => taille()); regard.observe($('.td-scene'));
   }
@@ -60,7 +62,7 @@ ${c.mode === 'marathon' || c.mode === 'rempart' ? `<section><h2>Difficulté</h2>
     if (pouvoir) { ordre(pouvoir === 'beku' ? 'k' : 'x', +x.toFixed(2), +y.toFixed(2)); pouvoir = null; bas(); return; }
     const a = Math.round(x), b = Math.round(y); if (bossOui() || !j.vivant) return;
     let q = T.tours.find((z) => z.k !== 'canon' && z.x === a && z.y === b) || T.tours.find((z) => z.k === 'canon' && Math.abs(z.x - x) < .7 && Math.abs(z.y - y) < .7);
-    if (q) { outil = null; caseVide = null; choisie = q.j === j.i ? q.i : 0; if (!choisie) dit(`${nomTour(q)} de ${m.joueurs[q.j].nom}`); bas(); return; }
+    if (q) { range(); outil = null; caseVide = null; choisie = q.j === j.i ? q.i : 0; if (!choisie) dit(`${nomTour(q)} de ${m.joueurs[q.j].nom}`); bas(); return; }
     const libre = plan(T.k).permis.has(a + ',' + b); if (outil && libre) return construis(outil, a, b);
     choisie = 0; outil = null; caseVide = libre && !j.vise ? { x: a, y: b } : null; bas();
   }
@@ -79,8 +81,8 @@ ${c.mode === 'marathon' || c.mode === 'rempart' ? `<section><h2>Difficulté</h2>
     met('.td-vies', `<span class="td-jauge" role="img" aria-label="${m.mode === 'rempart' ? 'Le fort' : 'Le serveur'} : ${Math.ceil(T.vies)} sur ${T.max}"><i style="width:${T.vies / T.max * 100}%"></i></span><span>${m.mode === 'rempart' ? 'Fort' : 'Serveur'} <b>${Math.ceil(T.vies)}</b> sur ${T.max}</span>`);
     met('.td-pieces', `${icone('piece', 1.5)}<b>${j.pieces}</b><span class="td-large">pièces</span>`);
     const pret = j.beku <= m.n, seul = m.solo;
-    met('.td-boutons', `${bossOui() ? '' : `<button class="td-bt td-beku" data-td="beku" aria-pressed="${pouvoir === 'beku'}" ${pret && j.vivant ? '' : 'disabled'} title="Bé-Ku tombe où tu veux et assomme tout le monde (B)">${icone('beku', 1.75)}<span>${pret ? 'Bé-Ku' : Math.ceil((j.beku - m.n) / 10) + ' s'}</span></button>`}
-${!boss && m.mode !== 'envoyeur' ? `<button class="td-bt" data-td="suite" ${j.pret === m.vague + 1 || !peutSuite(m) ? 'disabled' : ''} title="Une fois la vague entrée en entier : lancer la suivante tout de suite, contre quelques pièces (Espace)">${m.vague ? '<span><span class="td-large">Vague </span>suivante</span>' : 'Commencer'}</button>` : ''}
+    met('.td-boutons', `${bossOui() ? '' : `<button class="td-bt td-beku" data-td="beku" aria-pressed="${pouvoir === 'beku'}" ${pret && j.vivant ? '' : NON} data-info="Bé-Ku|Il tombe où tu veux, frappe et étourdit tout le monde autour. Il met ensuite un moment à revenir. Touche B.">${icone('beku', 1.75)}<span>${pret ? 'Bé-Ku' : Math.ceil((j.beku - m.n) / 10) + ' s'}</span></button>`}
+${!boss && m.mode !== 'envoyeur' ? `<button class="td-bt" data-td="suite" ${j.pret === m.vague + 1 || !peutSuite(m) ? NON : ''} data-info="Vague suivante|Lance la vague tout de suite et te donne quelques pièces. Possible quand la vague en cours est entrée en entier. Touche Espace.">${m.vague ? '<span class="td-large">Vague suivante</span><span class="td-petit">Suivante</span>' : 'Commencer'}</button>` : ''}
 ${seul ? `<span class="td-vitesse" role="group" aria-label="Vitesse">${[0, 1, 2, 3].map((x) => `<button class="td-bt" data-vitesse="${x}" aria-pressed="${m.vitesse === x}" aria-label="${x ? 'Vitesse ' + x : 'Pause'}">${x ? '×' + x : 'Pause'}</button>`).join('')}</span>` : ''}
 ${m.vague > VAGUES && !boss && m.mode !== 'envoyeur' ? `<button class="td-bt rouge" data-td="assez" ${j.assez ? 'disabled' : ''}>Terminer</button>` : ''}<button class="td-bt" data-td="son" aria-pressed="${!son.coupe}">${son.coupe ? 'Son coupé' : 'Son'}</button>`);
   }
@@ -92,7 +94,7 @@ ${m.vague > VAGUES && !boss && m.mode !== 'envoyeur' ? `<button class="td-bt rou
     } else if (m.mode === 'boss') {
       h = bossOui() ? `<h2>Tu es le boss</h2><p class="td-aide">Casse leur serveur avant la fin du temps.</p><div class="td-jeton" role="group" aria-label="Entrée"><button data-entree="0" aria-pressed="${entree === 0}">Entrée du haut</button><button data-entree="1" aria-pressed="${entree === 1}">Entrée du bas</button></div>${boutique(j)}`
         : `<h2>${e(m.joueurs[m.boss].nom)} est le boss</h2><p class="td-aide">Tenez jusqu’à la fin du temps. Son énergie : ${Math.floor(m.energie)} sur ${ENERGIE}.</p>${equipe()}`;
-    } else h = `<h2>${m.mode === 'jour' ? m.defi.nom : MODES[m.mode].nom}</h2><p class="td-aide">${m.mode === 'jour' ? m.defi.texte : `${NIVEAUX[m.niv].nom}. ${MODES[m.mode].but}`}</p>${m.mode === 'rempart' ? cotes(j) : ''}${equipe()}${suivante()}${j.cartes.length ? `<h3>Tes cartes</h3><ul class="td-mesc">${j.cartes.map((k) => `<li title="${BONUS[k].texte}">${BONUS[k].nom}</li>`).join('')}</ul>` : ''}`;
+    } else h = `<h2>${m.mode === 'jour' ? m.defi.nom : MODES[m.mode].nom}</h2><p class="td-aide">${m.mode === 'jour' ? m.defi.texte : `${NIVEAUX[m.niv].nom}. ${MODES[m.mode].but}`}</p>${m.mode === 'rempart' ? cotes(j) : ''}${equipe()}${suivante()}${j.cartes.length ? `<h3>Tes cartes</h3><ul class="td-mesc">${j.cartes.map((k) => `<li data-info="${BONUS[k].nom}|${BONUS[k].texte}">${BONUS[k].nom}</li>`).join('')}</ul>` : ''}`;
     met('.td-cote', h);
   }
   const suivante = () => { const l = contenu(m.vague + 1), k = [...new Set(l.map((x) => x[0]))]; return `<h3>Prochaine vague</h3><ul class="td-vient">${k.map((x) => `<li>${icone(x, 2)}${ENNEMIS[x].nom}</li>`).join('')}</ul><p class="td-aide">${ENNEMIS[k[k.length - 1]].texte}</p>`; };
@@ -102,20 +104,20 @@ ${m.vague > VAGUES && !boss && m.mode !== 'envoyeur' ? `<button class="td-bt rou
   function boutique(j) {
     const b = m.mode === 'boss', l = envois(m), s = seuil(m);
     return `<div class="td-reserve"><span>${b ? `Énergie <b>${Math.floor(m.energie)}</b> sur ${ENERGIE}` : `Renvois prêts <b>${j.stock}</b> sur 6`}</span><span class="td-jauge"><i style="width:${b ? m.energie * 10 : Math.min(100, Math.floor(j.jauge / s * 20) * 5)}%"></i></span></div>
-<ul class="td-envois">${Object.keys(l).map((k) => { const n = j.envoi[k] || 0, p = prixEnvoi(m, j, k), a = n && (b ? m.energie : j.stock) >= l[k].prix; return `<li class="${n ? '' : 'clos'}"><button data-envoie="${k}" ${a ? '' : 'disabled'} title="${ENNEMIS[k].texte}">${icone(k, 2.25)}<b>${n ? combien(m, j, k) + ' ' : ''}${ENNEMIS[k].nom}</b><span>${n ? `${l[k].prix} ${b ? 'énergie' : l[k].prix > 1 ? 'renvois' : 'renvoi'}` : 'À débloquer'}</span></button>${p ? `<button class="td-achat" data-achete="${k}" ${j.pieces >= p ? '' : 'disabled'} title="${n ? PALIERS[n + 1].texte : ENNEMIS[k].texte}">${n ? 'Améliorer' : 'Débloquer'} <b>${p}</b></button>` : '<span class="td-achat">Au maximum</span>'}</li>`; }).join('')}</ul>
-${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : 'disabled'} title="Tes ennemis auront 22 % de vie en plus jusqu’à la fin de la manche">${icone('colere', 1.5)}Colère, ${RAGE}</button><button data-td="panne" aria-pressed="${pouvoir === 'panne'}" ${m.energie >= PANNE ? '' : 'disabled'} title="Éteint les tours d’une zone pendant 4 secondes">${icone('eclair', 1.5)}Panne, ${PANNE}</button></div>` : ''}`;
+<ul class="td-envois">${Object.keys(l).map((k) => { const n = j.envoi[k] || 0, p = prixEnvoi(m, j, k), a = n && (b ? m.energie : j.stock) >= l[k].prix; return `<li class="${n ? '' : 'clos'}"><button data-envoie="${k}" ${a ? '' : NON}>${icone(k, 2.25)}<b>${n ? combien(m, j, k) + ' ' : ''}${ENNEMIS[k].nom}</b><span>${n ? `${l[k].prix} ${b ? 'énergie' : l[k].prix > 1 ? 'renvois' : 'renvoi'}` : 'À débloquer'}</span></button>${p ? `<button class="td-achat" data-achete="${k}" ${j.pieces >= p ? '' : NON}>${n ? 'Améliorer' : 'Débloquer'} <b>${p}</b></button>` : '<span class="td-achat">Au maximum</span>'}</li>`; }).join('')}</ul>
+${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : NON} data-info="Colère|Tes ennemis auront 22 % de vie en plus jusqu’à la fin de la manche. Coûte ${RAGE} d’énergie.">${icone('colere', 1.5)}Colère, ${RAGE}</button><button data-td="panne" aria-pressed="${pouvoir === 'panne'}" ${m.energie >= PANNE ? '' : NON} data-info="Panne|Éteint les tours d’une zone pendant 4 secondes. Coûte ${PANNE} d’énergie.">${icone('eclair', 1.5)}Panne, ${PANNE}</button></div>` : ''}`;
   }
   function bas() {
     if (!m) return; const j = je(), T = montre(), q = choisie && T.tours.find((x) => x.i === choisie); if (choisie && !q) choisie = 0;
     met('.td-onglets', m.mode === 'envoyeur' && j.vivant ? `<button data-onglet="defense" aria-pressed="${onglet === 'defense'}">Défendre</button><button data-onglet="attaque" aria-pressed="${onglet === 'attaque'}">Envoyer${j.stock ? ` (${j.stock})` : ''}</button>` : ''); $('.td').dataset.onglet = bossOui() ? 'attaque' : m.mode === 'envoyeur' && j.vivant ? onglet : 'defense'; $('.td').dataset.boss = bossOui() ? 'oui' : 'non';
     if (bossOui() || !j.vivant) return met('.td-bas', '');
     if (q) return met('.td-bas', fiche(q, j));
-    met('.td-bas', `<div class="td-tours">${CONSTRUIRE.map((k, i) => { const p = prixDe(k, j), non = interdit(m, k); return `<button class="td-outil" data-outil="${k}" aria-pressed="${outil === k}" ${non || j.pieces < p ? 'data-cher' : ''} ${non ? 'disabled' : ''} title="${TOURS[k].texte}"><kbd>${i + 1}</kbd>${icone(k, 3)}<b>${TOURS[k].nom}</b><span>${non ? 'Interdit' : p}</span></button>`; }).join('')}${m.mode === 'rempart' ? `<button class="td-outil" data-td="repare" ${j.pieces >= 60 && T.vies < T.max ? '' : 'data-cher'} title="Rend 8 points au fort">${icone('reparer', 3)}<b>Réparer</b><span>60</span></button><button class="td-outil" data-td="tourelle" title="Améliorer ta tourelle">${icone('canon', 3)}<b>Tourelle</b><span>Améliorer</span></button>` : ''}</div>
-<p class="td-aide">${outil ? `${TOURS[outil].texte} ${tactile ? 'Touche' : 'Clique sur'} une case sombre pour la poser${tactile ? '' : ', Maj pour en poser plusieurs'}.` : caseVide ? 'Quelle tour ici ?' : T.tours.some((x) => x.j === j.i && x.k !== 'canon') ? `${tactile ? 'Touche' : 'Clique sur'} une de tes tours pour l’améliorer.` : 'Choisis une tour, puis une case sombre au bord du chemin.'}</p>`);
+    met('.td-bas', `<div class="td-tours">${CONSTRUIRE.map((k, i) => { const p = prixDe(k, j), non = interdit(m, k); return `<button class="td-outil" data-outil="${k}" aria-pressed="${outil === k}" ${non || j.pieces < p ? 'data-cher' : ''} ${non ? NON : ''}><kbd>${i + 1}</kbd>${icone(k, 3)}<b>${TOURS[k].nom}</b><span>${non ? 'Interdit' : p}</span></button>`; }).join('')}${m.mode === 'rempart' ? `<button class="td-outil" data-td="repare" ${j.pieces >= 60 && T.vies < T.max ? '' : 'data-cher'} data-info="Réparer|Rend 8 points au fort, contre 60 pièces.">${icone('reparer', 3)}<b>Réparer</b><span>60</span></button><button class="td-outil" data-td="tourelle" data-info="Ta tourelle|C’est toi qui vises avec elle, avec la souris ou le doigt. Ouvre sa fiche pour l’améliorer.">${icone('canon', 3)}<b>Tourelle</b><span>Améliorer</span></button>` : ''}</div>
+<p class="td-aide">${outil ? `${TOURS[outil].texte} ${tactile ? 'Touche' : 'Clique sur'} une case sombre pour la poser${tactile ? '' : ', Maj pour en poser plusieurs'}.` : caseVide ? 'Quelle tour ici ?' : T.tours.some((x) => x.j === j.i && x.k !== 'canon') ? `${tactile ? 'Touche' : 'Clique sur'} une de tes tours pour l’améliorer.${tactile ? ' Reste appuyé sur un bouton pour savoir ce qu’il fait.' : ''}` : 'Choisis une tour, puis une case sombre au bord du chemin.'}</p>`);
   }
   function fiche(q, j) {
-    const b = TOURS[q.k], p = prixHausse(q, j), s = q.s, n = q.n < 3 ? nombres({ ...q, n: q.n + 1 }, j, 1) : null, cher = j.pieces < p ? 'data-cher' : '', parS = (x) => Math.round(x.degats / x.cadence * 10);
-    return `<div class="td-fiche"><div class="td-qui">${icone(q.k, 3.5)}<div><b>${nomTour(q)}</b><span>Niveau ${q.n}${q.aide ? ', accélérée' : ''}</span><span>${s.degats ? `${parS(s)} dégâts par seconde${n ? `, puis ${parS(n)}` : ''}` : b.texte}</span></div></div>
+    const b = TOURS[q.k], p = prixHausse(q, j), s = q.s, cher = j.pieces < p ? 'data-cher' : '', parS = (x) => Math.round(x.degats / x.cadence * 10);
+    return `<div class="td-fiche"><div class="td-qui">${icone(q.k, 3.5)}<div><b>${nomTour(q)}</b><span>Niveau ${q.n}${q.aide ? ', accélérée' : ''}</span><span>${q.n < 3 ? infos.change(q, j).slice(0, 2).map(([a, x, y]) => `${a} : ${x} puis ${y}`).join('</span><span>') : s.degats ? `${parS(s)} dégâts par seconde` : b.texte}</span></div></div>
 <div class="td-hausses">${q.n < 3 ? `<button class="td-gros" data-hausse ${cher}><b>Améliorer</b><span>${p} pièces</span></button>` : q.n === 3 ? b.branches.map((z, i) => `<button class="td-gros" data-hausse="${i}" ${cher}><b>${z.nom}, ${p}</b><span>${z.texte}</span></button>`).join('') : `<p class="td-aide">${b.branches[q.b].texte} C’est son maximum.</p>`}</div>
 <div class="td-reste">${q.k === 'canon' || !['viseur', 'neon', 'colis', 'rallonge', 'modo'].includes(q.k) ? '' : `<label>Vise <select data-priorite>${Object.entries(PRIORITES).map(([k, t]) => `<option value="${k}" ${q.p === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}${q.k === 'canon' ? '' : `<button class="td-bt" data-td="vendre">Vendre, ${Math.floor(q.mis * .7)}</button>`}<button class="td-bt" data-td="ferme">Fermer</button></div></div>`;
   }
@@ -147,7 +149,7 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
   function image(h) {
     boucle = requestAnimationFrame(image); if (!m) return; avanceM(h); if (!m) return; const T = montre(), j = je();
     /* un seul petit travail par image, à tour de rôle : à 144 images par seconde, une image n'a que 7 ms */
-    if (h - dernierHud > 24) { dernierHud = h; const q = tour = (tour + 1) % 6; if (q === 5) { const rd = $('.td-radar'); if (T.k === 'fort' && !rd.hidden) radar(rd, m, j.cote); const l = zone.querySelectorAll('[data-mini]'); if (l.length) { const c = l[mini = (mini + 1) % l.length]; miniature(c, m.terrains[c.dataset.mini]); } if (annonce && h > annonce.jusqu) { annonce = null; met('.td-dit', ''); } } else if (!fini) [haut, cote, bas, cartes, vueChange][q](); }
+    if (h - dernierHud > 24) { dernierHud = h; const q = tour = (tour + 1) % 6; if (q === 4 && bulle) { if (bulle.fin && h > bulle.fin) bulle = null; montreBulle(); } if (q === 5) { const rd = $('.td-radar'); if (T.k === 'fort' && !rd.hidden) radar(rd, m, j.cote); const l = zone.querySelectorAll('[data-mini]'); if (l.length) { const c = l[mini = (mini + 1) % l.length]; miniature(c, m.terrains[c.dataset.mini]); } if (annonce && h > annonce.jusqu) { annonce = null; met('.td-dit', ''); } } else if (!fini) [haut, cote, bas, cartes, vueChange][q](); }
     if (vise && !vise.envoye && h - dernierVise > 110) { dernierVise = h; vise.envoye = true; ordre('w', +vise[0].toFixed(2), +vise[1].toFixed(2), 1); }
     if (attente && h - attente.t > 1500) attente = null;
     let fantome = attente && { ...attente }, q = choisie && T.tours.find((x) => x.i === choisie), sel = q ? { x: q.x, y: q.y, portee: q.k === 'canon' ? 0 : q.s.portee } : caseVide;
@@ -156,9 +158,39 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
     R.image(m, T, Math.max(0, Math.min(1, t - m.n + 1)), { moi: j.i, choisie: sel, fantome, vise, temps: h, calme });
   }
 
+  /* ---- les bulles d'explication : au survol, au clavier, ou en restant appuyé ; sur le terrain, en touchant un ennemi */
+  let bulle = null, long = false, minuterie = 0;
+  function contenuBulle() {
+    const j = je(), n = bulle.n, d = n?.dataset; if (n && !n.isConnected) return '';
+    if (bulle.ennemi) { const v = montre().ennemis.find((x) => x.i === bulle.ennemi); return v ? infos.ennemi(v, m.n) : ''; }
+    if (bulle.tour) { const t = montre().tours.find((x) => x.i === bulle.tour); return t ? infos.posee(t, t.j === j.i ? '' : e(m.joueurs[t.j].nom)) : ''; }
+    if (d.info) return infos.libre(d.info); if (d.outil) return infos.tour(d.outil, j); if (d.envoie || d.achete) return infos.envoi(m, j, d.envoie || d.achete, !!d.achete);
+    if ('hausse' in d) { const t = montre().tours.find((x) => x.i === choisie); return t && t.n < 4 ? infos.hausse(t, j, d.hausse ? +d.hausse : undefined) : ''; } return '';
+  }
+  function montreBulle() {
+    const b = $('.td-bulle'); if (!b) return; const h = bulle && m && !fini ? contenuBulle() : ''; if (!h) { bulle = null; if (!b.hidden) b.hidden = true; return; }
+    met('.td-bulle', h); b.hidden = false; const c = $('.td').getBoundingClientRect(), W = b.offsetWidth, H = b.offsetHeight; let r;
+    if (bulle.n) r = bulle.n.getBoundingClientRect(); else { const t = $('.td-terrain').getBoundingClientRect(), q = bulle.ennemi ? R.ou(bulle.ennemi) : R.ecran(bulle.x, bulle.y - .3), k = R.taille() * .5; if (!q) return; r = { left: t.left + q[0] - k, right: t.left + q[0] + k, top: t.top + q[1] - k, bottom: t.top + q[1] + k }; }
+    const cote = bulle.n ? !!bulle.n.closest('.td-cote') && innerWidth > 820 : innerWidth > 820; let x = (r.left + r.right - W) / 2, y = r.top - H - 8;
+    if (cote) { x = r.left - W - 10; if (x < c.left + 8) x = r.right + 10; y = (r.top + r.bottom - H) / 2; } else if (y < 8) y = bulle.n ? 8 : r.bottom + 8;   // jamais sous le doigt
+    b.style.left = Math.max(8, Math.min(innerWidth - W - 8, x)) + 'px'; b.style.top = Math.max(8, Math.min(innerHeight - H - 8, y)) + 'px';
+  }
+  const EXPLIQUE = '[data-info],[data-outil],[data-envoie],[data-achete],[data-hausse]', explique = (q) => { bulle = q; montreBulle(); }, range = () => { if (bulle) explique(null); };
+  function survole(ev) {
+    if (!m || fini) return; const n = ev.target.closest?.(EXPLIQUE); if (ev.pointerType !== 'mouse') return;
+    if (n) { if (bulle?.n !== n) explique({ n }); } else if (ev.target.classList?.contains('td-terrain') && !outil && !pouvoir) vise1(ev, false); else range();
+  }
+  function vise1(ev, doigt) {   // ce qui est sous le curseur : un ennemi d'abord, sinon une tour
+    const t = $('.td-terrain').getBoundingClientRect(), dessus = doigt && montre().tours.some((z) => { const [a, b] = lit(ev); return Math.abs(z.x - a) < .42 && Math.abs(z.y - b) < .42; }), i = !dessus && R.sous(ev.clientX - t.left, ev.clientY - t.top); if (i) { if (bulle?.ennemi !== i) explique({ ennemi: i, fin: doigt ? performance.now() + 6000 : 0 }); return true; }
+    const [x, y] = lit(ev), q = doigt ? null : montre().tours.find((z) => Math.abs(z.x - x) < .5 && Math.abs(z.y - y) < .5); if (q && q.i !== choisie) { if (bulle?.tour !== q.i) explique({ tour: q.i, x: q.x, y: q.y }); } else range(); return false;
+  }
+  function appuie(ev) { if (ev.pointerType === 'mouse') { if (ev.target.closest?.(EXPLIQUE)) range(); return; } long = false; clearTimeout(minuterie); const n = ev.target.closest?.(EXPLIQUE); if (!n) { range(); return; } range(); minuterie = setTimeout(() => { long = true; explique({ n, tenu: 1 }); }, 380); }
+  function relache(ev) { clearTimeout(minuterie); if (ev.type === 'pointercancel') long = false; if (bulle?.tenu) { range(); setTimeout(() => { long = false; }, 60); } }
+  const clavierBulle = (ev) => { const n = ev.target.closest?.(EXPLIQUE); if (n && n.matches(':focus-visible') && !tactile) explique({ n }); else if (bulle?.n) range(); }, menuLong = (ev) => { if (ev.target.closest?.('.td button')) ev.preventDefault(); };
+
   /* ---- les boutons et le clavier */
   function clic(ev) {
-    const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    const b = ev.target.closest('button'); if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return; if (long) { long = false; return; } const d = b.dataset;
     if (d.mode) return envoie({ t: 'choix', mode: d.mode }); if (d.niveau) return envoie({ t: 'choix', niveau: d.niveau }); if (d.td === 'lancer') { b.disabled = true; return envoie({ t: 'lancer' }); }
     if (!m) return; const j = je();
     if (d.outil) return prends(d.outil);
@@ -175,10 +207,10 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
   function touches(ev) {
     maj = ev.shiftKey; if (ev.type === 'keyup' || !m || fini || ev.ctrlKey || ev.metaKey || ev.altKey || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; const n = ev.code.match(/^(?:Digit|Numpad)([1-8])$/)?.[1], j = je();
     if (n && !bossOui() && j.vivant) return prends(CONSTRUIRE[n - 1]); const k = ev.key.toLowerCase();
-    if (k === 'escape') lache(); else if (k === 'b' && !bossOui() && j.beku <= m.n) { pouvoir = 'beku'; outil = null; } else if (k === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ordre('n'); }
+    if (k === 'escape') { range(); lache(); } else if (k === 'b' && !bossOui() && j.beku <= m.n) { pouvoir = 'beku'; outil = null; } else if (k === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ordre('n'); }
   }
   const change = (ev) => { if ('priorite' in ev.target.dataset) ordre('p', choisie, ev.target.value); };
-  zone.addEventListener('click', clic); zone.addEventListener('change', change); addEventListener('keydown', touches); addEventListener('keyup', touches); addEventListener('resize', taille);
+  zone.addEventListener('click', clic); zone.addEventListener('change', change); const BULLES = { pointermove: survole, pointerleave: (ev) => { if (ev.pointerType === 'mouse') range(); }, pointerdown: appuie, pointerup: relache, pointercancel: relache, focusin: clavierBulle, focusout: clavierBulle, contextmenu: menuLong }; for (const k in BULLES) zone.addEventListener(k, BULLES[k]); addEventListener('keydown', touches); addEventListener('keyup', touches); addEventListener('resize', taille);
   try { son.coupe = localStorage.getItem('td-son') === 'non'; } catch (x) { /* stockage refusé */ }
   return {
     vue(nv) {
@@ -192,7 +224,7 @@ ${b ? `<div class="td-jeton"><button data-td="rage" ${m.energie >= RAGE ? '' : '
       if (!o || !m) return; for (const q of o.o) if (q.s > seq && !recus.some((x) => x.s === q.s)) recus.push(q); recus.sort((a, b) => a.s - b.s); cible = Math.max(cible, o.n);
       if (o.h && empreintes[o.h[0]] !== undefined && empreintes[o.h[0]] !== o.h[1]) { empreintes = {}; if (essai) console.error('écart avec le serveur', o.h[0]); recale(); }
     },
-    quitte() { cancelAnimationFrame(boucle); regard?.disconnect(); zone.removeEventListener('click', clic); zone.removeEventListener('change', change); removeEventListener('keydown', touches); removeEventListener('keyup', touches); removeEventListener('resize', taille); eteint(); },
+    quitte() { cancelAnimationFrame(boucle); regard?.disconnect(); clearTimeout(minuterie); for (const k in BULLES) zone.removeEventListener(k, BULLES[k]); zone.removeEventListener('click', clic); zone.removeEventListener('change', change); removeEventListener('keydown', touches); removeEventListener('keyup', touches); removeEventListener('resize', taille); eteint(); },
     /* pour les essais automatiques */
     etat: () => ({ m, t, cible, seq, R, ordre, fini }),
   };
