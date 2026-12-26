@@ -7,6 +7,7 @@
 html{font-size:max(100%,min(.8334vw,1.62vh))}
 /* petite connexion, avant l'arrivée des lettres du site (classes posées dans index.html par outils/construire.mjs) */
 .brut{--titre:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",sans-serif;--texte:system-ui,sans-serif}
+.brut .borne text{letter-spacing:-.05em}
 .ailleurs #page>*{visibility:hidden}
 @media (max-width:700px){.brut .enseigne h1{font-size:2.25rem;line-height:1.32}.entete .droite:empty{min-height:44px}}
 *{box-sizing:border-box;min-width:0}
