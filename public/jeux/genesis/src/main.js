@@ -59,6 +59,8 @@ async function boot() {
     ui.nav.mount();
     renderer.startLoop(() => document.getElementById('view-' + ui.nav.current) || document);
 
+    /* le moteur d'images des combats (1,2 Mo) arrive après le laboratoire : on joue sans l'attendre */
+    (async () => { await new Promise((ok) => { const s = document.createElement('script'); s.src = 'vendor/phaser.min.js'; s.onload = s.onerror = ok; document.head.append(s); });
     if (window.Phaser) {
       const { CombatScene } = await import('./combat/CombatScene.js');
       const c = data.config.combat.arena;
@@ -68,7 +70,7 @@ async function boot() {
       // Le rendu Phaser n'est actif que si l'onglet Donjons est visible : la logique de combat continue sans lui (DungeonManager.update).
       const sync = () => { const on = !document.hidden && ui.nav.current === 'dungeons'; const sc = phaser.scene.getScene('combat'); if (sc) sc.active = on; if (on) phaser.loop.wake(); else phaser.loop.sleep(); };
       game.bus.on('ui:view', sync); document.addEventListener('visibilitychange', sync); sync();
-    } else toast('Phaser introuvable (vendor/phaser.min.js) : combats animés indisponibles', 'err');
+    } else toast('Phaser introuvable (vendor/phaser.min.js) : combats animés indisponibles', 'err'); })().catch((e) => console.error(e));
 
     if (!game.state.settings.tutorialDone) ui.tutorial.open();
     window.addEventListener('beforeunload', () => game.saves.save());

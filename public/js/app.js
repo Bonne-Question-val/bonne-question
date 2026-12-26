@@ -1,6 +1,7 @@
 /* Les pages du site. L'adresse après # dit laquelle montrer : #classements, #classements-quiz, #profil, #borne-quiz, #salle-K7QP, #jeu-gelee, #soiree, #apero. */
 import { BADGES, JEUX, SOIREE, SOLO, TENUES, jeu as jeuDe, niveau, valeur } from './catalogue.js';
-import { ART, BADGE, COUPE, NEONS } from './dessins.js';
+import { bornes, coupe, enseigne, image, menu } from './accueil.js';
+import { ART, BADGE, NEONS } from './dessins.js';
 import { coiffe, decor, feteDu } from './fetes.js';
 const { appel, connexion, salon, essai } = await import(document.querySelector('meta[name=version][content=essai]') ? './essai.js' : './reseau.js');
 
@@ -13,13 +14,12 @@ const VANNES_POUCE = ['Tu comptes viser avec ton pouce ? Reviens avec une souris
 const tactile = matchMedia('(hover:none) and (pointer:coarse)').matches, enAppli = navigator.standalone || matchMedia('(display-mode:standalone)').matches, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 let installe = null, pouce = Math.floor(Math.random() * VANNES_POUCE.length);   // installe : la question d'installation que Chrome nous confie
 addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installe = ev; });
-let moi = null, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', partage = false, presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0, fete = null, vannes = VANNES;
+let moi = null, connu = false, vocal = { adresse: '', nom: '', la: 0 }, lienPage = '', partage = false, presence = null, vanne = Math.floor(Math.random() * VANNES.length), branchement = null, tour = 0, fete = null, vannes = VANNES;
 
 /* ---- morceaux communs */
 const art = (id, classe = '') => `<svg class="${classe}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[id]}</svg>`;
-const coupe = (t) => `<svg viewBox="0 0 64 64" width="${t / 16}rem" height="${t / 16}rem" aria-hidden="true">${COUPE}</svg>`;
-const photo = (j) => `<span class="photo" aria-hidden="true" style="background:${TEINTES[[...String(j.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${j.avatar ? `<img src="${e(j.avatar)}" alt="">` : e([...j.nom][0]?.toUpperCase())}</span>`;
-const beku = (tenue, alt = 'Bé-Ku, la mascotte de Bonne Question') => `<img src="images/${tenue}-petit.webp" alt="${alt}">`;
+const photo = (j) => `<span class="photo" aria-hidden="true" style="background:${TEINTES[[...String(j.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${j.avatar ? `<img src="${e(j.avatar.replace('.png?size=256', '.webp?size=128'))}" alt="">` : e([...j.nom][0]?.toUpperCase())}</span>`;
+const beku = (tenue, alt = 'Bé-Ku, la mascotte de Bonne Question') => `<img src="images/${tenue}-petit.webp" alt="${alt}" loading="lazy" decoding="async">`;
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const place = (n) => n === 1 ? '1er' : n + 'e';
 const nomMois = (m) => new Intl.DateTimeFormat('fr', { month: 'long', timeZone: 'UTC' }).format(new Date(m + '-15'));
@@ -28,29 +28,41 @@ let minuterie;
 function avis(texte) { clearTimeout(minuterie); $('avis').textContent = texte; if ($('fenetre').open) $('fenetre').append($('avis')); else document.body.append($('avis')); minuterie = setTimeout(() => { $('avis').textContent = ''; }, 5000); }
 
 function entete(page) {
-  const lien = (h, t, ou) => `<a href="${h}" ${ou === page ? 'aria-current="page"' : ''}>${t}</a>`;
   document.body.className = ['accueil', 'soiree', 'jeu'].includes(page) ? page : '';
-  $('tete').innerHTML = `${essai ? '<p class="version">Version d’essai : joueurs, scores et parties inventés, rien n’est enregistré.</p>' : partage ? '<p class="version">Site d’essai : les jeux pas encore sortis, avec de vrais joueurs. Les scores restent ici.</p>' : ''}<header class="entete"><a class="marque" href="#accueil" aria-label="Bonne Question, accueil"><svg viewBox="46 46 420 420" width="3.125rem" height="3.125rem" aria-hidden="true"><circle cx="256" cy="256" r="146" fill="none" stroke="#ff2140" stroke-width="42"/><path d="M256 52V120M52 256H120M392 256H460M256 392V460" stroke="#ff2140" stroke-width="28"/><path d="M312 312L430 430" stroke="#10060a" stroke-width="76"/><path d="M300 344L344 300L436 420L420 436Z" fill="#ff2140"/><g transform="translate(256 252) skewX(-9) translate(-254 -254)"><path d="M206 188H264.88L288.8 204.56V239.432L275.552 252.68L298 269.24V303.44L281.44 320H206Z M206 252.68H272.24" fill="none" stroke="#fff" stroke-width="34"/></g></svg>${page === 'accueil' ? '' : 'Bonne Question'}</a>
-<nav aria-label="Menu">${lien('#accueil', 'Mini-jeux', ['salle', 'jeu'].includes(page) ? page : 'accueil')}${lien('#soiree', 'Soirée', 'soiree')}${lien('#classements', coupe(26) + 'Classements', 'classements')}${lien('#profil', 'Profil', 'profil')}</nav>
-<span class="droite">${page === 'accueil' && presence ? `<span class="doux presents">${presence.enLigne} en ligne${presence.vocal ? `, ${presence.vocal} en vocal` : ''}</span>` : ''}${page === 'accueil' && moi ? boutonVocal() : ''}${moi ? `<a class="moi" href="#profil" aria-label="Ton profil"><b>${e(moi.nom)}</b>${photo(moi)}</a>` : partage ? '' : '<button class="bouton" data-act="connexion">Connexion Discord</button>'}</span></header>`;
+  $('tete').innerHTML = `${essai ? '<p class="version">Version d’essai : joueurs, scores et parties inventés, rien n’est enregistré.</p>' : partage ? '<p class="version">Site d’essai : les jeux pas encore sortis, avec de vrais joueurs. Les scores restent ici.</p>' : ''}<header class="entete">${menu(page)}
+<span class="droite">${page === 'accueil' && presence ? `<span class="doux presents">${presence.enLigne} en ligne${presence.vocal ? `, ${presence.vocal} en vocal` : ''}</span>` : ''}${page === 'accueil' && moi ? boutonVocal() : ''}${moi ? `<a class="moi" href="#profil" aria-label="Ton profil"><b>${e(moi.nom)}</b>${photo(moi)}</a>` : partage || !connu ? '' : '<button class="bouton" data-act="connexion">Connexion Discord</button>'}</span></header>`;
 }
 /* pages réservées aux membres du serveur : dit quoi faire à la place */
 const porte = (quoi) => moi?.membre ? '' : `<section class="beku">${beku('armure')}<div><h2>${moi ? 'Réservé au serveur Bonne Question' : 'Connecte-toi d’abord'}</h2><p>${moi ? `Ton compte Discord n’est pas sur le serveur. Rejoins-le, puis reconnecte-toi pour ${quoi}.` : `Il faut ton compte Discord pour ${quoi}.`}</p><p style="margin-top:1.25rem"><button class="bouton rouge" data-act="${moi ? 'deconnexion' : 'connexion'}">${moi ? 'Changer de compte' : 'Connexion Discord'}</button></p></div></section>`;
 
+/* ---- petite connexion. index.html la repère dès l'ouverture (Safari ne dit rien du réseau : on regarde le temps mis par la page) ; ici on corrige si le code a mis longtemps à venir.
+   Classe « lent » : on ne va chercher que ce qui est regardé. Classe « brut » : lettres du téléphone en attendant celles du site. Tout finit par arriver, seul l'ordre change. */
+const racine = document.documentElement, lent = () => racine.classList.contains('lent');
+if (performance.now() > 4000 && document.visibilityState === 'visible') racine.classList.add('lent');
+/* les images des jeux solo s'allument après le reste : toutes d'un coup, ou seulement celles qu'on voit si la connexion est petite */
+const vues = new Set();
+const allumeUne = (el) => { const u = el.dataset.src, m = new Image(); if (!u || el.dataset.vient) return; el.dataset.vient = 1; m.onload = () => { vues.add(/(\w+)\.webp/.exec(u)[1]); el.setAttribute('href', u); delete el.dataset.src; }; m.onerror = () => { delete el.dataset.vient; }; m.src = u; };
+const oeil = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { oeil.unobserve(x.target); allumeUne(x.target.querySelector('image')); } }, { rootMargin: '150px' });
+function allume() { for (const el of document.querySelectorAll('image[data-src]')) lent() ? oeil.observe(el.closest('.borne')) : allumeUne(el); }
+/* le code d'un jeu, demandé pendant qu'on attend au salon : la partie s'ouvre aussitôt */
+const adresse = (f) => { try { return import.meta.resolve(f); } catch (x) { return new URL(f, import.meta.url).href; } };   // avec la version du fichier, voir outils/construire.mjs
+const prechauffe = (id) => { if (!essai) import(`./jeux/${id}.js`).catch(() => { /* on réessaiera au lancement */ }); };
+
 /* ---- accueil */
-const image = (id) => `jeux/images/${id}.webp`;
-const borne = (j) => `<li><a class="borne ${j.vedette ? 'vedette' : ''}" href="#borne-${j.id}"><svg viewBox="0 0 250 500" aria-hidden="true"><ellipse cx="128" cy="488" rx="122" ry="10" fill="#000" opacity=".6"/><path d="M216 14L244 34V200L232 268V486H212Z" fill="#4e0a17"/><path d="M12 14H218V84L206 96V246L222 286V488H8V286L24 246V96L12 84Z" fill="${j.vedette ? '#cf1a34' : '#94112a'}"/><path d="M20 22H210V78H20Z" fill="#ece7ea"/><text x="115" y="60" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="${[30, 24, 21][((j.enseigne || j.nom).length > 12) + ((j.enseigne || j.nom).length > 15)]}" fill="#080910">${j.enseigne || j.nom}</text><path d="M30 92H200V240H30Z" fill="#080910"/>${ART[j.id] ? `<svg x="38" y="100" width="154" height="132" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${ART[j.id]}</svg>` : `<image href="${image(j.id)}" x="38" y="100" width="154" height="132" preserveAspectRatio="xMidYMid slice"/>`}<path d="M38 100H98L58 232H38Z" fill="#fff" opacity=".09"/><path d="M24 246H206L222 288H8Z" fill="#2b2e3b"/><path d="M8 288H222V302H8Z" fill="#11131b"/><path d="M62 272V250" stroke="#b9bdca" stroke-width="6"/><circle cx="62" cy="246" r="11" fill="#ff2140"/><ellipse cx="128" cy="268" rx="11" ry="7" fill="#fff"/><ellipse cx="156" cy="262" rx="11" ry="7" fill="#ff2140"/><ellipse cx="184" cy="268" rx="11" ry="7" fill="#fff"/><path d="M70 330H160V430H70Z" fill="#11131b"/><path d="M84 344H110V382H84ZM120 344H146V382H120Z" fill="#2b2e3b"/><path d="M95 352h4v18h-4zM131 352h4v18h-4z" fill="#ff2140"/><path d="M84 396H146V416H84Z" fill="#2b2e3b"/><path d="M8 462H222V488H8Z" fill="#11131b"/></svg><strong>${j.nom}</strong>${j.genre ? `<span>${j.genre}</span>` : ''}</a></li>`;
+let centree = false;
 const jourVoulu = essai && new URLSearchParams(location.search).get('jour') || undefined;   // version d'essai : ?jour=2027-03-28 montre la fête de ce jour-là
 function accueil() {
   const f = feteDu(jourVoulu); if (f?.mot !== fete?.mot) { vannes = f ? [...f.vannes, ...VANNES] : VANNES; vanne = f ? 0 : Math.floor(Math.random() * VANNES.length); } fete = f;
   entete('accueil');
-  $('page').innerHTML = `${fete ? decor(fete) : ''}<div class="enseigne"><h1>Bonne Question${fete ? coiffe(fete) : ''}</h1>${fete ? `<p class="fete">${fete.mot}</p>` : ''}<p>Choisis une borne, appelle les autres, c’est parti.</p></div>
-<main class="salle"><div class="rangee"><ul>${JEUX.map(borne).join('')}</ul></div>
-<section class="seul"><h2>Tout seul, tout de suite</h2><ul>${SOLO.map(borne).join('')}</ul></section></main>
-${PORTE}
-${tactile && !enAppli && !essai ? '<section class="appli"><img src="images/icone-180.png" alt=""><div><h2>Sur ton téléphone</h2><p>Garde Bonne Question sur ton écran d’accueil, comme une appli.</p></div><button class="bouton" data-act="appli">Ajouter</button></section>' : ''}
+  /* les bornes déjà là (écrites d'avance dans la page, ou dessinées plus tôt) ne sont pas refaites : rien ne clignote et la rangée garde sa place */
+  const p = $('page'), la = p.querySelector('main.salle');
+  if (!la) p.innerHTML = enseigne() + bornes((id) => vues.has(id));
+  p.querySelector('.ciel')?.remove();
+  p.querySelector('.enseigne').outerHTML = (fete ? decor(fete) : '') + enseigne(fete ? coiffe(fete) : '', fete?.mot);
+  $('bas').innerHTML = `${tactile && !enAppli && !essai ? '<section class="appli"><img src="images/icone-180.png" alt=""><div><h2>Sur ton téléphone</h2><p>Garde Bonne Question sur ton écran d’accueil, comme une appli.</p></div><button class="bouton" data-act="appli">Ajouter</button></section>' : ''}
 <section class="beku">${fete ? `<div class="deguise ${moi?.tenue || 'armure'}">${beku(moi?.tenue || 'armure')}${coiffe(fete)}</div>` : beku(moi?.tenue || 'armure')}<div><button class="bulle" data-act="vanne" title="Une autre">${vannes[vanne]}</button><div id="ouverte"></div></div><div id="rejoindre" style="flex:none"></div></section>`;
-  const r = document.querySelector('.rangee'); r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2;
+  if (!la || !centree) { const r = p.querySelector('.rangee'); centree = true; if (!r.scrollLeft && !(la && lent())) r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2; }
+  allume();
   majAccueil();
 }
 async function majAccueil() {
@@ -111,8 +123,8 @@ function ferme() { if ($('fenetre').open) { document.body.append($('avis')); $('
 function joue(id) {
   const j = SOLO.find((x) => x.id === id); if (!j) { location.hash = 'accueil'; return; }
   entete('jeu'); document.title = j.nom + ', Bonne Question';
-  $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe>${j.debout ? '<div class="tourne"><img src="images/gamer-petit.webp" alt=""><p>Tourne ton téléphone, ce jeu se joue debout.</p><button class="lien" data-act="couche">Jouer quand même</button></div>' : ''}</div></div>`; taille();
-  $('ecran').addEventListener('load', () => $('ecran')?.contentWindow.focus());   // les touches vont tout de suite au jeu
+  $('page').innerHTML = `<div class="cadre"><div class="barre-jeu"><a class="bouton court" href="#accueil">Retour</a><h1>${j.nom}</h1>${document.fullscreenEnabled ? '<button class="bouton court" data-act="grand">Plein écran</button>' : ''}</div><div class="ecran"><p class="attente" id="vient">Chargement du jeu…</p><iframe id="ecran" src="jeux/${j.id}/index.html" title="${j.nom}" allow="fullscreen; autoplay"></iframe>${j.debout ? '<div class="tourne"><img src="images/gamer-petit.webp" alt=""><p>Tourne ton téléphone, ce jeu se joue debout.</p><button class="lien" data-act="couche">Jouer quand même</button></div>' : ''}</div></div>`; taille();
+  $('ecran').addEventListener('load', () => { $('vient')?.remove(); $('ecran')?.contentWindow.focus(); });   // les touches vont tout de suite au jeu
 }
 /* Bubble Merge et Ligne demandent leur classement à cette page (bqClassement, dans jeux/pont.js) */
 addEventListener('message', async (ev) => {
@@ -125,7 +137,6 @@ addEventListener('message', async (ev) => {
 });
 
 /* ---- la salle Soirée, derrière sa porte au néon */
-const PORTE = `<a class="porte" href="#soiree"><svg viewBox="0 0 230 300" aria-hidden="true"><path d="M22 300V34Q22 12 44 12H186Q208 12 208 34V300" fill="none" stroke="#ff2140" stroke-width="7"/><path d="M38 300V42Q38 28 52 28H178Q192 28 192 42V300Z" fill="#050203"/><path d="M38 300V42Q38 28 52 28H64V300Z" fill="#ff2140"/><path d="M64 28L64 300L166 284V46Z" fill="#2a0711"/><path d="M80 66L150 74V148L80 152Z" fill="none" stroke="#ff8b9a" stroke-width="4"/><path d="M97 88L115 110L133 91M115 110V131M103 132L127 131" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="153" cy="180" r="6" fill="#fff"/></svg><span><strong>Soirée</strong><span>Jeux à boire et casino, derrière la porte. Réservé aux majeurs.</span></span></a>`;
 function soiree() {
   entete('soiree');
   $('page').innerHTML = `<main class="boite"><div class="faisceaux" aria-hidden="true"><i></i><i></i><i></i><i></i></div><svg class="boule" viewBox="0 0 160 220" aria-hidden="true"><path d="M80 0V62" stroke="#94112a" stroke-width="4"/><circle cx="80" cy="130" r="68" fill="#cf1a34"/><g fill="none" stroke="#1d0c12" stroke-width="4"><path d="M80 62V198M12 130H148M22 95H138M22 165H138M43 72H117M43 188H117"/><ellipse cx="80" cy="130" rx="28" ry="68"/><ellipse cx="80" cy="130" rx="52" ry="68"/></g><path d="M54 97H79V128H52ZM109 132H129L124 163H106Z" fill="#fff"/><path d="M83 132H106V163H83Z" fill="#ff8b9a"/></svg>
@@ -158,7 +169,7 @@ async function salle(code) {
   let s, o; try { [s, o] = await Promise.all([appel('GET', 'salle?code=' + encodeURIComponent(code)), appel('GET', 'accueil')]); vocal = o.vocal; } catch (x) { if (n === tour) perdu(x.message); return; }
   if (n !== tour) return;
   const j = jeuDe(s.jeu); etat = null;
-  attente(j);
+  attente(j); if (j.ouvert) prechauffe(j.id);
   branchement = salon(code, (m) => {
     if (n !== tour) return;
     if (m.t === 'erreur') return avis(m.texte);
@@ -174,7 +185,7 @@ async function salle(code) {
 /* ---- la partie elle-même : chaque jeu a sa page dans js/jeux/, avec monte(zone, outils) qui rend { vue, quitte } */
 let table = null;
 function quitteTable() { const t = table; table = null; try { t?.page?.quitte(); } catch (x) { console.error(x); } }
-function feuille(id) { if (document.querySelector(`link[data-jeu="${id}"]`)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `js/jeux/${id}.css`; l.dataset.jeu = id; document.head.append(l); }
+function feuille(id) { if (document.querySelector(`link[data-jeu="${id}"]`)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = adresse(`./jeux/${id}.css`); l.dataset.jeu = id; document.head.append(l); }
 async function enJeu(j, m) {
   if (table) { table.vues.push(m); if (table.page) montreVues(); return; }
   const t = table = { vues: [m], page: null, fini: false };
@@ -310,15 +321,19 @@ function entree() {
   $('pseudo').focus();
 }
 
-/* ---- aiguillage */
-let ou = '';
+/* ---- aiguillage. L'accueil, les jeux solo et la Soirée s'ouvrent sans attendre de savoir qui est là ; les autres pages attendent « qui ». */
+let ou = '', qui = null;
+const SANS_COMPTE = ['soiree', 'jeu', 'apero'], COMPTE = ['classements', 'profil', 'salle', 'lien'];
 async function aller() {
   const [page, ...reste] = location.hash.slice(1).split('-'), id = reste.join('-'), borneOuverte = page === 'borne';
-  tour++; quitteTable(); branchement?.quitte(); branchement = null;
+  const n = ++tour; racine.classList.remove('ailleurs'); quitteTable(); branchement?.quitte(); branchement = null;
   if (!borneOuverte) ferme();
+  if (!connu && COMPTE.includes(page)) { entete(page); $('page').innerHTML = '<p class="attente">Chargement…</p>'; await qui; if (n !== tour) return; }
   if (partage && !moi) { ou = ''; return entree(); }
   if (page === 'lien') return retourLien(reste);
-  if (borneOuverte || !['classements', 'profil', 'salle', 'soiree', 'jeu', 'apero'].includes(page)) { if (ou !== 'accueil' || !borneOuverte && !$('ouverte')) { accueil(); scrollTo(0, 0); } else majAccueil(); ou = 'accueil'; document.title = 'Bonne Question'; if (borneOuverte) fenetre(id); return; }
+  if (borneOuverte || !['classements', 'profil', 'salle', 'soiree', 'jeu', 'apero'].includes(page)) { if (ou !== 'accueil' || !borneOuverte && !$('ouverte')) { accueil(); scrollTo(0, 0); } else majAccueil(); ou = 'accueil'; document.title = 'Bonne Question'; if (!borneOuverte) return;
+    if (!connu && !SOLO.some((x) => x.id === id) && !jeuDe(id)?.aPart) { avis('J’ouvre la borne…'); await qui; if (n !== tour || partage && !moi) return; avis(''); }
+    fenetre(id); return; }
   if (ou !== page) scrollTo(0, 0); ou = page;
   document.title = { classements: 'Classements', profil: 'Profil', salle: 'Salon', soiree: 'Soirée', jeu: 'Jeu' }[page] + ', Bonne Question';
   if (page === 'soiree') return soiree(); if (page === 'apero') return apero(); if (page === 'jeu') return joue(id);
@@ -329,7 +344,8 @@ async function retourLien([jeton, ...id]) {
   history.replaceState(null, '', '#profil'); let d = null; try { d = JSON.parse(sessionStorage.getItem('bq-lien')); sessionStorage.removeItem('bq-lien'); } catch (x) { /* rien de gardé */ }
   await aller(); if (d && d.jeton === jeton) await lie(d.pseudo, id.join('-'));
 }
-async function identite() { try { const o = await appel('GET', 'moi'); moi = o.joueur; vocal = o.vocal; lienPage = o.lien || ''; partage = !!o.partage; } catch (x) { avis(x.message); } ou = ''; }
+async function litIdentite() { try { const o = await appel('GET', 'moi'); moi = o.joueur; vocal = o.vocal; lienPage = o.lien || ''; partage = !!o.partage; } catch (x) { avis(x.message); } connu = true; }
+const identite = async () => { await litIdentite(); ou = ''; };
 addEventListener('hashchange', aller);
 /* Les jeux solo sont dessinés pour un écran ordinaire : sur un plus grand, on les agrandit autant que le reste du site (voir « html » dans style.css). */
 function taille() { document.documentElement.style.setProperty('--echelle', Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16)); }
@@ -339,6 +355,10 @@ setInterval(() => document.visibilityState === 'visible' && ou === 'accueil' && 
 
 const suite = new URLSearchParams(location.search).get('connexion');
 if (suite) { let h = ''; try { h = sessionStorage.getItem('bq-retour') || ''; sessionStorage.removeItem('bq-retour'); } catch (x) { /* stockage fermé */ } history.replaceState(null, '', '/' + h); }
-await identite(); await aller();
+qui = litIdentite();
+const ouverture = aller(); requestAnimationFrame(() => { racine.classList.remove('brut'); Promise.all(['900 1em "Big Shoulders Display"', '400 1em Saira', '600 1em Saira', '700 1em Saira'].map((f) => document.fonts.load(f))).then(() => localStorage.setItem('bq-polices', 1)).catch(() => { /* lettres pas arrivées, ou stockage fermé */ }); });
+await qui;
+if (ou && partage && !moi) await aller(); else if (ou === 'accueil') accueil(); else if (SANS_COMPTE.includes(ou)) entete(ou === 'apero' ? 'jeu' : ou);
+await ouverture;
 if (suite === 'ok' && moi?.membre && lienPage) proposeLien();
 if (suite === 'refus') avis('Connexion annulée.'); if (suite === 'erreur') avis('Discord n’a pas répondu comme prévu. Réessaie.'); if (suite === 'horsserveur') avis('Connecté, mais ton compte n’est pas sur le serveur Bonne Question.');
