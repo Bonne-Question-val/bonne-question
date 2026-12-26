@@ -356,7 +356,7 @@ setInterval(() => document.visibilityState === 'visible' && ou === 'accueil' && 
 const suite = new URLSearchParams(location.search).get('connexion');
 if (suite) { let h = ''; try { h = sessionStorage.getItem('bq-retour') || ''; sessionStorage.removeItem('bq-retour'); } catch (x) { /* stockage fermé */ } history.replaceState(null, '', '/' + h); }
 qui = litIdentite();
-const ouverture = aller(); requestAnimationFrame(() => { racine.classList.remove('brut'); Promise.all(['900 1em "Big Shoulders Display"', '400 1em Saira', '600 1em Saira', '700 1em Saira'].map((f) => document.fonts.load(f))).then(() => localStorage.setItem('bq-polices', 1)).catch(() => { /* lettres pas arrivées, ou stockage fermé */ }); });
+const ouverture = aller(); requestAnimationFrame(() => { Promise.all(['900 1em "Big Shoulders Display"', '400 1em Saira', '600 1em Saira', '700 1em Saira'].map((f) => document.fonts.load(f))).then(() => localStorage.setItem('bq-polices', 1)).catch(() => { /* lettres pas arrivées, ou stockage fermé */ }).finally(() => racine.classList.remove('brut')); });
 await qui;
 if (ou && partage && !moi) await aller(); else if (ou === 'accueil') accueil(); else if (SANS_COMPTE.includes(ou)) entete(ou === 'apero' ? 'jeu' : ou);
 await ouverture;
