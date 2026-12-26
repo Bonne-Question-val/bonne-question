@@ -25,6 +25,7 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | --- | --- |
 | `public/js/catalogue.js` | Les jeux, les points, les niveaux, les badges et les tenues. Partagé par le site et le serveur. |
 | `public/js/app.js` | Les pages : accueil, borne, salon, classements, profil. |
+| `public/js/accueil.js` | Ce qui s'affiche en premier : menu, enseigne, bornes. |
 | `public/js/fetes.js` | Les fêtes montrées sur l'accueil le jour même (Noël, Pâques, anniversaire du serveur…) : le mot, le décor, la coiffe et les vannes de Bé-Ku. Avec `npm run jouer`, `http://localhost:8080/?jour=2027-03-28` montre un jour choisi. |
 | `public/js/dessins.js` | Les images des bornes, la coupe et les badges. |
 | `public/js/reseau.js` | Les échanges avec le serveur. `essai.js` le remplace dans la version d'essai. |
@@ -59,6 +60,17 @@ Règle de Yuedzee : chaque jeu, nouveau ou déjà en ligne, tourne au maximum d'
 - **S'adapter** : `bqFinesse((k) => …)`, dans `public/jeux/pont.js`, demande à un jeu solo de dessiner moins fin (`k` de 1 à 0,56) quand l'appareil n'arrive pas à suivre. Le jeu multiplie la taille de son canevas par `k`.
 
 Les corrections de fluidité des jeux de NEON GAMES sont dans `outils/fluidite.mjs`, appliquées à chaque reprise.
+
+## Petite connexion
+
+Demande de Yuedzee : même au fond de la campagne, la salle s'affiche tout de suite, et le reste vient ensuite. Avec une bonne connexion, tout arrive d'un coup.
+
+1. **L'essentiel, en un seul envoi** (environ 13 Ko) : `outils/construire.mjs` écrit dans `index.html` le style et les bornes, dessinées par `public/js/accueil.js`. Elles se voient avant l'arrivée du code. Garder ce premier envoi sous 14 Ko environ, une fois compressé.
+2. **Le code du site**, puis qui est connecté. L'accueil, les jeux solo et la Soirée n'attendent pas le compte (`SANS_COMPTE` dans `app.js`) ; les autres pages, si.
+3. **Le reste** : lettres, images des jeux solo, Bé-Ku. Sur une petite connexion (classe `lent` sur `<html>`), seulement les images qu'on regarde. Safari ne dit rien du réseau aux sites : la vitesse se mesure au temps mis par la page.
+4. **Les jeux** : jamais avant d'en avoir besoin. Celui du salon se charge pendant qu'on attend les autres.
+
+Chaque fichier de `public/js/` est demandé avec sa version (`?v=…`, écrite toute seule à la mise en ligne) : le navigateur le garde un an et ne reprend que ce qui a changé. Rien à faire pour un nouveau jeu, sauf ne pas ajouter d'import lourd à `app.js`, `accueil.js` ou `catalogue.js`.
 
 ## Ajouter un mini-jeu
 

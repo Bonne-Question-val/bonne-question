@@ -88,6 +88,8 @@ export function scene2d(canvas) {
         const z = await zi; if (perime()) return; g.activeTexture(g.TEXTURE1); M = { t, z: texture(z, true), n, id: c.id }; o.pret = c.id;
       } catch (x) { if (demande === c.id) demande = ''; throw x; } finally { if (!M || M.t !== t) for (const q of t) g.deleteTexture(q.t); }
     },
+    /* demande d'avance les images d'une map, sans les afficher : elles seront là quand la partie commence */
+    avance(c) { const n = c.image; charge(c.id + '-z.png').catch(() => {}); for (let j = 0; j < n.ny; j++) for (let i = 0; i < n.nx; i++) charge(`${c.id}-${j}${i}.webp`).catch(() => {}); },
     pret: '', /* recopie un morceau de la map dans un canevas ordinaire, pour les caméras */
     extrait(q, x, y, w, h, W, H) { q.fillStyle = '#0a0507'; q.fillRect(0, 0, W, H); if (!M) return; const n = M.n; for (let j = 0; j < n.ny; j++) for (let i = 0; i < n.nx; i++) { const X = n.x + i * n.carre, Y = n.y + j * n.carre, l = Math.min(n.carre, n.l - i * n.carre), k = Math.min(n.carre, n.h - j * n.carre); if (X > x + w || X + l < x || Y > y + h || Y + k < y) continue; const u = `${M.id}-${j}${i}.webp`; let m = loupe.get(u); if (!m) { loupe.set(u, m = {}); charge(u).then((z) => { m.i = z; }).catch(() => loupe.delete(u)); } if (m.i) q.drawImage(m.i, (X - x) * W / w, (Y - y) * H / h, l * W / w, k * H / h); } },
     range() { loupe.clear(); }, oublie(p) { const t = tex.get(p); if (t) { g.deleteTexture(t.t); tex.delete(p); } },

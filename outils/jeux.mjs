@@ -59,6 +59,9 @@ corrige('main.js', ["'serviceWorker' in navigator &&", 'false &&']);   // pas in
 corrige('data/config.json', ['"debug": true', '"debug": false']);       // pas de boutons de triche
 /* combat à pleine vitesse. Mode économe : plafond à 100, donc une image sur deux sur un écran à 120 (à 60 juste, un écran à 60 en sauterait). La traînée des tirs suit le temps, pas les images */
 corrige('core/Perf.js', ['30 images/s en combat', '60 images/s en combat'], ['return this.low ? 30 : 60;', 'return this.low ? 100 : 0;']);
+/* le moteur d'images des combats arrive après le laboratoire : on joue sans l'attendre, même avec une petite connexion */
+{ const p = D + '/genesis/index.html'; fs.writeFileSync(p, remplace('genesis', fs.readFileSync(p, 'utf8'), "  <script src=\"vendor/phaser.min.js\"></script>\n", '')); }
+corrige('main.js', ["    if (window.Phaser) {\n      const { CombatScene } = await import(", "    /* le moteur d'images des combats (1,2 Mo) arrive après le laboratoire : on joue sans l'attendre */\n    (async () => { await new Promise((ok) => { const s = document.createElement('script'); s.src = 'vendor/phaser.min.js'; s.onload = s.onerror = ok; document.head.append(s); });\n    if (window.Phaser) {\n      const { CombatScene } = await import("], ["combats animés indisponibles', 'err');", "combats animés indisponibles', 'err'); })().catch((e) => console.error(e));"]);
 corrige('main.js', ['fps: { target: Perf.fps, limit: Perf.fps }', 'fps: { target: 60, limit: Perf.fps }']);
 corrige('combat/CombatFx.js', ['if (++n % 2 === 0) this.spawn', 'const t = performance.now(); if (t - n > 33 && (n = t)) this.spawn']);
 /* une sauvegarde importée ne peut pas glisser du code dans la page */

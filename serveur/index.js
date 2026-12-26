@@ -2,7 +2,7 @@
    Réglages (wrangler.jsonc) : DISCORD_ID, l'application Discord ; SERVEUR_ID, le serveur dont les membres peuvent jouer ; VOCAL, le salon vocal ouvert quand le widget Discord est éteint.
    PARTAGE à « oui » : le site d'essai à partager (« env.partage » de wrangler.jsonc). On y entre avec un pseudo et la clé du lien, sans Discord ; ses données sont à part. La clé est dans le secret CLE_PARTAGE.
    Pour lier un pseudo de Bubble Merge : LIEN_PAGE, la page posée sur le site du jeu ; LIEN_BASE et LIEN_CLE, l'adresse et la clé publique de sa base. Vides, l'option ne s'affiche pas. */
-import FICHIERS from '../paquet/fichiers.js';
+import FICHIERS, { SCRIPTS } from '../paquet/fichiers.js';
 import TABLES from '../paquet/tables.js';
 import { BADGES, BORNES, JEUX, jeu as jeuDe, tenuePermise } from '../public/js/catalogue.js';
 import { avancement, finDePartie, moisDe } from './points.js';
@@ -235,15 +235,17 @@ async function api(req, url, env) {
 /* ---- pages et images, embarquées dans le serveur par outils/construire.mjs */
 const PROTEGE = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self' " + SCRIPTS + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
 };
 /* les jeux repris ont leurs scripts dans la page et s'affichent dans un cadre du site ; ils ne parlent à aucun autre site */
 const PROTEGE_JEU = { ...PROTEGE, 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src blob:; connect-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'" };
+/* Garder longtemps ce qui ne change pas évite de tout redemander à chaque visite. « ?v= », ajouté par outils/construire.mjs, change avec le fichier : l'adresse exacte se garde un an. Le reste se vérifie à chaque fois. */
+const garde = (chemin, v, f) => v && v === f.marque.slice(1, 9) || /\.woff2$/.test(chemin) ? 'public, max-age=31536000, immutable' : /\/vendor\//.test(chemin) ? 'public, max-age=2592000' : /\.(webp|png)$/.test(chemin) ? 'public, max-age=86400, stale-while-revalidate=2592000' : 'no-cache';
 function fichier(req, url) {
   if (!['GET', 'HEAD'].includes(req.method)) return new Response('Méthode refusée', { status: 405 });
   const chemin = url.pathname === '/index.html' ? '/' : url.pathname, f = Object.hasOwn(FICHIERS, chemin) && FICHIERS[chemin];
   if (!f) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...PROTEGE } });
-  const h = { 'content-type': f.type, 'cache-control': /\.(webp|woff2|png)$/.test(chemin) ? 'public, max-age=86400' : 'no-cache', etag: f.marque, ...(chemin.startsWith('/jeux/') ? PROTEGE_JEU : PROTEGE) };
+  const h = { 'content-type': f.type, 'cache-control': garde(chemin, url.searchParams.get('v'), f), etag: f.marque, ...(chemin.startsWith('/jeux/') ? PROTEGE_JEU : PROTEGE) };
   if ((req.headers.get('if-none-match') || '').replace('W/', '') === f.marque) return new Response(null, { status: 304, headers: h });
   return new Response(req.method === 'HEAD' ? null : f.d, { headers: h });
 }

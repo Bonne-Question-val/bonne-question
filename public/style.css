@@ -2,11 +2,16 @@
 @font-face{font-family:Saira;font-weight:400;font-display:swap;src:url(polices/saira-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Saira;font-weight:600;font-display:swap;src:url(polices/saira-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:Saira;font-weight:700;font-display:swap;src:url(polices/saira-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--noir:#0a0507;--bloc:#1d0c12;--borne:#94112a;--vedette:#cf1a34;--neon:#ff2140;--blanc:#ece7ea;--doux:#d6c3c8;--filet:#4a202b;--titre:"Big Shoulders Display","Arial Narrow",sans-serif;--coin:polygon(0 0,100% 0,100% calc(100% - .875rem),calc(100% - .875rem) 100%,0 100%);--photo:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%)}
+:root{color-scheme:dark;--noir:#0a0507;--bloc:#1d0c12;--borne:#94112a;--vedette:#cf1a34;--neon:#ff2140;--blanc:#ece7ea;--doux:#d6c3c8;--filet:#4a202b;--titre:"Big Shoulders Display","Arial Narrow",sans-serif;--texte:Saira,sans-serif;--coin:polygon(0 0,100% 0,100% calc(100% - .875rem),calc(100% - .875rem) 100%,0 100%);--photo:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%)}
 /* Tout est mesuré en rem : jusqu'au 1080p, 1 rem = 16 px ; au-delà, tout grandit avec l'écran, en gardant les mêmes proportions (2560 x 1440 : environ 21 px, 4K : 32 px). */
 html{font-size:max(100%,min(.8334vw,1.62vh))}
+/* petite connexion, avant l'arrivée des lettres du site (classes posées dans index.html par outils/construire.mjs) */
+.brut{--titre:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",sans-serif;--texte:system-ui,sans-serif}
+.brut .borne text{letter-spacing:-.05em}
+.ailleurs #page>*{visibility:hidden}
+@media (max-width:700px){.brut .enseigne h1{font-size:2.25rem;line-height:1.32}.entete .droite:empty{min-height:44px}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--noir);color:#fff;font:1.125rem/1.45 Saira,sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{margin:0;background:var(--noir);color:#fff;font:1.125rem/1.45 var(--texte);overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 a{color:inherit;text-decoration:none}a:hover{color:var(--neon)}
 h1,h2{font-family:var(--titre);font-weight:900;line-height:1.1;margin:0;overflow-wrap:anywhere}
 h2{font-size:2rem;margin-bottom:1rem}p{margin:0}
@@ -47,6 +52,7 @@ svg,img{display:block;flex:none}
 .rangee{overflow-x:auto;padding:.75rem 4vw 2.5rem}
 .rangee ul{display:flex;align-items:flex-end;gap:1.375rem;width:max-content;margin:0 auto}
 .borne{display:block;width:clamp(10.75rem,13.2vw,14rem);text-align:center;transition:transform .15s}.borne:hover{transform:translateY(-.375rem);color:#fff}
+.borne text{font-family:var(--titre)}.borne image{transition:opacity .4s}.borne image[data-src]{opacity:0}
 .borne.vedette{width:clamp(13.75rem,16.8vw,17.875rem)}.borne svg{width:100%}
 .borne strong{display:block;font-size:1.25rem;margin-top:.625rem}.borne span{font-size:1.0625rem;color:#ffc4cb}
 .seul{padding:1.625rem 4vw 2.75rem}.seul h2{text-align:center;font-size:2.25rem;margin-bottom:1.375rem}
@@ -82,7 +88,7 @@ svg,img{display:block;flex:none}
 
 /* un jeu solo en grand */
 .jeu #tete{display:none}.cadre{display:flex;flex-direction:column;height:100vh;height:calc(100dvh - env(safe-area-inset-bottom));overscroll-behavior:none}.barre-jeu{display:flex;align-items:center;gap:.625rem 1.25rem;padding:.5rem .875rem;background:var(--bloc)}.barre-jeu h1{flex:1;font-size:1.75rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ecran{flex:1;overflow:hidden;background:#000}.ecran iframe{display:block;width:calc(100%/var(--echelle,1));height:calc(100%/var(--echelle,1));border:0;transform:scale(var(--echelle,1));transform-origin:0 0}
+.ecran{flex:1;position:relative;overflow:hidden;background:#000}.ecran>.attente{position:absolute;inset:0}.ecran iframe{display:block;width:calc(100%/var(--echelle,1));height:calc(100%/var(--echelle,1));border:0;transform:scale(var(--echelle,1));transform-origin:0 0}
 .beku{display:flex;flex-wrap:wrap;align-items:center;gap:1.5rem 2.5rem;padding:1.625rem 4vw 2.75rem}
 .beku img{height:16.875rem;width:auto}.beku>div{flex:1 1 26.25rem}
 .bulle{display:inline-block;background:#2a1219;border-radius:.875rem .875rem .875rem 0;padding:.75rem 1.125rem;margin-bottom:1.125rem;font-weight:600;border:0;text-align:left}
