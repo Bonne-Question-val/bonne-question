@@ -32,7 +32,7 @@ function pioche(p) {
   x.q = x.paquet.shift(); x.pen = penalite(p.reg); x.n++; if (PAR_ID[x.q].type === 'truth') x.qui = tour(p, x.qui);
   p.vues = [...p.vues.filter((id) => id !== x.q), x.q];
 }
-/* L'autoroute : une carte de départ, puis n cartes à deviner. Se tromper à la carte 3 coûte 3 gorgées. Au milieu, un péage : 1 gorgée pour tout le monde, erreur ou pas.
+/* L'autoroute : une carte de départ, puis n cartes à deviner. Se tromper à la carte 3 coûte 3 gorgées. Au milieu, un péage : 1 gorgée pour le conducteur, erreur ou pas.
    i : la carte à deviner. peage : 'avant', 'ici' (il faut payer pour continuer) ou 'paye'. ratees : les cartes ratées depuis le départ. gorgees : le total, gardé même quand on repart du début */
 const DEPART = () => ({ paquet: cartes(), i: 1, rate: false, fini: false, dernier: null, peage: 'avant', ratees: [] });
 export const milieu = (n) => Math.floor(n / 2);
