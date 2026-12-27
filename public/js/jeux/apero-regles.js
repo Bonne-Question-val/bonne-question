@@ -32,7 +32,11 @@ function pioche(p) {
   x.q = x.paquet.shift(); x.pen = penalite(p.reg); x.n++; if (PAR_ID[x.q].type === 'truth') x.qui = tour(p, x.qui);
   p.vues = [...p.vues.filter((id) => id !== x.q), x.q];
 }
-const autoroute = (p, qui) => ({ qui, n: p.reg.n, paquet: cartes(), i: 1, rate: false, fini: false, dernier: null, bon: 0, faux: 0, gorgees: 0, culs: 0 });
+/* L'autoroute : une carte de départ, puis n cartes à deviner. Se tromper à la carte 3 coûte 3 gorgées. Au milieu, un péage : 1 gorgée pour tout le monde, erreur ou pas.
+   i : la carte à deviner. peage : 'avant', 'ici' (il faut payer pour continuer) ou 'paye'. ratees : les cartes ratées depuis le départ. gorgees : le total, gardé même quand on repart du début */
+const DEPART = () => ({ paquet: cartes(), i: 1, rate: false, fini: false, dernier: null, peage: 'avant', ratees: [] });
+export const milieu = (n) => Math.floor(n / 2);
+const autoroute = (p, qui) => ({ qui, n: p.reg.n, faux: 0, gorgees: 0, ...DEPART() });
 
 export const neuve = () => ({ noms: [], reg: structuredClone(REGLAGES), vues: [], file: [], jeu: '', x: null });
 /* une partie relue dans le navigateur : on ne garde que ce qui tient debout */
@@ -62,12 +66,13 @@ export const GESTES = {
   },
   suivant: pioche,
   parie(p, plus) {
-    const x = p.x; if (x.fini || x.rate) return;
-    const avant = x.paquet[x.i - 1] % 13, ici = x.paquet[x.i] % 13, juste = plus ? ici > avant : ici < avant, pen = juste ? null : penalite(p.reg);
-    if (juste) x.bon++; else { x.faux++; if (pen) x.gorgees += pen; else x.culs++; }
-    x.i++; x.fini = x.i >= x.n && (juste || !p.reg.reprise); x.rate = !juste && p.reg.reprise; x.dernier = { juste, pen };
+    const x = p.x; if (x.fini || x.rate || x.peage === 'ici') return;
+    const avant = x.paquet[x.i - 1] % 13, ici = x.paquet[x.i] % 13, juste = plus ? ici > avant : ici < avant;
+    x.dernier = { juste, pen: juste ? 0 : x.i }; if (!juste) { x.faux++; x.gorgees += x.i; x.ratees.push(x.i); }
+    x.rate = !juste && p.reg.reprise; if (!x.rate && x.i === milieu(x.n)) x.peage = 'ici'; x.i++; x.fini = x.i > x.n && !x.rate;
   },
-  depart(p) { const x = p.x; if (x.fini) p.x = autoroute(p, tour(p, x.qui)); else if (x.rate) Object.assign(x, { paquet: cartes(), i: 1, rate: false, dernier: null }); },
+  paye(p) { const x = p.x; if (x.peage !== 'ici') return; x.peage = 'paye'; x.gorgees++; x.dernier = null; },
+  depart(p) { const x = p.x; if (x.fini) p.x = autoroute(p, tour(p, x.qui)); else if (x.rate) Object.assign(x, DEPART()); },
   tire(p) { const x = p.x; if (x.i >= 52) Object.assign(x, { paquet: cartes(), i: 0, rois: 0 }); if (x.paquet[x.i++] % 13 === 12) x.rois++; x.par = x.qui; x.qui = p.noms[(p.noms.indexOf(x.qui) + 1) % p.noms.length]; },
   tourne(p) { const x = p.x; x.qui = un(p.noms); x.pen = penalite(p.reg); x.n++; },
 };

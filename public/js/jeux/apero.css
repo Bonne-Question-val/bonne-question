@@ -11,7 +11,7 @@
 .a-ou{display:grid;gap:.5rem;width:100%}.a-ou>span{display:flex;align-items:center;gap:.875rem;text-align:left;background:#3a1822;padding:.75rem .875rem;font-size:.76em}.a-ou i{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;background:#fff;color:var(--noir);font-style:normal}
 .a-carte{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:2.75rem;height:3.875rem;background:#fff;color:var(--noir)}.a-carte b{font:900 1.5rem/1 var(--titre)}.a-carte svg{width:1.125rem;height:1.125rem}.a-carte.rouge{color:#cf1a34}.a-carte.dos{background:var(--borne);color:#fff;font:900 1.25rem/1 var(--titre)}
 .a-carte.grande{width:7rem;height:9.75rem;animation:a-pose .15s ease-out}.a-carte.grande b{font-size:4rem}.a-carte.grande svg{width:2.5rem;height:2.5rem}.a-carte.grande.dos{font-size:4rem}@keyframes a-pose{from{transform:translateY(-1rem);opacity:0}}
-.a-route{display:flex;flex-wrap:wrap;justify-content:center;gap:.375rem}.a-deux{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}.a-roulette h2{font-size:clamp(3rem,14vw,5rem)}.a-roulette .a-regle{font-size:1.75rem}
+.a-deux{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}.a-roulette h2{font-size:clamp(3rem,14vw,5rem)}.a-roulette .a-regle{font-size:1.75rem}
 .a-dit{position:fixed;left:50%;bottom:1.75rem;transform:translateX(-50%);width:max-content;max-width:92vw;background:#fff;color:var(--noir);font-weight:600;padding:.875rem 1.375rem;z-index:9}
 @media (prefers-reduced-motion:reduce){.a-carte.grande{animation:none}}
 @media (max-height:760px){.a-panneau{min-height:16rem;padding-block:1rem;gap:.75rem}.a-carte.grande{width:5.25rem;height:7.25rem}.a-carte.grande b{font-size:3rem}.a-carte.grande svg{width:1.875rem;height:1.875rem}}
@@ -19,3 +19,20 @@
 .a-question>:is(.a-grand,.a-deux){position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 .5rem var(--noir)}
 /* au doigt, un bouton touché garderait sa couleur de survol */
 @media (hover:none){.apero .bouton.rouge:hover{background:var(--neon)}.a-choix li button:hover{background:var(--bloc)}.a-choix li .vedette:hover{background:var(--vedette)}}
+/* L'autoroute. Tout ce qui bouge est un calque agrandi depuis le point de fuite, donc transform et opacity seulement : la carte graphique fait le travail. Rien ne tourne en boucle. */
+.a-conduit{display:flex;justify-content:space-between;align-items:baseline;gap:0 1rem;color:#ffd6db;overflow-wrap:anywhere}.a-conduit strong{font:900 1.75rem/1.1 var(--titre);color:#fff}.a-conduit b{color:#fff}.a-conduit>:last-child{flex:none}
+.a-scene{position:relative;flex:none;height:clamp(13.5rem,calc(100svh - 24.5rem),32rem);container-type:size;overflow:hidden;background:var(--noir)}.a-scene svg{display:block;position:absolute;overflow:visible}
+.a-decor,.a-lignes{left:0;top:42%;width:100%;height:58%}.a-lignes{transform-origin:50% 0}.a-plan{position:absolute;inset:0;transform-origin:50% 42%}
+.a-portique{position:absolute;left:50%;top:4cqh;width:min(88cqw,24rem);transform:translateX(-50%);text-align:center}.a-portique::before{content:'';position:absolute;inset:20% 3% auto;height:66cqh;border:solid #8e92a3;border-width:0 .375rem}.a-portique p{position:relative;background:var(--vedette);border:.1875rem solid #fff;outline:.1875rem solid var(--vedette);padding:.125rem .5rem .25rem;line-height:1.25;font-weight:600}.a-portique strong{display:block;font:900 clamp(1.75rem,11cqh,3rem)/1 var(--titre)}
+.a-auto{position:absolute;left:50%;bottom:2cqh;width:42cqh;height:19cqh;transform:translateX(-50%)}.a-auto svg{inset:0;width:100%;height:100%}
+.a-toit{position:absolute;left:50%;bottom:19cqh;transform:translateX(-50%);--h:42cqh}.a-toit .a-carte{display:flex;width:calc(var(--h)*.72);height:var(--h);gap:2cqh;outline:.125rem solid var(--noir)}.a-toit .a-carte b{font-size:calc(var(--h)*.46)}.a-toit .a-carte svg{position:static;width:calc(var(--h)*.26);height:calc(var(--h)*.26)}
+.a-barriere{position:absolute;left:8cqw;right:8cqw;bottom:22cqh;height:5cqh;background:repeating-linear-gradient(115deg,#fff 0 1.5rem,var(--neon) 1.5rem 3rem);transform-origin:0 50%}.a-cabine{position:absolute;left:2cqw;bottom:14cqh;width:12cqw;height:26cqh;background:#2b2e3b;border:.1875rem solid #8e92a3}.a-cabine::before{content:'';position:absolute;inset:12% 12% 48%;background:#ffd6db}
+.a-roule .a-lignes{animation:a-avance .75s cubic-bezier(.2,.6,.2,1)}@keyframes a-avance{from{transform:scale(.216)}}
+.a-roule .a-vient{animation:a-vient .6s cubic-bezier(.3,.5,.2,1) both}@keyframes a-vient{from{transform:scale(.04);opacity:0}25%{opacity:1}}
+.a-part{opacity:0;animation:a-part .4s ease-in}@keyframes a-part{from{transform:none;opacity:1}to{transform:scale(3);opacity:0}}
+.a-envole{transform:translate(80cqw,-30cqh) rotate(35deg);animation:a-envole .35s ease-in}@keyframes a-envole{from{transform:none}}
+.a-part.peage{animation:a-part .5s .35s ease-in backwards}.a-part .a-barriere{transform:rotate(-80deg);animation:a-leve .35s ease-out}@keyframes a-leve{from{transform:none}}.a-paye .a-lignes{animation-delay:.3s;animation-fill-mode:backwards}.a-paye .a-vient{animation-delay:.45s}
+.a-rate .a-warning{animation:a-clignote .3s steps(1) 3}@keyframes a-clignote{50%{opacity:0}}
+.a-deux .a-grand{white-space:nowrap;padding-inline:.5rem;font-size:clamp(1.25rem,6vw,1.5rem)}
+.a-etapes{display:flex;gap:.1875rem}.a-etapes li{flex:1;min-width:0;display:grid;place-items:center;height:2rem;background:#3a1822;font:900 1.125rem/1 var(--titre);color:var(--doux)}.a-etapes .passe{background:#fff;color:var(--noir)}.a-etapes .faux{background:var(--vedette);color:#fff}.a-etapes .la{outline:.1875rem solid #fff;outline-offset:-.1875rem;color:#fff}.a-etapes .peage{border-block:.25rem dashed #fff}
+@media (prefers-reduced-motion:reduce){.a-scene *{animation:none!important}}
