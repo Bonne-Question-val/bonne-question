@@ -1,6 +1,7 @@
 /* Apéro Party, l'écran : un seul téléphone qu'on se passe. Les règles sont dans apero-regles.js, les questions dans apero-questions.js. */
 import { JEUX_APERO, NIVEAUX, ROIS, VALEURS, gorgees } from './apero-commun.js';
-import { GESTES, PAR_ID, neuve, noms, relue } from './apero-regles.js';
+import { GESTES, PAR_ID, milieu, neuve, noms, relue } from './apero-regles.js';
+import { scene } from './apero-autoroute.js';
 
 const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), CLE = 'bq-apero';
 const lit = () => { try { return relue(JSON.parse(localStorage.getItem(CLE))); } catch (x) { return neuve(); } };
@@ -11,8 +12,12 @@ const COULEURS = ['pique', 'cœur', 'carreau', 'trèfle'];
 const signe = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGNES[Math.floor(c / 13)]}" fill="currentColor"/></svg>`;
 const carte = (c, classe = '') => `<span class="a-carte ${classe} ${[1, 2].includes(Math.floor(c / 13)) ? 'rouge' : ''}" role="img" aria-label="${VALEURS[c % 13]} de ${COULEURS[Math.floor(c / 13)]}"><b>${c % 13 > 9 ? VALEURS[c % 13][0] : VALEURS[c % 13]}</b>${signe(c)}</span>`;
 
+/* les étapes de l'autoroute : une case par carte, le péage au milieu. Une carte ratée affiche ses gorgées */
+const etapes = (x) => { const l = Array.from({ length: x.n }, (_, k) => { const i = k + 1, faux = x.ratees.includes(i), la = i === x.i && x.peage !== 'ici' && !x.rate; return `<li class="${faux ? 'faux' : i < x.i ? 'passe' : la ? 'la' : ''}" ${la ? 'aria-current="step"' : ''} aria-label="Carte ${i}${faux ? `, ratée, ${gorgees(i)}` : i < x.i ? ', réussie' : ''}">${faux ? '+' : ''}${i}</li>`; });
+  l.splice(milieu(x.n), 0, `<li class="peage ${x.peage === 'paye' ? 'faux' : x.peage === 'ici' ? 'la' : ''}" aria-label="Péage, ${x.peage === 'paye' ? 'payé, ' : ''}1 gorgée">${x.peage === 'paye' ? '+1' : 'P'}</li>`); return `<ol class="a-etapes">${l.join('')}</ol>`; };
+
 export function monte(zone) {
-  let p = lit(), saisie = p.noms.length ? [...p.noms] : ['', ''], ecran = p.noms.length > 1 ? 'choix' : 'noms', faute = '', roule = 0, verrou = null;
+  let p = lit(), saisie = p.noms.length ? [...p.noms] : ['', ''], ecran = p.noms.length > 1 ? 'choix' : 'noms', faute = '', roule = 0, geste = '', verrou = null;
   zone.classList.add('apero');
   const niveaux = () => `<div class="a-niveaux" role="group" aria-label="Niveau des questions">${Object.entries(NIVEAUX).map(([k, t]) => `<button data-g="niveau" data-v="${k}" aria-pressed="${p.reg.niv.includes(k)}">${t}</button>`).join('')}</div>`;
   const pas = (k, titre, dit = p.reg[k], de = 1) => `<div class="nombre"><strong>${titre}</strong><button data-g="regle" data-v="${k}" data-de="${-de}" aria-label="${titre} : moins">-</button><output>${dit}</output><button data-g="regle" data-v="${k}" data-de="${de}" aria-label="${titre} : plus">+</button></div>`;
@@ -36,12 +41,13 @@ ${saisie.length < 20 ? '<button type="button" class="bouton" data-g="ajoute">Ajo
       return `<section class="a-question"><div class="a-panneau"><p class="a-avant">${avant}</p><h2 class="${q.t.length > 70 ? 'long' : ''}">${texte}</h2><p class="a-regle">${regle}</p><p class="petit">${p.jeu === 'mix' ? JEUX_APERO[q.type].nom + ', ' : ''}${NIVEAUX[q.niv]}, question ${x.n}</p></div><button class="bouton rouge a-grand" data-g="suivant">Question suivante</button>${niveaux()}</section>`;
     },
     bus() {
-      const { x } = p, d = x.dernier;
-      const bu = [x.gorgees && gorgees(x.gorgees), x.culs && `${x.culs} cul${x.culs > 1 ? 's' : ''} sec`].filter(Boolean).join(' et ');
-      return `<section class="a-question"><div class="a-panneau"><p class="a-avant">C’est à <strong>${e(x.qui)}</strong></p><p class="a-verdict" role="status">${!d ? 'La prochaine carte sera plus haute, ou plus basse ?' : d.juste ? `<b>Bien vu.</b>${x.fini ? '' : ' Et la suivante ?'}` : `<b>Raté.</b> ${e(x.qui)} ${d.pen ? `boit ${gorgees(d.pen)}` : 'fait cul sec'}.`}</p>${x.fini ? `<div><h2>Terminus</h2><p class="a-regle">${x.bon} bonne${x.bon > 1 ? 's' : ''} réponse${x.bon > 1 ? 's' : ''}, ${x.faux} erreur${x.faux > 1 ? 's' : ''}. ${x.faux ? `Au total : ${bu}.` : 'Rien bu, c’est suspect.'}</p></div>` : carte(x.paquet[x.i - 1], 'grande')}
-<div class="a-route">${x.paquet.slice(0, x.n).map((c, i) => i < x.i ? carte(c) : `<span class="a-carte dos">${i + 1}</span>`).join('')}</div></div>
+      const { x } = p, d = x.dernier, ici = x.peage === 'ici', nom = e(x.qui);
+      const verdict = d ? d.juste ? '<b>Bien vu.</b>' : `<b>Raté.</b> ${nom} boit ${gorgees(d.pen)}.` : x.peage === 'paye' ? '<b>Péage payé.</b> Bonne route.' : 'Plus haute, ou plus basse ?';
+      const panneau = x.fini ? ['Terminus', !x.faux ? 'Aucune erreur, juste le péage' : `${x.faux} erreur${x.faux > 1 ? 's' : ''}, ${gorgees(x.gorgees)} en tout`] : x.rate ? ['Demi-tour', 'Retour à la carte 1'] : ici ? ['Péage', '1\u00a0gorgée, erreur ou pas'] : [`Carte ${x.i}`, `Erreur : ${gorgees(x.i)}`];
+      return `<section class="a-question"><p class="a-conduit"><span>C’est à <strong>${nom}</strong></span><span>Total : <b>${x.gorgees ? gorgees(x.gorgees) : '0'}</b></span></p><p class="a-verdict a-centre" role="status">${verdict}</p>
+${scene({ avant: geste === 'parie' ? carte(x.paquet[x.i - 2]) : '', carte: carte(x.paquet[x.i - 1]), panneau, peage: ici, paye: geste === 'paye', rate: d && !d.juste })}${etapes(x)}
 ${x.fini ? '<button class="bouton rouge a-grand" data-g="depart">Au joueur suivant</button>'
-    : x.rate ? '<button class="bouton rouge a-grand" data-g="depart">Repartir du début</button>' : `<div class="a-deux"><button class="bouton rouge a-grand" data-g="parie" data-v="1">Plus haute</button><button class="bouton a-grand" data-g="parie" data-v="">Plus basse</button></div>`}<p class="petit a-centre">L’As est la plus basse, le Roi la plus haute. Même valeur, c’est raté.</p></section>`;
+    : x.rate ? '<button class="bouton rouge a-grand" data-g="depart">Repartir du début</button>' : ici ? '<button class="bouton rouge a-grand" data-g="paye">Payer : 1\u00a0gorgée</button>' : `<div class="a-deux"><button class="bouton rouge a-grand" data-g="parie" data-v="1">Plus haute</button><button class="bouton a-grand" data-g="parie" data-v="">Plus basse</button></div>`}<p class="petit a-centre">L’As est la plus basse, le Roi la plus haute. Même valeur, c’est raté.</p></section>`;
     },
     rois() {
       const { x } = p, c = x.i ? x.paquet[x.i - 1] : null, r = c === null ? null : ROIS[c % 13];
@@ -72,14 +78,14 @@ ${x.fini ? '<button class="bouton rouge a-grand" data-g="depart">Au joueur suiva
     ajoute() { saisie.push(''); dessine(); zone.querySelector(`[data-i="${saisie.length - 1}"]`).focus(); }, enleve(v) { saisie.splice(v, 1); dessine(); },
     noms() { saisie = [...p.noms]; faute = ''; ecran = 'noms'; dessine(true); }, menu() { GESTES.menu(p); ecran = 'choix'; dessine(true); },
     regle(v, b) { GESTES.regle(p, v, p.reg[v] + +b.dataset.de); garde(p); dessine(); },
-    lance(v) { GESTES.lance(p, v); ecran = 'jeu'; garde(p); dessine(true); },
+    lance(v) { GESTES.lance(p, v); geste = 'lance'; ecran = 'jeu'; garde(p); dessine(true); },
   };
   let dernier = 0;
   const clic = (ev) => {
     const b = ev.target.closest('[data-g]'); if (!b || !zone.contains(b)) return; const { g, v } = b.dataset;
     if (PAGE[g]) return PAGE[g](v, b);
-    if (['suivant', 'tire', 'parie', 'depart'].includes(g)) { if (ev.timeStamp - dernier < 350) return; dernier = ev.timeStamp; }   // un double appui ne saute pas une question
-    const non = GESTES[g](p, v); garde(p); dessine(['suivant', 'tire'].includes(g)); if (non) dit(non);
+    if (['suivant', 'tire', 'parie', 'paye', 'depart'].includes(g)) { if (ev.timeStamp - dernier < 350) return; dernier = ev.timeStamp; }   // un double appui ne saute pas une question
+    const non = GESTES[g](p, v); geste = g; garde(p); dessine(['suivant', 'tire'].includes(g)); if (non) dit(non);
     if (g === 'parie' && p.x.dernier && !p.x.dernier.juste) navigator.vibrate?.([120, 60, 120]); if (g === 'tourne') tourne();
   };
   function dit(t) { const a = document.createElement('p'); a.className = 'a-dit'; a.setAttribute('role', 'status'); a.textContent = t; zone.querySelector('.a-dit')?.remove(); zone.append(a); setTimeout(() => a.remove(), 2500); }
