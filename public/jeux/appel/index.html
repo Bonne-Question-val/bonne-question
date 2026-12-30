@@ -5,58 +5,74 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="../pont.js"></script>
 <title>Dernier Appel</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Saira:wght@500;700&display=swap">
 <style>
+/* style de la charte Bonne Question : mêmes noms et mêmes couleurs que public/style.css */
+@font-face{font-family:"Big Shoulders Display";font-weight:900;font-display:swap;src:url(../../polices/big-shoulders-display-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:400;font-display:swap;src:url(../../polices/saira-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:700;font-display:swap;src:url(../../polices/saira-latin-700-normal.woff2) format("woff2")}
+:root{--noir:#0a0507;--bloc:#1d0c12;--borne:#94112a;--vedette:#cf1a34;--neon:#ff2140;--pur:#fff;--doux:#d6c3c8;--survol:#3a1822;--eteint:#b0999f;--coin:polygon(0 0,100% 0,100% calc(100% - .75rem),calc(100% - .75rem) 100%,0 100%);--titre:"Big Shoulders Display",Impact,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0a0507;color:#fff;font:500 14px/1.3 Saira,system-ui,sans-serif}
-#app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:auto}
-#ville,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
-button{font-family:Saira,system-ui,sans-serif;cursor:pointer}
-header{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:3px solid #ff2140;gap:8px}
-#ville{font-size:22px;line-height:1}
-header small{display:block;color:#c9a9b0;font-size:11px}
-header b{font-size:17px;font-variant-numeric:tabular-nums}
-#flux{display:flex;gap:3px;padding:3px}
-#flux span{flex:1;background:#160b0e;border:1px solid #43222a;text-align:center;font-size:10px;color:#c9a9b0;padding:2px}
-#flux b{display:block;color:#fff;font-size:12px}
-#flux span.bloque{background:#ff2140;border-color:#fff;color:#fff}
+html,body{height:100%;overflow:hidden;background:var(--noir);color:var(--pur);font:400 1rem/1.3 Saira,system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100%;max-width:600px;margin:auto}
+button{font:700 1rem/1.2 Saira,system-ui,sans-serif;color:var(--noir);background:var(--pur);border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--pur);outline-offset:-5px}#liste button:focus-visible,#appel:focus-visible,#evt:focus-visible{outline-color:var(--noir)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:.75rem;padding:.5rem .75rem;background:var(--bloc)}
+header div:last-child{text-align:right}
+header b{display:block;font:900 1.875rem/1 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
+header small{font-size:1rem;color:var(--doux);white-space:nowrap}
+#cap{position:relative;display:block;width:100%;min-height:2.25rem;padding:.25rem .75rem;overflow:hidden;background:var(--survol);color:var(--pur);text-align:left}
+#cap i{position:absolute;inset:0;background:var(--borne);transform-origin:0 0;transform:scaleX(0)}#cap span{position:relative}
+#cap.pret i{background:var(--neon)}#cap.pret{color:var(--noir)}
+#flux{display:flex;gap:.25rem;padding:.25rem}
+#flux span{flex:1;background:var(--bloc);text-align:center;color:var(--doux);font-size:.875rem;padding:.25rem 0}
+#flux b{display:block;color:var(--pur);font-size:1rem}
+#flux .bloque b{font-size:.875rem;line-height:1.3rem;white-space:nowrap}#flux span.bloque{background:var(--vedette);color:var(--pur)}
 #scene{flex:1;min-height:0;position:relative;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#zoom{position:absolute;left:6px;bottom:6px;display:flex;gap:4px}
-#zoom button{width:34px;height:34px;background:#160b0e;color:#fff;border:2px solid #6b3540;font-size:18px;font-weight:700}
-#appel{position:absolute;right:6px;bottom:6px;background:#ff2140;color:#fff;border:2px solid #fff;font:800 15px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;padding:7px 10px}
-#appel:disabled{background:#2a1a1e;border-color:#5a3a42;color:#c9a9b0;cursor:default}
-#conseil{display:block;width:100%;background:#2a1d05;color:#ffd23f;border:0;border-top:2px solid #ffd23f;padding:5px 8px;font-size:12px;font-weight:700;text-align:left}
-nav{display:flex;border-top:3px solid #ff2140}
-nav button{flex:1;background:#160b0e;color:#c9a9b0;border:0;padding:8px 1px;font-size:12px;font-weight:700}
-nav button[aria-selected=true]{background:#ff2140;color:#fff}
-#liste{height:158px;overflow-y:auto;padding:5px;display:flex;flex-direction:column;gap:5px}
-.ligne{display:flex;align-items:center;gap:8px;background:#160b0e;border:1px solid #43222a;padding:5px 8px}
-.ligne.mieux{border:2px solid #ffd23f}
-.ligne div{flex:1;min-width:0}
-.ligne small{display:block;color:#c9a9b0;font-size:11px}
-.ligne button{min-width:96px;background:#ff2140;color:#fff;border:0;padding:8px 6px;font-size:12px;font-weight:700}
-.ligne button:disabled{background:#2a1a1e;color:#8d6d74;cursor:default}
-dialog{margin:auto;max-width:300px;background:#160b0e;color:#fff;border:3px solid #ff2140;padding:18px;text-align:center}
+#zoom{position:absolute;right:.5rem;bottom:.5rem;display:flex;gap:.25rem}
+#zoom button{width:2.75rem;height:2.75rem;background:var(--bloc);color:var(--pur);display:grid;place-items:center}#zoom svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:3;pointer-events:none}
+#action{display:flex;background:var(--bloc);align-items:center}
+#appel{flex:none;width:9.5rem;min-height:3rem;padding:.25rem .75rem;background:var(--neon);clip-path:var(--coin)}
+#appel:disabled{background:var(--survol);color:var(--eteint);cursor:default}
+/* un imprévu à toucher : la barre du bas se vide, puis il s'en va */
+#evt{position:absolute;display:flex;align-items:center;gap:.5rem;min-height:3.25rem;padding:.375rem 1.125rem .625rem .625rem;clip-path:var(--coin);text-align:left;animation:arrive .15s ease-out}
+#evt[hidden]{display:none}#evt svg{width:2rem;height:2rem;flex:none}#evt small{display:block;font-weight:400}
+#evt i{position:absolute;left:0;right:0;bottom:0;height:.3125rem;background:var(--neon);transform-origin:0 0;animation:fuit var(--duree,10s) linear forwards}
+#evt.roule{animation:arrive .15s ease-out,roule var(--duree,10s) linear forwards}
+@keyframes arrive{from{transform:scale(.7);opacity:0}}@keyframes fuit{to{transform:scaleX(0)}}@keyframes roule{to{transform:translateX(var(--trajet,0))}}
+#conseil{flex:1;min-width:0;min-height:3.25rem;padding:.375rem .75rem;background:var(--bloc);color:var(--pur);font-weight:400;text-align:left}
+nav{display:flex;gap:.125rem}
+nav button{flex:1 1 auto;min-height:2.75rem;background:var(--bloc);color:var(--pur);padding:0 .25rem;font-size:.9375rem}
+nav button:hover{background:var(--survol)}nav button[aria-selected=true]{background:var(--neon);color:var(--noir)}
+#liste{height:14rem;overflow-y:auto;padding:.375rem;display:flex;flex-direction:column;gap:.375rem}
+.ligne{display:flex;align-items:center;gap:.625rem;background:var(--bloc);padding:.5rem .625rem}
+.ligne.mieux{background:var(--borne)}.ligne div{flex:1;min-width:0}
+.ligne small{display:block;color:var(--doux);font-size:.9375rem}.ligne.mieux small{color:#ffc4cb}
+.ligne em{display:block;font-style:normal;color:var(--eteint)}.ligne.mieux em{color:#ffc4cb}.tete{width:3.5rem;height:3.5rem;flex:none;align-self:flex-start;clip-path:var(--coin)}#liste p{color:var(--doux);font-size:.9375rem;padding:.125rem .25rem}
+.ligne button{min-width:6rem;min-height:2.75rem;padding:.375rem .625rem;clip-path:var(--coin)}.ligne button:not(:disabled):hover{background:var(--neon)}
+.ligne button:disabled{background:var(--survol);color:var(--eteint);cursor:default}
+dialog{margin:auto;max-width:21rem;background:var(--bloc);color:var(--pur);border:0;padding:1.375rem;clip-path:var(--coin)}
 dialog::backdrop{background:#000b}
-dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10px 24px;font-weight:700;font-size:14px}
-.gros{font-size:28px;color:#ffd23f}
-@media (min-aspect-ratio:1/1){#app{max-width:1200px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto auto auto auto 1fr}header,#flux{grid-column:1/-1}#scene{grid-column:1;grid-row:3/6}#conseil,nav,#liste{grid-column:2}#liste{height:auto;min-height:0}nav button{font-size:11px}}
+dialog button{margin-top:1rem;width:100%;min-height:3.25rem;background:var(--neon);clip-path:var(--coin)}
+.gros{font:900 2.75rem/1 var(--titre)}
+@media (min-aspect-ratio:1/1){#app{max-width:none;display:grid;grid-template-columns:1fr 24rem;grid-template-rows:auto auto auto auto auto 1fr}header,#cap{grid-column:1/-1}#scene{grid-column:1;grid-row:3/7}#flux,#action,nav,#liste{grid-column:2}#liste{height:auto;min-height:0}nav button{font-size:.875rem}}
+@media (max-aspect-ratio:1/1){#zoom [data-z='1.4'],#zoom [data-z='0.7']{display:none}#zoom button{width:2.5rem;height:2.5rem}header{padding-block:.25rem}#liste{height:12.5rem}}
+@media (prefers-reduced-motion:reduce){#evt.roule{animation:none}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <div><div id="ville"></div><small id="vols"></small></div>
-  <div><small>Caisse</small><b id="argent"></b></div>
-  <div><small>Étoiles</small><b id="etoiles"></b></div>
-  <div><small>Par minute</small><b id="debit"></b></div>
+  <div><b id="ville"></b><small id="vols"></small></div>
+  <div><b id="argent"></b><small>Caisse, <span id="debit"></span> par minute</small></div>
 </header>
+<button id="cap" type="button"><i></i><span></span></button>
 <div id="flux"></div>
 <div id="scene"><canvas id="c" aria-label="Plan de l'aéroport vu du dessus"></canvas>
-<div id="zoom"><button data-z="1.4" aria-label="Zoomer">+</button><button data-z="0.7" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Voir tout l'aéroport">⤢</button></div>
-<button id="appel"></button></div>
-<button id="conseil" type="button"></button>
+<div id="zoom"><button data-z="1.4" aria-label="Zoomer"><svg viewBox="0 0 20 20"><path d="M10 2v16M2 10h16"/></svg></button><button data-z="0.7" aria-label="Dézoomer"><svg viewBox="0 0 20 20"><path d="M2 10h16"/></svg></button><button data-z="0" aria-label="Voir tout l'aéroport"><svg viewBox="0 0 20 20"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+<button id="evt" type="button" hidden></button>
+</div>
+<div id="action"><button id="conseil" type="button"></button><button id="appel" type="button"></button></div>
 <nav id="onglets"></nav>
 <div id="liste"></div>
 </div>
@@ -67,58 +83,75 @@ dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10p
 const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-3';
 
 /* ECO : tout l'équilibre, sans rien d'affiché */
-/* g, p, portes : guichets, portiques et avions de départ + achats possibles. x : échelle des gains. c : échelle des prix, plus haute car les autres aéroports continuent de payer. */
+/* prix : réglés pour attendre environ 15 minutes une fois tout au maximum, en jouant normalement (tests/appel.mjs le vérifie). x : échelle des gains. c : échelle des prix, plus haute car les autres aéroports continuent de payer. */
 const VILLES = [
-  { nom: 'Pau', prix: 0, x: 1, c: 1, neuf: 'Un guichet, un portique, un avion.' },
-  { nom: 'Ajaccio', prix: 60e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
-  { nom: 'Marrakech', prix: 600e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
-  { nom: 'Reykjavik', prix: 7e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
-  { nom: 'Osaka', prix: 70e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
+  { nom: 'Pau', theme: 'Au pied des Pyrénées', quai: 'la gare', bateau: false, objet: 'bérets',  prix: 0, x: 1, c: 1, neuf: 'Un guichet, un portique, un avion.' },
+  { nom: 'Ajaccio', theme: 'Entre mer et maquis', quai: 'le port', bateau: true, objet: 'fromages',  prix: 22e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
+  { nom: 'Marrakech', theme: 'Aux portes du désert', quai: 'la gare', bateau: false, objet: 'épices',  prix: 290e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
+  { nom: 'Reykjavik', theme: 'Sous les aurores', quai: 'le port', bateau: true, objet: 'pulls',  prix: 3.8e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
+  { nom: 'Osaka', theme: 'La ville néon', quai: 'la gare', bateau: false, objet: 'lanternes',  prix: 48e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
 ];
-/* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes */
+/* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes, à quoi ça sert */
 const AMELIOS = [
-  ['guichets', 0, 'Nouveau guichet', (n) => `${1 + n} guichet(s)`, 400, 3, [1, 1, 5, 5, 7]],
-  ['vGuichet', 0, 'Tampons rapides', (n) => `guichets +${n * 10} %`, 50, 1.25, [8, 10, 16, 20, 22]],
-  ['portiques', 0, 'Nouveau portique', (n) => `${1 + n} portique(s)`, 800, 3, [0, 0, 3, 3, 5]],
-  ['vPortique', 0, 'Scanner neuf', (n) => `contrôle +${n * 10} %`, 55, 1.25, [8, 10, 16, 20, 22]],
-  ['affluence', 0, 'Publicité', (n) => `voyageurs +${n * 10} %`, 60, 1.27, [8, 10, 18, 24, 30]],
-  ['portes', 1, 'Nouvelle porte et son avion', (n) => `${1 + n} avion(s)`, 7000, 5, [0, 0, 0, 1, 2]],
-  ['sieges', 1, 'Plus de sièges', (n) => `${12 + n * 3} places`, 220, 1.6, [4, 6, 10, 12, 12]],
-  ['vip', 1, 'Sièges VIP à l’avant', (n) => `${n * 2} VIP, billet ×4`, 350, 2, [2, 3, 4, 5, 6]],
-  ['billet', 1, 'Prix du billet', (n) => `billet +${n * 15} %`, 70, 1.26, [12, 16, 22, 26, 30]],
-  ['vPorte', 1, 'Passerelle large', (n) => `embarquement +${n * 12} %`, 60, 1.27, [6, 8, 14, 16, 18]],
-  ['cafe', 2, 'Café', (n) => `+${n * .5} par voyageur`, 350, 1.42, [0, 8, 10, 12, 15]],
-  ['presse', 2, 'Kiosque à journaux', (n) => `+${n} par voyageur`, 1100, 1.44, [0, 6, 8, 11, 13]],
-  ['parfum', 2, 'Parfumerie', (n) => `+${n * 2} par voyageur`, 2800, 1.46, [0, 4, 6, 9, 11]],
-  ['resto', 2, 'Restaurant', (n) => `+${n * 4} par voyageur`, 8000, 1.48, [0, 0, 0, 8, 11]],
+  ['guichets', 0, 'Nouveau guichet', (n) => `${1 + n} guichet${n ? 's' : ''}`, 400, 3, [1, 1, 5, 5, 7], 'Une personne de plus pour dire « suivant ».'],
+  ['vGuichet', 0, 'Tampons rapides', (n) => `guichets +${n * 10} %`, 50, 1.25, [8, 10, 16, 20, 22], 'L’enregistrement va plus vite. Le poignet aussi.'],
+  ['portiques', 0, 'Nouveau portique', (n) => `${1 + n} portique${n ? 's' : ''}`, 800, 3, [0, 0, 3, 3, 5], 'Un contrôle de plus, donc moins de queue.'],
+  ['vPortique', 0, 'Scanner neuf', (n) => `contrôle +${n * 10} %`, 55, 1.25, [8, 10, 16, 20, 22], 'Repère une gourde pleine à trente mètres.'],
+  ['affluence', 0, 'Publicité', (n) => `voyageurs +${n * 10} %`, 60, 1.27, [8, 10, 18, 24, 30], 'Plus de monde à l’entrée. Vérifie que ça suit derrière.'],
+  ['portes', 1, 'Nouvelle porte et son avion', (n) => `${1 + n} avion${n ? 's' : ''}`, 7000, 5, [0, 0, 0, 1, 2], 'Un avion de plus à remplir en même temps.'],
+  ['sieges', 1, 'Plus de sièges', (n) => `${12 + n * 3} places`, 220, 1.6, [4, 6, 10, 12, 12], 'Des vols plus remplis. Tes genoux te détestent.'],
+  ['vip', 1, 'Sièges VIP à l’avant', (n) => `${n * 2} VIP`, 350, 2, [2, 3, 4, 5, 6], 'Ces places se vendent au moins quatre fois plus cher.'],
+  ['salon', 1, 'Champagne pour les VIP', (n) => `billet VIP ×${String(4 + n * .5).replace('.', ',')}`, 500, 1.7, [2, 3, 5, 6, 8], 'Le billet VIP rapporte encore plus. Santé.'],
+  ['billet', 1, 'Prix du billet', (n) => `billet +${n * 15} %`, 70, 1.26, [12, 16, 22, 26, 30], 'Chaque place rapporte plus. Personne ne lit les conditions.'],
+  ['bagages', 1, 'Bagages en soute', (n) => `+${String(n * .4).replace('.', ',').slice(0, 4)} par voyageur`, 160, 1.4, [5, 7, 10, 12, 14], 'La valise dépasse de deux centimètres ? Ça se paie.'],
+  ['vPorte', 1, 'Passerelle large', (n) => `embarquement +${n * 12} %`, 60, 1.27, [6, 8, 14, 16, 18], 'On monte plus vite, même ceux qui cherchent leur place.'],
+  ['cafe', 2, 'Café', (n) => `+${String(n * .5).replace('.', ',')} par voyageur`, 350, 1.42, [0, 8, 10, 12, 15], 'Six euros le petit noir. Tout le monde râle, tout le monde paie.'],
+  ['presse', 2, 'Kiosque à journaux', (n) => `+${n} par voyageur`, 1100, 1.44, [0, 6, 8, 11, 13], 'Des mots croisés pour trois heures d’attente.'],
+  ['parfum', 2, 'Parfumerie', (n) => `+${n * 2} par voyageur`, 2800, 1.46, [0, 4, 6, 9, 11], 'On la traverse en retenant son souffle, et on achète quand même.'],
+  ['resto', 2, 'Restaurant', (n) => `+${n * 4} par voyageur`, 8000, 1.48, [0, 0, 0, 8, 11], 'Le plat du jour, c’est celui d’hier.'],
+  ['deco', 2, 'Belles vitrines', (n) => `boutiques +${n * 10} %`, 900, 1.5, [0, 5, 7, 9, 11], 'Toutes les boutiques vendent mieux avec une ampoule neuve.'],
+  ['quai', 3, 'Ouvrir', (n) => n ? 'ouvert' : 'à construire', 250, 1, [1, 1, 1, 1, 1], 'Apporte de l’argent et des caisses, à échanger contre des commandes.'],
+  ['wagons', 3, 'Plus de chargement', (n) => `${2 + n} caisses par trajet`, 140, 1.5, [3, 4, 6, 8, 10], 'Chaque trajet rapporte plus de caisses et plus d’argent.'],
+  ['vQuai', 3, 'Moteur gonflé', (n) => `trajets +${n * 10} %`, 120, 1.38, [4, 5, 7, 9, 11], 'Revient plus vite. Le conducteur ne veut pas dire comment.'],
+  ['entrepot', 3, 'Entrepôt plus grand', (n) => `${20 + n * 10} caisses au plus`, 100, 1.7, [2, 3, 4, 5, 6], 'Garde plus de caisses de côté pour les grosses commandes.'],
 ];
+/* id, nom, métier, effet par niveau, ce qu'il fait, portrait : peau, cheveux, veste, et ce qui le rend reconnaissable */
 const EQUIPE = [
-  ['chef', 'Nadia, cheffe de cabine', 'embarquement +5 %'], ['pilote', 'Commandant Arrieta', 'billets +5 %'],
-  ['piste', 'Léon, agent de piste', 'avions +8 % plus rapides'], ['barista', 'Inès, barista', 'boutiques +10 %'],
+  ['chef', 'Nadia', 'cheffe de cabine', 'embarquement +5 %', 'Fait monter tout le monde plus vite. Son regard range les valises toutes seules.', '#c98d66', '#1d0c12', '#cf1a34', '<path fill="#fff" d="M19 35l5 5 5-5v7h-10z"/><path fill="#1d0c12" d="M30 8h7v7h-7z"/>'],
+  ['pilote', 'Arrieta', 'commandant de bord', 'billets +5 %', 'Chaque billet se vend plus cher grâce à sa voix au micro. Atterrit toujours « en douceur ».', '#e0ab84', '#8e92a3', '#11131b', '<path fill="#11131b" d="M12 5h24l3 8H9z"/><path fill="#ff2140" d="M21 6h6v5h-6z"/><path fill="#8e92a3" d="M18 24h12v4H18z"/>'],
+  ['piste', 'Léon', 'agent de piste', 'avions +8 % plus rapides', 'Les avions arrivent et repartent plus vite. Il danse avec ses bâtons, les pilotes suivent.', '#8a5a3c', '#0a0507', '#ff8b9a', '<path fill="#d9dbe4" d="M9 14h5v9H9zM34 14h5v9h-5z"/><path fill="#ff2140" d="M3 26h4v18H3zM41 26h4v18h-4z"/>'],
+  ['barista', 'Inès', 'barista', 'boutiques +10 %', 'Toutes les boutiques rapportent plus. Écrit mal ton prénom exprès, pour que tu reviennes.', '#f1c9a5', '#94112a', '#ece7ea', '<path fill="#64101f" d="M16 36h16v10H16z"/><path fill="#fff" d="M35 33h9v9h-9z"/><path fill="#94112a" d="M35 36h9v3h-9z"/>'],
+  ['hotesse', 'Odile', 'reine du tampon', 'guichets et contrôle +4 %', 'Accélère les guichets et les portiques. Trente ans de métier, zéro sourire, zéro erreur.', '#f1c9a5', '#d9dbe4', '#94606d', '<path fill="none" stroke="#0a0507" stroke-width="2" d="M15 18h7v5h-7zM26 18h7v5h-7zM22 20h4"/>'],
+  ['docker', 'Marius', 'chef du quai', 'trains et bateaux +6 %', 'Trains et bateaux reviennent plus vite. Porte deux caisses par bras, et le raconte.', '#c98d66', '#3a1c14', '#2b2e3b', '<path fill="#ff2140" d="M13 5h22v8H13zM10 12h28v3H10z"/><path fill="#3a1c14" d="M17 24h14v6l-7 4-7-4z"/>'],
+  ['negoce', 'Tamar', 'négociante', 'commandes +10 %', 'Chaque commande livrée rapporte plus. A déjà revendu ta propre valise, avec bénéfice.', '#8a5a3c', '#1d0c12', '#ffd6db', '<path fill="#ff2140" d="M13 7l22-1 2 8-26 1z"/><path fill="#fff" d="M12 25h3v5h-3zM33 25h3v5h-3z"/>'],
+  ['meteo', 'Sigrún', 'météorologue', 'imprévus +10 %', 'Voit venir les imprévus, donc ils rapportent plus. Annonce du soleil, prend un parapluie.', '#f1c9a5', '#d9b26a', '#8e92a3', '<path fill="#d9b26a" d="M11 18h4v16h-4zM33 18h4v16h-4z"/><path fill="#ff2140" d="M40 14l7 9H33z"/><path fill="#d9dbe4" d="M39 23h2v18h-2z"/>'],
 ];
-/* les chiffres d'un aéroport, pour des niveaux N, une équipe E et une ville v */
+/* les chiffres d'un aéroport, pour des niveaux N, une équipe E et une ville v. E.renom : la renommée, +3 % de gains par niveau */
 function chiffres(N, E, v) {
-  const n = (id) => N[id] || 0, e = (id) => E[id] || 0, x = VILLES[v].x;
+  const n = (id) => N[id] || 0, e = (id) => E[id] || 0, x = VILLES[v].x * (1 + e('renom') * .03), vite = 1 + e('hotesse') * .04;
   const c = {
     nbG: 1 + n('guichets'), nbP: 1 + n('portiques'), nbA: 1 + n('portes'),
-    durG: 2.4 / (1 + n('vGuichet') * .1), durP: 2.8 / (1 + n('vPortique') * .1),
+    durG: 2.4 / (1 + n('vGuichet') * .1) / vite, durP: 2.8 / (1 + n('vPortique') * .1) / vite,
     arrivee: 2.3 / (1 + n('affluence') * .1) / [1, 1, 1.3, 1.8, 2.6][v],
     sieges: 12 + n('sieges') * 3, vip: n('vip') * 2,
-    billet: 5 * (1 + n('billet') * .15) * (1 + e('pilote') * .05) * x, frais: 2 * x,
-    boutique: (n('cafe') * .5 + n('presse') + n('parfum') * 2 + n('resto') * 4) * (1 + e('barista') * .1) * x,
+    billet: 5 * (1 + n('billet') * .15) * (1 + e('pilote') * .05) * x, frais: (2 + n('bagages') * .4) * x,
+    boutique: (n('cafe') * .5 + n('presse') + n('parfum') * 2 + n('resto') * 4) * (1 + n('deco') * .1) * (1 + e('barista') * .1) * x,
     porte: .8 / (1 + n('vPorte') * .12) / (1 + e('chef') * .05),
     vAvion: 1 + e('piste') * .08,
+    caisses: n('quai') ? 2 + n('wagons') : 0, trajet: 20 / (1 + n('vQuai') * .1) / (1 + e('docker') * .06), reserve: 20 + n('entrepot') * 10,
   };
   c.vip = Math.min(c.vip, c.sieges);
-  c.vol = (c.sieges + c.vip * 3) * c.billet;
+  c.vol = (c.sieges + c.vip * (3 + n('salon') * .5)) * c.billet;
+  c.convoi = c.caisses * 6 * x; c.parSeconde = c.caisses / (c.trajet + 4 + c.caisses * .5);   // un trajet, l'arrivée et le départ, puis une caisse toutes les demi-secondes
   return c;
 }
-/* voyageurs par seconde que laisse passer chaque étape, puis ce que ça rapporte. L'étape la plus lente commande. */
+/* voyageurs par seconde que laisse passer chaque étape, puis ce que ça rapporte. L'étape la plus lente commande. MARCHE : le temps perdu à marcher, mesuré dans le jeu. */
+const MARCHE = [[0, .45, 2], [.3, .3, 4], [.9, .75, 1], [.75, .6, 1], [.75, .75, 2]];
 function modele(N, E, v) {
-  const c = chiffres(N, E, v);
-  const etapes = [1 / c.arrivee, c.nbG / (c.durG + .2 + v * .12), c.nbP / (c.durP + .2 + v * .1), c.nbA * c.sieges / (c.sieges * Math.max(c.porte, .05) + 2 + 4.6 / c.vAvion)];
+  const c = chiffres(N, E, v), [mg, mp, ma] = MARCHE[v];
+  const etapes = [1 / c.arrivee, c.nbG / (c.durG + mg), c.nbP / (c.durP + mp), c.nbA * c.sieges / (c.sieges * Math.max(c.porte, .05) + ma + 4.6 / c.vAvion)];
   const flux = etapes.reduce((s, r) => s + r ** -8, 0) ** -.125;   // un minimum adouci : deux étapes à égalité comptent toutes les deux
-  return { etapes, bloque: etapes.indexOf(Math.min(...etapes)), rev: flux * (c.frais + c.vol / c.sieges + c.boutique) };
+  return { etapes, flux, bloque: etapes.indexOf(Math.min(...etapes)), rev: flux * (c.frais + c.vol / c.sieges + c.boutique) + (c.caisses && c.parSeconde * c.convoi / c.caisses) };
 }
 const maxi = (a, v) => a[6][v];
 const coutDe = (a, N, v) => Math.round(a[4] * a[5] ** (N[a[0]] || 0) * VILLES[v].c);
@@ -128,7 +161,7 @@ function conseil(N, E, v) {
   for (const a of AMELIOS) {
     const n = N[a[0]] || 0; if (n >= maxi(a, v)) continue;
     const gain = modele({ ...N, [a[0]]: n + 1 }, E, v).rev - base, cout = coutDe(a, N, v), retour = cout / Math.max(gain, 1e-9);
-    if (gain > 0 && (!mieux || retour < mieux.retour)) mieux = { a, gain, cout, retour };
+    if (!mieux || retour < mieux.retour) mieux = { a, gain, cout, retour };
   }
   return mieux;
 }
@@ -136,12 +169,12 @@ function conseil(N, E, v) {
 const autres = (nivs, E, ici, ouvertes) => { let s = 0; for (let v = 0; v <= ouvertes; v++) if (v !== ici) s += modele(nivs[v] || {}, E, v).rev; return s; };
 /* FIN ECO */
 
-const ONGLETS = ['Hall', 'Avion', 'Boutiques', 'Équipage', 'Voyages'];
+const ONGLETS = ['Hall', 'Avion', 'Boutiques', 'Quai', 'Équipe', 'Villes'];
 const ETAPES = ['Entrée', 'Guichets', 'Contrôle', 'Avions'];
 const BOUTIQUES = [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUMS'], ['resto', 'RESTO']];
 
 /* ---- sauvegarde : les améliorations restent dans leur aéroport */
-const neuf = () => ({ argent: 0, etoiles: 0, ville: 0, ouvertes: 0, nivs: [{}, {}, {}, {}, {}], eq: {}, vols: 0, vu: Date.now() });
+const neuf = () => ({ argent: 0, etoiles: 0, ville: 0, ouvertes: 0, nivs: [{}, {}, {}, {}, {}], eq: {}, stock: [0, 0, 0, 0, 0], com: [], livrees: 0, vols: 0, vu: Date.now() });
 let S = neuf();
 try { const d = JSON.parse(localStorage.getItem(CLE)); if (d && typeof d === 'object') for (const k in S) if (typeof d[k] === typeof S[k] && d[k] !== null) S[k] = d[k]; } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 S.ville = Math.min(Math.max(S.ville | 0, 0), VILLES.length - 1);
@@ -158,23 +191,25 @@ function plan() {
   const v = S.ville, maxG = 1 + AMELIOS[0][6][v], maxP = 1 + AMELIOS[2][6][v], maxA = 1 + AMELIOS[5][6][v];
   const L = Math.max(360, maxA * MODULE, maxG * 62 + 230), boutiques = v >= 1 ? 84 : 0;
   const yP = 310 + boutiques, yG = yP + 90 + (v >= 2 ? 30 : 0);
-  P = { L, H: yG + 118, maxG, maxP, maxA, boutiques, yP, yG, qx: maxG * 62 + 34 };
+  P = { L, H: yG + 186, haut: -84, maxG, maxP, maxA, boutiques, yP, yG, qx: maxG * 62 + 34 };
 }
 const guichetX = (i) => 46 + i * 62, portiqueX = (i) => 56 + i * 64;
+/* longueur des files : trop courte, elle laissait les guichets d'Osaka sans personne, le temps que les voyageurs traversent le hall */
+const FILE = [[9, 9, 14, 20, 32], [20, 20, 20, 30, 30]];
 const attente = [(i) => [P.qx + i * 12, P.yG + 40], (i) => [P.qx + i % 10 * 11, P.yP + 34 + (i / 10 | 0) * 11]];
 const place = (k, i) => [k * MODULE + 32 + i % 15 * 14, 190 + (i / 15 | 0) * 24];
 
 /* ---- la partie */
 let C, gens, postes, file, salles, avions, arrivee = 0, rush = 0, repos = 0, gains = [];
 const avionNeuf = () => ({ etat: 'arrive', t: 0, abord: 0, montes: 0, attente: 0 });
+let quai = { etat: 'loin', t: 0, caisses: 0 };
 let fond = 0;   // gains par seconde des autres aéroports
-function vide() { fond = autres(S.nivs, S.eq, S.ville, S.ouvertes); gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
+function vide() { quai = { etat: 'loin', t: 12, caisses: 0 }; cleFixe = '';  fond = autres(S.nivs, S.eq, S.ville, S.ouvertes); gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
 function montre(v, x, y) { gains.push({ v, x, y, t: 0 }); if (gains.length > 30) gains.shift(); }
 /* un voyageur marche de point en point, puis fait « fin » */
 function va(p, pts, fin, vite = 120) { p.pts = pts; p.fin = fin; p.v = vite; }
-const HABITS = ['#ff5470', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d', '#f4eef0'];
 function nouveau() {
-  const p = { x: P.L + 6, y: P.yG + 40, c: HABITS[Math.random() * HABITS.length | 0], pts: [] };
+  const p = { x: P.L + 6, y: P.yG + 40, c: Math.random() * LOOKS.length | 0, a: Math.PI, sac: true, pts: [] };
   gens.push(p); file[0].push(p);
 }
 /* la porte la moins remplie, s'il reste une place assise */
@@ -185,9 +220,9 @@ function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
     const s = postes[e][i] || (postes[e][i] = { p: null, t: 0, d: duree });
     if (!s.p) {
       const q = file[e][0];
-      if (q && !q.pts.length && !(e === 0 && file[1].length >= 20) && !(e === 1 && porteLibre() < 0)) {
+      if (q && !q.pts.length && !(e === 0 && file[1].length >= FILE[1][S.ville]) && !(e === 1 && porteLibre() < 0)) {
         s.p = file[e].shift(); s.t = 0; if (e) { s.p.porte = porteLibre(); salles[s.p.porte].prevus++; }
-        va(s.p, [[px(i), y + 20], [px(i), y]], null, 320);
+        va(s.p, [[px(i), y + 20], [px(i), y]], null, 320 + S.ville * 45);
       }
       continue;
     }
@@ -195,7 +230,7 @@ function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
     s.d = duree; s.t += dt;
     if (s.t < duree) continue;
     const p = s.p; s.p = null;
-    if (!e) { S.argent += C.frais; montre(C.frais, px(i), y - 28); va(p, [[px(i), y - 36], [P.qx - 6, y - 36], attente[1](0)], null, 200); file[1].push(p); }
+    if (!e) { p.sac = false; S.argent += C.frais; montre(C.frais, px(i), y - 28); va(p, [[px(i), y - 36], [P.qx - 6, y - 36], attente[1](0)], null, 200); file[1].push(p); }
     else {
       const k = p.porte, x0 = k * MODULE;
       va(p, [[px(i), P.yP - 40], [x0 + 24, P.yP - 40], [x0 + 24, 236]], () => {
@@ -210,14 +245,50 @@ function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
     if (Math.abs(p.x - x) > 1 || Math.abs(p.y - yq) > 1) va(p, [[x, yq]]);
   });
 }
+/* trains et bateaux : ils reviennent chargés, on décharge caisse par caisse. Toucher le convoi vide tout d'un coup, avec une caisse en plus */
+const range1 = (v, nb, reserve) => { S.stock[v] = Math.min(reserve, (S.stock[v] || 0) + nb); };
+function convoi(d, dt) {
+  for (let v = 0; v <= S.ouvertes; v++) if (v !== S.ville) { const c = chiffres(S.nivs[v] || {}, S.eq, v); if (c.caisses) range1(v, c.parSeconde * dt, c.reserve); }
+  if (!C.caisses) return;
+  const q = quai; q.t += d;
+  if (q.etat === 'loin') { if (q.t >= C.trajet) { q.etat = 'vient'; q.t = 0; q.caisses = C.caisses; } }
+  else if (q.etat === 'vient') { if (q.t >= 2) { q.etat = 'quai'; q.t = 0; S.argent += C.convoi; montre(C.convoi, QUAI_X, P.yG + 100); } }
+  else if (q.etat === 'quai') { if (q.t >= .5) { q.t = 0; if (q.caisses > 0) { q.caisses--; range1(S.ville, 1, C.reserve); } else q.etat = 'part'; } }
+  else if (q.t >= 2) { q.etat = 'loin'; q.t = 0; }
+}
+function decharge() { range1(S.ville, quai.caisses + 1, C.reserve); gains.push({ mot: `+${quai.caisses + 1} ${VILLES[S.ville].objet}`, v: 0, x: QUAI_X, y: P.yG + 96, t: 0 }); quai.caisses = 0; quai.etat = 'part'; quai.t = 0; menus(); }
+const QUAI_X = 190;
+/* ---- les commandes : des caisses contre des gains, des étoiles et de la renommée */
+const CLIENTS = [
+  ['Mamie Colette', 'C’est pour un anniversaire. Ne pose pas de questions.'], ['Un mariage pressé', 'Le oui est dans une heure, le buffet est vide.'], ['Le prof de géo', 'Pour montrer aux élèves. Et en garder la moitié.'],
+  ['Une star incognito', 'Lunettes noires, moustache fausse, pourboire vrai.'], ['Le marché de nuit', 'Tout sera vendu avant le lever du soleil.'], ['Un musée très sérieux', 'Ils vont mettre ça sous verre, on ne sait pas pourquoi.'],
+  ['L’équipe de foot', 'Ils ont perdu, il faut leur remonter le moral.'], ['Un youtubeur', 'Il veut tout empiler jusqu’à ce que ça tombe.'], ['La mairie', 'Livraison urgente, signature dans six mois.'], ['Le chat du port', 'Il a mis la patte sur le bon de commande, ça compte.'],
+];
+function commande() {
+  const dispo = VILLES.map((_, v) => v).filter((v) => S.nivs[v]?.quai); if (!dispo.length) return null;
+  const q = [0, 0, 0, 0, 0], pris = dispo.sort(() => Math.random() - .5).slice(0, 1 + (Math.random() * Math.min(3, dispo.length) | 0)); let temps = 0;
+  for (const v of pris) { const c = chiffres(S.nivs[v], S.eq, v), s = 45 + Math.random() * 50; q[v] = Math.min(Math.max(3, Math.round(c.parSeconde * s)), Math.floor(c.reserve * .8)); temps += s; }
+  return { q, s: Math.round(8 + temps / pris.length * .16 + pris.length * 3), e: 1 + pris.length, c: Math.random() * CLIENTS.length | 0 };
+}
+function carnet() { while (S.com.length < 3) { const c = commande(); if (!c) return; S.com.push(c); } }
+const possible = (c) => c.q.every((q, v) => (S.stock[v] || 0) >= q);
+const renom = (l) => Math.floor((Math.sqrt(1 + 1.6 * l) - 1) / 2), seuil = (k) => 5 * k * (k + 1) / 2;   // 5 livraisons, puis 10 de plus, puis 15…
+const primeCom = (c) => (modele(niv(), S.eq, S.ville).rev + fond) * c.s * (1 + eq('negoce') * .1);
+function livre(i) {
+  const c = S.com[i]; if (!c || !possible(c)) return;
+  c.q.forEach((q, v) => { S.stock[v] -= q; }); S.argent += primeCom(c); S.etoiles += c.e; S.livrees++;
+  gains.push({ mot: 'Commande livrée', v: 0, x: P.L / 2, y: P.yG + 60, t: 0 });
+  const avant = eq('renom'); S.eq.renom = renom(S.livrees); S.com.splice(i, 1); carnet();
+  if (S.eq.renom > avant) annonce('Ta réputation voyage plus vite que tes avions. Tous tes gains augmentent de 3 %, pour toujours.', `Renommée ${S.eq.renom}`);
+}
 function avance(dt) {
   C = chiffres(niv(), S.eq, S.ville);
   S.argent += fond * dt;
   const d = dt * (rush > 0 ? 2 : 1);
   rush = Math.max(0, rush - dt); repos = Math.max(0, repos - dt);
   arrivee -= d;
-  if (arrivee <= 0 && file[0].length < 9) { nouveau(); arrivee = C.arrivee; }
-  etage(0, d); etage(1, d);
+  if (arrivee <= 0 && file[0].length < FILE[0][S.ville]) { nouveau(); arrivee = C.arrivee; }
+  etage(0, d); etage(1, d); convoi(d, dt);
   for (let k = 0; k < C.nbA; k++) {
     const salle = salles[k], a = avions[k];
     salle.assis.forEach((p, i) => { if (p.pts.length) return; const [x, y] = place(k, i); if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
@@ -226,7 +297,7 @@ function avance(dt) {
       a.attente -= d;
       const p = salle.assis[0];
       if (a.attente <= 0 && p && a.abord < C.sieges && !p.pts.length) {
-        salle.assis.shift(); salle.prevus--; if (a.abord < C.vip) p.c = '#ffd23f'; a.abord++; a.attente = C.porte;
+        salle.assis.shift(); salle.prevus--; if (a.abord < C.vip) p.vip = true; a.abord++; a.attente = C.porte;
         va(p, [[k * MODULE + 272, p.y], [k * MODULE + 272, 98]], () => { a.montes++; gens.splice(gens.indexOf(p), 1); }, 200);
       }
       if (a.montes >= C.sieges) { a.etat = 'part'; a.t = 0; S.argent += C.vol; montre(C.vol, k * MODULE + 180, 80); S.vols++; S.etoiles++; }
@@ -236,6 +307,7 @@ function avance(dt) {
     let reste = p.v * d;
     while (p.pts.length && reste > 0) {
       const [x, y] = p.pts[0], dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy);
+      if (l > .5) p.a = Math.atan2(dy, dx);
       if (l <= reste) { p.x = x; p.y = y; reste -= l; p.pts.shift(); } else { p.x += dx / l * reste; p.y += dy / l * reste; reste = 0; }
     }
     if (!p.pts.length && p.fin) { const f = p.fin; p.fin = null; f(); }
@@ -245,15 +317,15 @@ function avance(dt) {
 }
 
 /* ---- la caméra : z = 1 montre tout l'aéroport */
-const cv = $('c'), g = cv.getContext('2d');
+const cv = $('c'), vif = cv.getContext('2d', { alpha: false });
 let finesse = 1, dense = 1, cam = { x: 0, y: 0, z: 1 }, film = null;
-const ajuste = () => Math.min(cv.width / P.L, cv.height / P.H);
+const ajuste = () => Math.min(cv.width / P.L, cv.height / (P.H - P.haut));
 function borne() {
   cam.z = Math.min(Math.max(cam.z, 1), Math.max(2.5, 1.6 / (ajuste() / dense)));
   const s = ajuste() * cam.z;
-  for (const [a, t, vue] of [['x', P.L, cv.width / s], ['y', P.H, cv.height / s]]) cam[a] = vue >= t ? t / 2 : Math.min(Math.max(cam[a], vue / 2), t - vue / 2);
+  for (const [a, d, t, vue] of [['x', 0, P.L, cv.width / s], ['y', P.haut, P.H, cv.height / s]]) cam[a] = vue >= t - d ? (t + d) / 2 : Math.min(Math.max(cam[a], d + vue / 2), t - vue / 2);
 }
-const toutVoir = () => { cam = { x: P.L / 2, y: P.H / 2, z: 1 }; borne(); };
+const toutVoir = () => { cam = { x: P.L / 2, y: (P.H + P.haut) / 2, z: 1 }; borne(); };
 function taille() {
   const r = cv.getBoundingClientRect(); dense = Math.min(devicePixelRatio || 1, 2) * finesse;
   cv.width = Math.max(1, r.width * dense); cv.height = Math.max(1, r.height * dense); borne();
@@ -279,6 +351,7 @@ cv.addEventListener('pointermove', (ev) => {
 cv.addEventListener('pointerup', (ev) => {
   doigts.delete(ev.pointerId); if (doigts.size || chemin > 8 * dense) return;
   const [x, y] = monde(ecran(ev));
+  if (quai.etat === 'quai' && y > P.yG + 86 && Math.abs(x - QUAI_X) < 180) { decharge(); return; }
   for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - (e ? portiqueX : guichetX)(i)) < 28 && Math.abs(y - (e ? P.yP : P.yG)) < 32) s.t += .3; });
 });
 cv.addEventListener('pointercancel', (ev) => doigts.delete(ev.pointerId));
@@ -289,183 +362,225 @@ window.bqFinesse?.((k) => { finesse = k; taille(); });
 /* à l'arrivée dans un aéroport : on part de près, puis on recule pour le découvrir */
 function visite() { toutVoir(); film = { t: 0 }; }
 
-/* ---- dessin. Les tracés d'une même couleur partent ensemble ; les halos sont préparés une fois. */
+/* ---- dessin, à plat, aux couleurs de la charte. Ce qui ne bouge pas est peint une fois dans « calque », puis posé à chaque image ;
+   avions et voyageurs sont des images prêtes. */
+const K = { noir: '#0a0507', bloc: '#1d0c12', borne: '#94112a', vedette: '#cf1a34', neon: '#ff2140', blanc: '#ece7ea', pur: '#fff', doux: '#d6c3c8', filet: '#4a202b', survol: '#3a1822', eteint: '#b0999f', contour: '#94606d', rose: '#ffd6db', alerte: '#ff8b9a', bulle: '#2a1219', troisieme: '#64101f', ombre: '#4e0a17', sol: '#5a0d1d', mur: '#16080c', metal: '#d9dbe4', metalO: '#8e92a3', acier: '#2b2e3b', acierS: '#11131b' };
+/* le thème de chaque ville : ciel, sol du hall et ses carreaux, murs, terrain, puis l'eau ou les rails */
+const THEMES = [
+  { ciel: '#5a0d1d', sol: '#2a1219', carreau: '#30161e', mur: '#94112a', terrain: '#16080c', bas: '#1d0c12' },
+  { ciel: '#7a2a3a', sol: '#22222d', carreau: '#292935', mur: '#cf1a34', terrain: '#11131b', bas: '#26364d' },
+  { ciel: '#a8402a', sol: '#3d1a12', carreau: '#482117', mur: '#b5532f', terrain: '#241009', bas: '#2c140c' },
+  { ciel: '#2b2e3b', sol: '#2b2e3b', carreau: '#333745', mur: '#d9dbe4', terrain: '#1b1e28', bas: '#1f3040' },
+  { ciel: '#64101f', sol: '#1a0c1c', carreau: '#241028', mur: '#ff2140', terrain: '#0a0507', bas: '#11131b' },
+];
+let g = vif;
 const boite = (x, y, l, h, c) => { g.fillStyle = c; g.fillRect(x, y, l, h); };
-const arrondi = (x, y, l, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, l, h, r); g.fill(); };
-const mot = (t, x, y, c = '#c9a9b0', s = 11, a = 'left') => { g.fillStyle = c; g.font = `700 ${s}px Saira,system-ui,sans-serif`; g.textAlign = a; g.fillText(t, x, y); };
-const forme = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); };
+const forme = (c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); g.fill(); };
+/* le coin coupé de la charte, en bas à droite */
+const coupe = (x, y, l, h, k, c) => forme(c, x, y, x + l, y, x + l, y + h - k, x + l - k, y + h, x, y + h);
+const mot = (t, x, y, c = K.doux, s = 13, a = 'left') => { g.fillStyle = c; g.font = `700 ${s}px Saira,system-ui,sans-serif`; g.textAlign = a; g.fillText(t, x, y); };
 const rond = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-const mur = (x, y, l, h, c = '#6b3540', e = 2, r = 6) => { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.roundRect(x, y, l, h, r); g.stroke(); };
-const halo = (rvb) => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), d = k.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, `rgba(${rvb},.75)`); d.addColorStop(1, `rgba(${rvb},0)`); k.fillStyle = d; k.fillRect(0, 0, 64, 64); return c; };
-const HALOS = { rouge: halo('255,33,64'), or: halo('255,210,63'), vert: halo('94,224,138'), bleu: halo('63,208,255'), blanc: halo('255,255,255') };
-const lueur = (c, x, y, r) => g.drawImage(HALOS[c], x - r, y - r, r * 2, r * 2);
+const tirets = (x, y, l, h) => { g.strokeStyle = K.filet; g.lineWidth = 2; g.setLineDash([7, 6]); g.strokeRect(x, y, l, h); g.setLineDash([]); };
 let heure = 0, vu = { x0: 0, x1: 1e4 };
 const visible = (x0, x1) => x1 >= vu.x0 && x0 <= vu.x1;
 
-function dessinePiste() {
-  const { L } = P;
-  boite(-600, -400, L + 1200, 550, '#0d080c');
-  g.fillStyle = '#6d5a66'; for (let i = 0; i < 70; i++) { const x = (i * 157) % (L + 500) - 250, y = -((i * 89) % 320) - 6; if (visible(x, x)) g.fillRect(x, y, 1.6, 1.6); }
-  boite(0, 2, L, 140, '#181216');
-  g.strokeStyle = '#221a20'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= L; x += 46) { g.moveTo(x, 2); g.lineTo(x, 142); } g.moveTo(0, 48); g.lineTo(L, 48); g.moveTo(0, 96); g.lineTo(L, 96); g.stroke();
-  g.fillStyle = '#ffd23f'; for (let x = 8; x < L; x += 36) g.fillRect(x, 136, 18, 3);
-  for (let x = 4, i = 0; x < L; x += 40, i++) { if (!visible(x - 8, x + 8)) continue; const on = (i - (heure * 6 | 0)) % 6 === 0; if (on) lueur('bleu', x, 4, 9); rond(x, 4, 1.8, on ? '#bff0ff' : '#2a6b80'); }
+/* chaque ville a son horizon, derrière la piste. y = 0 : le bord de la piste */
+const palmier = (x, h, c) => { forme(c, x - 2, 0, x + 2, 0, x + 5, -h, x + 2, -h); for (const [a, b] of [[-24, -2], [-19, -15], [2, -21], [22, -15], [28, 0]]) forme(c, x, -h - 1, x + a * .5, -h + b * .9 - 5, x + a, -h + b + 5, x + a * .5, -h + b * .5 + 2, x + 6, -h + 3); };
+const immeuble = (x, l, h, c, vitres) => { boite(x, -h, l, h, c); if (vitres) for (let j = 0; j * 11 + 14 < h; j++) for (let i = 0; i * 9 + 9 < l; i++) if ((i * 7 + j * 5 + x) % 4 > 1.5) boite(x + 4 + i * 9, -h + 7 + j * 11, 4, 5, vitres); };
+const HORIZONS = [
+  (x) => {   // Pau : les Pyrénées enneigées
+    for (let i = -1; i < 3; i++) forme(K.sol, x + i * 190 - 40, 0, x + i * 190 + 70, -92 - (i & 1) * 26, x + i * 190 + 190, 0);
+    for (const [a, h] of [[-70, 74], [70, 118], [230, 86]]) { forme(K.troisieme, x + a, 0, x + a + 100, -h, x + a + 200, 0); forme(K.metal, x + a + 74, -h * .74, x + a + 100, -h, x + a + 126, -h * .74, x + a + 112, -h * .66, x + a + 100, -h * .76, x + a + 88, -h * .66); forme(K.metalO, x + a + 100, -h, x + a + 126, -h * .74, x + a + 112, -h * .66, x + a + 100, -h * .76); }
+    for (let i = 0; i < 15; i++) { const X = x - 20 + i * 27, h = 14 + i * 7 % 11; forme(K.ombre, X - 9, 0, X, -h * 1.6, X + 9, 0); }
+  },
+  (x) => {   // Ajaccio : la mer, une île, un voilier
+    forme(K.sol, x + 120, -20, x + 190, -62, x + 240, -48, x + 300, -78, x + 390, -20); boite(x, -22, 420, 22, K.ombre);
+    for (let i = 0; i < 12; i++) boite(x + i * 71 % 400, -17 + i % 3 * 6, 26, 2, K.borne);
+    forme(K.blanc, x + 70, -20, x + 70, -66, x + 100, -20); forme(K.metalO, x + 66, -20, x + 66, -56, x + 46, -20); forme(K.vedette, x + 40, -17, x + 106, -17, x + 96, -8, x + 50, -8);
+    palmier(x + 16, 58, K.troisieme); palmier(x + 330, 70, K.troisieme); palmier(x + 356, 48, K.troisieme);
+  },
+  (x) => {   // Marrakech : dunes, remparts et tour carrée
+    forme(K.sol, x - 40, 0, x + 90, -54, x + 220, -16, x + 330, -62, x + 460, 0);
+    for (const [a, l, h] of [[10, 60, 34], [76, 44, 50], [190, 72, 38], [268, 50, 54], [324, 60, 30]]) { boite(x + a, -h, l, h, K.troisieme); for (let i = 0; i < l - 4; i += 12) boite(x + a + i, -h - 6, 7, 6, K.troisieme); boite(x + a + l / 2 - 4, -h * .55, 8, 13, K.noir); }
+    boite(x + 134, -112, 36, 112, K.borne); boite(x + 152, -112, 18, 112, K.troisieme); boite(x + 130, -118, 44, 8, K.vedette); boite(x + 144, -136, 16, 20, K.borne); rond(x + 152, -138, 7, K.rose);
+    for (let i = 0; i < 3; i++) boite(x + 148, -98 + i * 28, 8, 14, K.noir);
+    palmier(x + 246, 60, K.ombre); palmier(x + 398, 72, K.ombre);
+  },
+  (x) => {   // Reykjavik : aurore, église en escalier, toits pointus
+    for (let i = 0; i < 9; i++) { g.globalAlpha = .13 + i % 3 * .07; const X = x + i * 46; forme(i % 2 ? K.alerte : K.rose, X, -96 - i % 4 * 14, X + 46, -110 - (i + 1) % 4 * 14, X + 46, -210 - i % 3 * 20, X, -196 - i % 3 * 20); } g.globalAlpha = 1;
+    forme(K.metalO, x - 20, 0, x + 80, -40, x + 180, -8, x + 300, -48, x + 420, 0);
+    for (let i = 0; i < 6; i++) { const h = 30 + i * 14; boite(x + 190 - 8 * (6 - i), -h, 8, h, K.metal); boite(x + 206 + 8 * (5 - i), -h, 8, h, K.metalO); } boite(x + 190, -118, 24, 118, K.metal); boite(x + 202, -118, 12, 118, K.metalO); forme(K.metal, x + 188, -118, x + 202, -142, x + 216, -118); boite(x + 198, -30, 8, 30, K.noir);
+    for (let i = 0; i < 8; i++) { const X = x + 6 + i * 50 + (i > 2 ? 30 : 0), h = 20 + i * 5 % 9; if (X > x + 130 && X < x + 260) continue; boite(X, -h, 32, h, [K.borne, K.troisieme, K.sol][i % 3]); forme(K.blanc, X - 4, -h, X + 16, -h - 15, X + 36, -h); boite(X + 12, -h + 6, 8, 7, K.rose); }
+  },
+  (x) => {   // Osaka : tours éclairées et château à étages
+    for (const [a, l, h] of [[0, 40, 88], [44, 30, 124], [262, 38, 136], [304, 30, 84], [338, 44, 112]]) immeuble(x + a, l, h, K.sol, K.alerte);
+    for (const [a, l, h] of [[22, 34, 54], [78, 30, 72], [240, 34, 66], [372, 28, 60]]) immeuble(x + a, l, h, K.ombre, K.neon);
+    forme(K.metalO, x + 112, 0, x + 124, -22, x + 216, -22, x + 228, 0);
+    for (let i = 0; i < 4; i++) { const l = 84 - i * 18, y = -22 - i * 24; boite(x + 170 - l / 2, y - 16, l, 16, K.metal); boite(x + 170, y - 16, l / 2, 16, K.metalO); for (let j = -1; j < 2; j++) boite(x + 168 + j * l * .27, y - 11, 4, 6, K.noir); forme(K.borne, x + 170 - l / 2 - 11, y - 14, x + 170 - l / 2 + 6, y - 24, x + 170 + l / 2 - 6, y - 24, x + 170 + l / 2 + 11, y - 14); }
+    forme(K.vedette, x + 150, -118, x + 170, -136, x + 190, -118);
+  },
+];
+function peintDehors() {
+  const { L, yG } = P, x0 = vu.x0 - 4, l = vu.x1 - vu.x0 + 8, ciel = g.createLinearGradient(0, -330, 0, 0);
+  ciel.addColorStop(0, K.noir); ciel.addColorStop(1, THEMES[S.ville].ciel); g.fillStyle = ciel; g.fillRect(x0, -2000, l, 2002);
+  for (let i = 0; i < 90; i++) { const x = i * 157 % 2200 - 600, y = -130 - i * 89 % 420; if (visible(x, x)) boite(x, y, 2, 2, K.eteint); }
+  if (S.ville !== 4) rond(L - 60, -66, 13, K.rose);
+  g.save(); g.scale(.6, .6); for (let x = -1680; x < L / .6 + 1680; x += 420) if (visible(x * .6 - 60, x * .6 + 300)) HORIZONS[S.ville](x); g.restore();
+  boite(x0, 0, l, 148, K.acierS); boite(x0, 0, l, 4, K.acier);
+  for (let x = Math.floor(x0 / 36) * 36; x < x0 + l; x += 36) boite(x, 136, 18, 3, K.metalO);
+  boite(x0, 148, l, 2000, THEMES[S.ville].terrain);
+  /* le quai, puis l'eau ou les rails */
+  const v = VILLES[S.ville], y = yG + 84, bas = THEMES[S.ville].bas;
+  boite(x0, y, l, 24, K.metalO); boite(x0, y, l, 3, K.metal); for (let x = Math.floor(x0 / 24) * 24; x < x0 + l; x += 24) boite(x, y + 19, 14, 3, K.pur);
+  boite(x0, y + 24, l, v.bateau ? 400 : 64, bas);
+  if (!v.bateau) { for (let x = Math.floor(x0 / 14) * 14; x < x0 + l; x += 14) boite(x, y + 34, 6, 42, '#4a202b'); boite(x0, y + 41, l, 3, K.metal); boite(x0, y + 66, l, 3, K.metal); }
+  if (!n('quai')) { coupe(QUAI_X - 130, y + 34, 260, 38, 9, K.noir); mot(v.bateau ? 'Port à ouvrir' : 'Gare à ouvrir', QUAI_X, y + 58, K.doux, 16, 'center'); }
 }
-function dessineRoute() {
-  const { L, yG } = P, y = yG + 80;
-  boite(-600, y - 4, L + 1200, 4, '#2a1c22'); boite(-600, y, L + 1200, 34, '#151015'); boite(-600, y + 34, L + 1200, 300, '#0d080c');
-  g.fillStyle = '#6d5a66'; for (let x = 0; x < L; x += 34) g.fillRect(x, y + 16, 16, 2);
-  g.fillStyle = '#d8ccd0'; for (let i = 0; i < 5; i++) g.fillRect(L - 46, y + 3 + i * 6.4, 30, 3);
-  for (let i = 0; i < 2 + (L / 320 | 0); i++) {   // les taxis passent, deux sens
-    const sens = i % 2 ? -1 : 1, x = ((heure * (38 + i * 7) * sens + i * 263) % (L + 160) + L + 160) % (L + 160) - 80, yy = y + (sens > 0 ? 19 : 3);
-    if (!visible(x - 30, x + 30)) continue;
-    g.globalAlpha = .5; lueur(sens > 0 ? 'or' : 'blanc', x + 17 * sens, yy + 6, 13); g.globalAlpha = 1;
-    arrondi(x - 15, yy, 30, 12, 4, ['#ffd23f', '#ff2140', '#d8ccd0'][i % 3]); arrondi(x - 6, yy + 2, 12, 8, 2, '#1b2a44');
-  }
+function peintTerminal() {
+  const { L, yG, yP } = P, bas = yG + 76;
+  const th = THEMES[S.ville]; boite(6, 150, L - 12, bas - 150, th.mur); boite(10, 154, L - 20, bas - 158, th.sol);
+  g.fillStyle = th.carreau; for (let y = 154, j = 0; y < bas - 4; y += 24, j++) for (let x = 10 + (j & 1) * 24; x < L - 10; x += 48) g.fillRect(x, y, Math.min(24, L - 10 - x), Math.min(24, bas - 4 - y));
+  boite(L - 42, bas - 4, 34, 4, K.metal); boite(L - 26, bas - 4, 2, 4, K.noir);
+  boite(10, yP - 41, L - 20, 19, K.survol); boite(10, yG - 58, L - 20, 19, K.survol);
+  mot('Contrôle', 18, yP - 27); mot('Enregistrement', 18, yG - 44); mot('Entrée', L - 14, yG + 64, K.doux, 13, 'right');
+  for (const y of [yP + 6, yG - 4]) { const x = L - 24; boite(x - 6, y, 12, 9, K.metalO); forme(K.contour, x, y - 18, x + 9, y, x - 9, y); forme(K.alerte, x, y - 18, x, y, x - 9, y); }
 }
-function dessineTerminal() {
-  const { L, H, yG } = P, bas = yG + 76;
-  arrondi(10, 156, L - 12, bas - 150, 12, '#00000080');
-  arrondi(6, 150, L - 12, bas - 150, 12, '#1a0f13');
-  g.strokeStyle = '#24151a'; g.lineWidth = 1; g.beginPath();
-  for (let x = 30; x < L - 8; x += 24) { g.moveTo(x, 152); g.lineTo(x, bas - 2); }
-  for (let y = 174; y < bas; y += 24) { g.moveTo(8, y); g.lineTo(L - 8, y); }
-  g.stroke();
-  mur(6, 150, L - 12, bas - 150, '#8a3a48', 3, 12); mur(10, 154, L - 20, bas - 158, '#3d1d25', 1, 9);
-  boite(L - 40, bas - 3, 34, 5, '#3fd0ff'); boite(L - 23, bas - 3, 1, 5, '#0d080c');   // la porte d'entrée
-}
-function plante(x, y) { if (!visible(x - 10, x + 10)) return; arrondi(x - 6, y, 12, 10, 3, '#8a3a48'); rond(x - 4, y - 3, 5, '#2f7d4f'); rond(x + 4, y - 3, 5, '#3b9a62'); rond(x, y - 8, 5, '#4fb877'); }
-
-function dessinePorte(k) {
-  const x0 = k * MODULE, ouverte = k < C.nbA, a = avions[k];
+function peintPorte(k) {
+  const x0 = k * MODULE, ouverte = k < C.nbA, x = x0 + 262;
   if (!visible(x0, x0 + MODULE)) return;
-  arrondi(x0 + 14, 160, 232, 92, 8, ouverte ? '#26131a' : '#130a0d'); mur(x0 + 14, 160, 232, 92, ouverte ? '#8a3a48' : '#33191f', 2, 8);
-  const x = x0 + 262;   // la passerelle
-  boite(x + 3, 100, 20, 80, '#00000066'); boite(x, 96, 20, 82, ouverte ? '#5c2c37' : '#22141a');
-  boite(x, 96, 2.5, 82, ouverte ? '#8a3a48' : '#33191f'); boite(x + 17.5, 96, 2.5, 82, ouverte ? '#8a3a48' : '#33191f');
-  if (!ouverte) {
-    g.strokeStyle = '#33191f'; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.roundRect(x0 + 54, 46, 256, 50, 24); g.stroke(); g.setLineDash([]);
-    mot('PORTE ' + 'ABC'[k] + ' À CONSTRUIRE', x0 + 130, 212, '#6d5a66', 12, 'center'); return;
-  }
-  g.fillStyle = '#8a3a48'; for (let y = 108; y < 174; y += 12) g.fillRect(x + 4, y, 12, 1.5);
-  const embarque = a.etat === 'porte';
-  lueur(embarque ? 'vert' : 'rouge', x + 10, 180, 11); rond(x + 10, 180, 3, embarque ? '#5ee08a' : '#ff2140');
-  mot(`PORTE ${'ABC'[k]} · salle ${salles[k].assis.length}/30`, x0 + 22, 173, '#e8d5da', 10);
-  g.fillStyle = '#4a2a33'; g.beginPath(); for (let i = 0; i < 30; i++) { const [px, py] = place(k, i); g.roundRect(px - 6, py - 6, 12, 12, 3); } g.fill();
-  g.fillStyle = '#6b3b47'; g.beginPath(); for (let i = 0; i < 30; i++) { const [px, py] = place(k, i); g.roundRect(px - 6, py - 9, 12, 3.5, 1.5); } g.fill();
+  coupe(x0 + 14, 160, 234, 94, 12, ouverte ? K.survol : K.bloc);
+  boite(x, 96, 20, 84, ouverte ? K.metalO : K.filet); boite(x, 96, 5, 84, ouverte ? K.metal : K.filet);
+  if (!ouverte) { tirets(x0 + 54, 46, 256, 50); mot(`Porte ${'ABC'[k]} à construire`, x0 + 131, 212, K.eteint, 14, 'center'); return; }
+  for (let y = 106; y < 176; y += 12) boite(x + 5, y, 15, 2, K.acier);
+  mot(`Porte ${'ABC'[k]}`, x0 + 22, 175, K.pur);
+  for (let i = 0; i < 30; i++) { const [a, b] = place(k, i); boite(a - 6, b - 5, 12, 11, K.troisieme); boite(a - 6, b - 9, 12, 4, K.borne); }
 }
-/* le dessin de chaque boutique */
 const ENSEIGNES = {
-  cafe: (x, y) => { arrondi(x - 6, y - 3, 10, 9, [1, 1, 4, 4], '#fff'); mur(x + 3, y - 1, 4, 4, '#fff', 1.5, 2); g.strokeStyle = '#ffffff90'; g.lineWidth = 1.2; g.beginPath(); for (const d of [-3, 1]) { const s = Math.sin(heure * 3 + d) * 1.5; g.moveTo(x + d, y - 5); g.quadraticCurveTo(x + d + s, y - 8, x + d, y - 11); } g.stroke(); },
-  presse: (x, y) => { boite(x - 7, y - 8, 14, 15, '#f4eef0'); boite(x - 5, y - 6, 10, 3, '#ff2140'); for (let i = 0; i < 3; i++) boite(x - 5, y - 1 + i * 2.6, 10, 1.2, '#6d7890'); },
-  parfum: (x, y) => { arrondi(x - 6, y - 3, 12, 11, 4, '#ffa8c8'); boite(x - 2, y - 7, 4, 4, '#f4eef0'); boite(x - 3, y - 9, 6, 2.5, '#ffd23f'); },
-  resto: (x, y) => { rond(x, y, 8, '#f4eef0'); rond(x, y, 4.5, '#ff8a3d'); boite(x - 13, y - 8, 1.8, 16, '#d8ccd0'); boite(x + 11, y - 8, 1.8, 16, '#d8ccd0'); },
+  cafe: (x, y) => { boite(x - 9, y - 5, 14, 12, K.pur); boite(x + 5, y - 3, 6, 7, K.pur); boite(x + 6, y - 1, 2, 3, K.borne); boite(x - 6, y - 12, 2, 5, K.rose); boite(x, y - 12, 2, 5, K.rose); },
+  presse: (x, y) => { boite(x - 9, y - 11, 18, 19, K.pur); boite(x - 6, y - 8, 12, 4, K.neon); for (let i = 0; i < 3; i++) boite(x - 6, y - 1 + i * 3, 12, 1.4, K.metalO); },
+  parfum: (x, y) => { coupe(x - 8, y - 4, 16, 13, 4, K.rose); boite(x - 3, y - 8, 6, 4, K.metalO); boite(x - 5, y - 12, 10, 4, K.pur); },
+  resto: (x, y) => { rond(x, y - 1, 9, K.pur); rond(x, y - 1, 5, K.metal); boite(x - 15, y - 10, 2.4, 18, K.metal); boite(x + 13, y - 10, 2.4, 18, K.metal); },
 };
-function dessineBoutiques() {
-  if (!P.boutiques) return;
-  BOUTIQUES.forEach(([id, t], i) => {
+function peintBoutiques() {
+  if (P.boutiques) BOUTIQUES.forEach(([id, t], i) => {
     if (id === 'resto' && S.ville < 3) return;
-    const x = 16 + i * 84, ouvert = n(id) > 0;
-    if (!visible(x, x + 76)) return;
-    arrondi(x, 266, 76, 56, 6, ouvert ? '#3a1520' : '#190e12'); mur(x, 266, 76, 56, ouvert ? '#ff2140' : '#43222a', 1.5);
-    if (!ouvert) { mot('à ouvrir', x + 38, 298, '#6d5a66', 11, 'center'); return; }
-    for (let j = 0; j < 8; j++) { g.fillStyle = j % 2 ? '#f4eef0' : '#ff2140'; g.beginPath(); g.rect(x + 2 + j * 9, 267, 9, 8); g.arc(x + 6.5 + j * 9, 275, 4.5, 0, 3.15); g.fill(); }
-    ENSEIGNES[id](x + 38, 295);
-    mot(t, x + 38, 313, '#ffd23f', 9, 'center');
-    for (let j = 0; j < Math.min(n(id), 10); j++) boite(x + 4 + j * 7, 317, 5, 2.5, '#ffd23f');
+    const x = 16 + i * 84, niveau = n(id);
+    if (!visible(x, x + 78)) return;
+    coupe(x, 264, 78, 62, 9, niveau ? K.borne : K.bloc);
+    if (!niveau) { mot(t, x + 39, 292, K.eteint, 13, 'center'); mot('à ouvrir', x + 39, 308, K.eteint, 12, 'center'); return; }
+    for (let j = 0; j < 6; j++) { const a = x + j * 13; forme(j % 2 ? K.pur : K.neon, a, 264, a + 13, 264, a + 13, 272, a + 6.5, 277, a, 272); }
+    ENSEIGNES[id](x + 39, 294); mot(t, x + 39, 318, K.pur, 12, 'center');
   });
 }
-function dessinePostes() {
+function peintPostes() {
   const { yP, yG } = P;
-  for (let e = 0; e < 2; e++) {
-    const nb = e ? C.nbP : C.nbG, total = e ? P.maxP : P.maxG, y = e ? yP : yG;
-    for (let i = 0; i < total; i++) {
-      const x = (e ? portiqueX : guichetX)(i), s = postes[e][i], occupe = s?.p && !s.p.pts.length;
-      if (!visible(x - 32, x + 32)) continue;
-      if (i >= nb) { g.setLineDash([4, 4]); mur(x - 19, y - 30, 38, 40, '#43222a', 1.5); g.setLineDash([]); mot('+', x, y - 5, '#6d5a66', 18, 'center'); continue; }
-      if (e) {   // le tapis à bagages, puis l'arche
-        boite(x + 17, y - 26, 13, 52, '#2b2329'); g.fillStyle = '#4a3f46'; const d = occupe ? heure * 30 % 8 : 0; for (let k = 0; k < 6; k++) g.fillRect(x + 18, y - 26 + k * 8 + d, 11, 2);
-        if (occupe) arrondi(x + 19, y - 22 + (s.t / s.d) * 36, 9, 8, 2, s.p.c);
-        arrondi(x + 16, y - 6, 15, 13, 3, '#8d93a8'); boite(x + 20, y - 2, 7, 4, '#1b2a44');
-        arrondi(x - 19, y - 15, 7, 30, 3, '#aeb4c6'); arrondi(x + 8, y - 15, 7, 30, 3, '#aeb4c6');
-        if (occupe) { g.globalAlpha = .7; boite(x - 12, y - 10 + (heure * 42 % 20), 20, 2, '#5ee08a'); g.globalAlpha = 1; }
-        rond(x - 15.5, y - 10, 2, occupe ? '#5ee08a' : '#ff2140');
-      } else {   // le comptoir et son agent
-        rond(x, y - 30, 6.5, '#3a5a9a'); rond(x, y - 31, 4, '#f1c9a5'); boite(x - 5, y - 36, 10, 2.5, '#1b2a44');
-        arrondi(x - 21, y - 23, 42, 12, 3, '#ff2140'); boite(x - 21, y - 14, 42, 3, '#a8132b');
-        boite(x + 8, y - 27, 11, 8, '#1b2a44'); boite(x + 9.5, y - 25.5, 8, 5, occupe ? '#5ee08a' : '#3fd0ff');
-        boite(x - 23, y - 11, 3, 22, '#8d93a8'); rond(x - 21.5, y + 11, 2.5, '#ffd23f');
-        mot(String(i + 1), x - 14, y - 14, '#fff', 8, 'center');
-      }
-      if (occupe) { g.lineWidth = 3; g.strokeStyle = '#ffffff25'; g.beginPath(); g.arc(x, y, 9.5, 0, 7); g.stroke(); g.strokeStyle = '#5ee08a'; g.beginPath(); g.arc(x, y, 9.5, -1.57, -1.57 + 6.29 * Math.min(1, s.t / s.d)); g.stroke(); }
-    }
+  for (let e = 0; e < 2; e++) for (let i = 0, y = e ? yP : yG; i < (e ? P.maxP : P.maxG); i++) {
+    const x = (e ? portiqueX : guichetX)(i);
+    if (!visible(x - 32, x + 32)) continue;
+    if (i >= (e ? C.nbP : C.nbG)) { tirets(x - 19, y - 20, 38, 34); boite(x - 6, y - 4, 12, 2.6, K.contour); boite(x - 1.3, y - 8.7, 2.6, 12, K.contour); continue; }
+    if (e) { boite(x + 17, y - 22, 13, 48, K.acier); boite(x - 19, y - 16, 7, 32, K.metal); boite(x - 19, y + 10, 7, 6, K.metalO); boite(x + 8, y - 16, 7, 32, K.metal); boite(x + 8, y + 10, 7, 6, K.metalO); }
+    else { boite(x - 7, y - 33, 14, 8, K.acier); rond(x, y - 33, 5, '#c98d66'); boite(x - 5, y - 39, 10, 4, K.neon); coupe(x - 23, y - 25, 46, 15, 6, K.vedette); mot(String(i + 1), x - 14, y - 13, K.pur, 12, 'center'); boite(x + 3, y - 29, 14, 10, K.acierS); }
   }
 }
-function dessineAvion(x, y, k, montes, vitesse = 0) {   // vu du dessus, nez à droite ; VIP à l'avant, en doré
-  if (!visible(x - 170, x + 170)) return;
-  g.save(); g.translate(x, y);
-  const h = 6 + vitesse * 26;   // l'ombre s'éloigne au décollage
-  g.fillStyle = '#00000070'; g.beginPath(); g.roundRect(-126 * k + h, -25 * k + h, 256 * k, 50 * k, 24); g.moveTo(-18 * k + h, -20 * k + h); g.lineTo(-42 * k + h, -66 * k + h); g.lineTo(-24 * k + h, -66 * k + h); g.lineTo(24 * k + h, -20 * k + h); g.fill();
-  g.scale(k, k);
-  if (vitesse > 0) { g.fillStyle = '#ffffff22'; for (const d of [-44, 44]) { forme('#ffffff22', [[-30, d - 4], [-30, d + 4], [-30 - 190 * vitesse, d]]); } lueur('or', -34, -44, 12 + Math.sin(heure * 40) * 3); lueur('or', -34, 44, 12 + Math.sin(heure * 40) * 3); }
+/* ---- les images prêtes : refaites seulement quand le zoom change nettement */
+const image = (l, h, s, peint) => { const c = document.createElement('canvas'); c.width = Math.ceil(l * s); c.height = Math.ceil(h * s); const avant = g; g = c.getContext('2d'); g.setTransform(s, 0, 0, s, c.width / 2, c.height / 2); peint(); g = avant; return c; };
+/* vus du dessus, tournés vers la droite : veste, peau, cheveux, valise */
+const LOOKS = [[K.metal, '#f1c9a5', '#3a1c14', K.vedette], [K.alerte, '#c98d66', K.noir, K.metalO], [K.metalO, '#8a5a3c', K.noir, K.rose], [K.pur, '#f1c9a5', '#a4532f', K.borne], [K.rose, '#e0ab84', '#3a1c14', K.acier], [K.acier, '#f1c9a5', '#d9b26a', K.metal], [K.contour, '#8a5a3c', '#1d0c12', K.pur]];
+function peintVoyageur([veste, peau, cheveux, valise], sac, vip) {
+  if (sac) { boite(-17, -4.5, 8, 9, valise); boite(-15, -4.5, 1.6, 9, K.noir); boite(-9, -.8, 5, 1.6, K.metalO); }
+  forme(vip ? K.neon : veste, -4, -7.5, 2, -7.5, 5, -4, 5, 4, 2, 7.5, -4, 7.5); rond(1, 0, 4.4, peau);
+  g.fillStyle = cheveux; g.beginPath(); g.arc(1, 0, 4.6, 1.3, 4.98); g.fill();
+  if (vip) forme(K.pur, -5, -4, 1, -5, -1, -2, 3, 0, -1, 2, 1, 5, -5, 4);
+}
+let echelle = 0, voyageurs = [], fuselage = null, cleAvion = '';
+function peintAvion() {   // vu du dessus, nez à droite. Une moitié claire, une moitié à l'ombre
   for (const s of [-1, 1]) {
-    forme('#cfc4c9', [[-18, 20 * s], [24, 20 * s], [-24, 68 * s], [-42, 68 * s]]); forme('#9d9298', [[-18, 20 * s], [-26, 20 * s], [-46, 68 * s], [-42, 68 * s]]);
-    forme('#ff2140', [[-42, 68 * s], [-24, 68 * s], [-30, 61 * s], [-40, 61 * s]]);
-    arrondi(-30, 44 * s - 7, 34, 14, 6, '#8a7f86'); boite(0, 44 * s - 5, 3, 10, '#2b2329');
-    forme('#ff2140', [[-106, 10 * s], [-82, 10 * s], [-116, 40 * s], [-132, 40 * s]]);
+    forme(s < 0 ? K.metal : K.metalO, -18, 20 * s, 26, 20 * s, -22, 70 * s, -44, 70 * s); forme(K.vedette, -44, 70 * s, -22, 70 * s, -13.4, 61 * s, -39, 61 * s);
+    coupe(-28, 44 * s - 7, 32, 14, 4, K.acier); boite(1, 44 * s - 7, 4, 10, K.metal); forme(s < 0 ? K.neon : K.borne, -106, 10 * s, -82, 10 * s, -114, 42 * s, -132, 42 * s);
   }
-  arrondi(-128, -25, 258, 50, [12, 26, 26, 12], '#f4eef0');
-  boite(-122, 17, 226, 4, '#d5cacf'); boite(-122, -21, 226, 3, '#ffffff'); boite(-126, -2.5, 34, 5, '#ff2140');
-  forme('#1b2a44', [[108, -18], [122, -10], [124, 0], [122, 10], [108, 18], [114, 0]]); boite(115, -9, 2, 6, '#7fb4ff');
-  g.fillStyle = '#1b2a4466'; for (let i = -88; i < 90; i += 13) { g.fillRect(i, -23.5, 5, 2.5); g.fillRect(i, 21, 5, 2.5); }
-  const col = Math.ceil(C.sieges / 3), pas = 192 / col, colVip = Math.ceil(C.vip / 3), r = Math.min(4.6, pas * .42);
-  if (C.vip) { arrondi(96 - colVip * pas - 1, -21, colVip * pas + 4, 42, 5, '#3d2c08'); mur(96 - colVip * pas - 1, -21, colVip * pas + 4, 42, '#ffd23f', 1, 5); }
-  for (const [couleur, debut, fin] of [['#ffb300', 0, Math.min(montes, C.vip)], ['#ff2140', C.vip, montes], ['#ffe9a8', Math.min(montes, C.vip), C.vip], ['#c9bfc3', Math.max(montes, C.vip), C.sieges]]) {
-    g.fillStyle = couleur; g.beginPath();
-    for (let i = debut; i < fin; i++) { const cx = 96 - (i / 3 | 0) * pas - pas / 2, cy = -13 + i % 3 * 13; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 7); }
-    g.fill();
-  }
-  const clignote = heure * 1.4 % 1 < .18;
-  if (clignote) { lueur('rouge', -38, -68, 11); lueur('vert', -38, 68, 11); }
-  rond(-38, -68, 2, '#ff2140'); rond(-38, 68, 2, '#5ee08a');
+  forme(K.pur, -130, -12, -112, -25, 104, -25, 122, -14, 130, 0, -130, 0); forme(K.metal, -130, 12, -112, 25, 104, 25, 122, 14, 130, 0, -130, 0);
+  boite(-130, -3, 38, 6, K.neon); forme(K.acierS, 108, -18, 117, -13, 123, 0, 117, 13, 108, 18, 112, 0);
+  const { pas, colVip } = rangs(); if (C.vip) coupe(96 - colVip * pas - 1, -21, colVip * pas + 3, 42, 5, K.troisieme);
+}
+const rangs = () => { const col = Math.ceil(C.sieges / 3); return { pas: 192 / col, colVip: Math.ceil(C.vip / 3) }; };
+function dessineAvion(x, y, k, montes, vitesse = 0) {
+  if (!visible(x - 170, x + 170)) return;
+  g.save(); g.translate(x, y); g.scale(k, k);
+  if (vitesse > 0) for (const d of [-44, 44]) { forme('#ffffff30', -28, d - 6, -28, d + 6, -28 - 230 * vitesse, d); forme(K.neon, -28, d - 5, -28, d + 5, -42 - 22 * vitesse, d); }
+  g.drawImage(fuselage, -136, -76, 272, 152);
+  const { pas } = rangs(), r = Math.min(4.8, pas * .42);
+  for (const [c, debut, fin] of [[K.neon, 0, Math.min(montes, C.vip)], [K.borne, C.vip, montes], [K.contour, Math.min(montes, C.vip), C.vip], ['#b9bccb', Math.max(montes, C.vip), C.sieges]]) { g.fillStyle = c; for (let i = debut; i < fin; i++) g.fillRect(96 - (i / 3 | 0) * pas - pas / 2 - r, -13 + i % 3 * 13 - r, r * 2, r * 2); }
+  if (heure * 1.4 % 1 < .18) { rond(-34, -70, 3.5, K.neon); rond(-34, 70, 3.5, K.pur); }
   g.restore();
 }
-/* chaque voyageur est un rond : ombre, liseré, reflet ; les VIP portent un anneau doré */
-function dessineGens() {
-  const vus = gens.filter((p) => visible(p.x - 8, p.x + 8));
-  g.fillStyle = '#00000070'; g.beginPath(); for (const p of vus) { g.moveTo(p.x + 8, p.y + 2.5); g.arc(p.x + 1.5, p.y + 2.5, 6, 0, 7); } g.fill();
-  const groupes = new Map(); for (const p of vus) (groupes.get(p.c) || groupes.set(p.c, []).get(p.c)).push(p);
-  g.strokeStyle = '#0a0507'; g.lineWidth = 1.4;
-  for (const [c, l] of groupes) { g.fillStyle = c; g.beginPath(); for (const p of l) { g.moveTo(p.x + 6, p.y); g.arc(p.x, p.y, 6, 0, 7); } g.fill(); g.stroke(); }
-  g.fillStyle = '#ffffffb0'; g.beginPath(); for (const p of vus) { g.moveTo(p.x - .2, p.y - 2.2); g.arc(p.x - 2, p.y - 2.2, 1.8, 0, 7); } g.fill();
-  for (const p of groupes.get('#ffd23f') || []) { g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, 8.5, 0, 7); g.stroke(); }
+/* ce qui bouge sur les postes */
+function dessinePostes() {
+  const { yP, yG } = P;
+  for (let e = 0; e < 2; e++) for (let i = 0, y = e ? yP : yG; i < (e ? C.nbP : C.nbG); i++) {
+    const x = (e ? portiqueX : guichetX)(i), s = postes[e][i], occupe = s?.p && !s.p.pts.length;
+    if (!visible(x - 32, x + 32)) continue;
+    const fait = occupe ? Math.min(1, s.t / s.d) : 0;
+    if (e) { if (occupe) { coupe(x + 19, y - 22 + fait * 36, 9, 9, 2, LOOKS[s.p.c][3]); boite(x - 12, y - 12 + heure * 42 % 22, 20, 2, K.neon); } boite(x + 15, y - 6, 17, 14, K.metalO); boite(x + 15, y - 6, 17, 4, K.metal); }
+    else boite(x + 5, y - 27, 10, 6, occupe ? K.pur : K.contour);
+    if (occupe) { boite(x - 14, y + 14, 28, 4, K.noir); boite(x - 14, y + 14, 28 * fait, 4, K.pur); }
+  }
 }
+const caisse = (x, y) => { boite(x, y, 11, 11, '#c98d66'); boite(x, y + 4, 11, 2.4, '#8a5a3c'); boite(x + 4.3, y, 2.4, 11, '#8a5a3c'); };
+/* vus du dessus. Le chargement se voit : une caisse par caisse à bord */
+function dessineConvoi() {
+  if (!C.caisses) return;
+  const q = quai, y = P.yG + 137, v = VILLES[S.ville];
+  if (v.bateau) for (let i = 0; i < 9; i++) { const x = (i * 137 + heure * 9) % (P.L + 60) - 30; if (visible(x, x + 26)) boite(x, P.yG + 116 + i * 23 % 48, 24, 2, '#8e92a366'); }
+  const pile = Math.min(12, Math.ceil((S.stock[S.ville] || 0) / C.reserve * 12)); for (let i = 0; i < pile; i++) caisse(18 + i * 12.5, P.yG + 88);
+  mot(`${Math.floor(S.stock[S.ville] || 0)} ${v.objet} sur ${C.reserve}`, 24 + pile * 12.5, P.yG + 98, K.noir, 12);
+  if (q.etat === 'loin') return;
+  const a = Math.min(1, q.t / 2), x = QUAI_X + (q.etat === 'vient' ? -(1 - a) * (1 - a) * 620 : q.etat === 'part' ? a * a * (P.L + 420) : 0), wagons = Math.min(4, 1 + Math.ceil(C.caisses / 4)), l = v.bateau ? 210 : 66;
+  if (v.bateau) {
+    if (q.etat !== 'quai') { forme('#d9dbe433', x - 110, y - 14, x - 250, y - 24, x - 250, y + 24, x - 110, y + 14); }
+    forme(K.vedette, x - 118, y - 22, x + 74, y - 22, x + 126, y, x + 74, y + 22, x - 118, y + 22); forme(K.metal, x - 112, y - 17, x + 72, y - 17, x + 112, y, x + 72, y + 17, x - 112, y + 17);
+    boite(x - 104, y - 13, 38, 26, K.pur); boite(x - 74, y - 11, 6, 22, K.acierS); boite(x - 96, y - 5, 10, 10, K.neon);
+    for (let i = 0; i < q.caisses; i++) caisse(x - 56 + (i >> 1) * 13, y - 12 + (i & 1) * 13);
+  } else {
+    const x1 = x + wagons * (l + 5) / 2, rapide = S.ville === 4;
+    if (rapide) { forme(K.pur, x1 - 60, y - 17, x1 + 14, y - 17, x1 + 58, y - 3, x1 + 58, y + 3, x1 + 14, y + 17, x1 - 60, y + 17); boite(x1 - 60, y - 3, 90, 6, K.neon); forme(K.acierS, x1 + 14, y - 12, x1 + 34, y - 6, x1 + 34, y + 6, x1 + 14, y + 12); }
+    else { coupe(x1 - 60, y - 16, 72, 32, 8, S.ville === 2 ? '#b5532f' : K.vedette); boite(x1 - 52, y - 11, 20, 22, K.pur); boite(x1 - 36, y - 9, 5, 18, K.acierS); boite(x1 - 22, y - 5, 22, 10, K.acierS); }
+    for (let w = 0; w < wagons; w++) { const X = x1 - 65 - (w + 1) * (l + 5) + 5; boite(X + l - 2, y - 2, 9, 4, K.metal); boite(X, y - 15, l, 30, rapide ? K.metal : K.acier); boite(X + 3, y - 12, l - 6, 24, K.acierS); for (let i = 0; i < 6 && w * 6 + i < q.caisses; i++) caisse(X + 6 + (i >> 1) * 18, y - 12 + (i & 1) * 13); }
+  }
+  if (q.etat === 'quai') { const b = Math.sin(heure * 6) * 2; coupe(QUAI_X - 62, y + 23 + b, 124, 21, 6, K.pur); mot('Touche pour vider', QUAI_X, y + 38 + b, K.noir, 13, 'center'); }
+}
+/* le calque fixe : repeint seulement si la vue ou un achat change */
+const calque = document.createElement('canvas'), fixe = calque.getContext('2d', { alpha: false }); let cleFixe = '';
+document.fonts?.addEventListener?.('loadingdone', () => { cleFixe = ''; });
 function dessine(dt) {
   heure += dt;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d080c'; g.fillRect(0, 0, cv.width, cv.height);
-  const s = ajuste() * cam.z;
-  g.setTransform(s, 0, 0, s, cv.width / 2 - cam.x * s, cv.height / 2 - cam.y * s);
-  vu = { x0: cam.x - cv.width / 2 / s, x1: cam.x + cv.width / 2 / s };
-  const { L, yP, yG } = P;
-  dessinePiste(); dessineRoute(); dessineTerminal();
-  for (let k = 0; k < P.maxA; k++) dessinePorte(k);
-  dessineBoutiques();
-  g.fillStyle = '#ffffff0a'; g.fillRect(12, yP - 38, L - 24, 16); g.fillRect(12, yG - 55, L - 24, 16);
-  mot('CONTRÔLE DE SÛRETÉ', 18, yP - 27, '#e8d5da', 10); mot('ENREGISTREMENT', 18, yG - 43, '#e8d5da', 10); mot('ENTRÉE ▸', L - 46, yG + 61, '#7fdcff', 10, 'right');
-  plante(L - 24, 270); plante(L - 24, yP + 6); plante(L - 24, yG - 4);
-  dessinePostes();
+  const s = ajuste() * cam.z, dx = cv.width / 2 - cam.x * s, dy = cv.height / 2 - cam.y * s;
+  vu = { x0: -dx / s, x1: (cv.width - dx) / s };
+  const cle = [s, dx, dy, cv.width, cv.height, S.ville, C.nbG, C.nbP, C.nbA, n('cafe') > 0, n('presse') > 0, n('parfum') > 0, n('resto') > 0, n('quai')].join();
+  if (cle !== cleFixe) {
+    cleFixe = cle; if (calque.width !== cv.width || calque.height !== cv.height) { calque.width = cv.width; calque.height = cv.height; }
+    g = fixe; g.setTransform(s, 0, 0, s, dx, dy);
+    peintDehors(); peintTerminal(); for (let k = 0; k < P.maxA; k++) peintPorte(k); peintBoutiques(); peintPostes();
+  }
+  if (Math.abs(Math.log(s / (echelle || 1e-9))) > .2) { echelle = s; cleAvion = ''; voyageurs = [...LOOKS.flatMap((l) => [image(36, 18, s, () => peintVoyageur(l, true)), image(36, 18, s, () => peintVoyageur(l, false))]), image(36, 18, s, () => peintVoyageur(LOOKS[0], false, true))]; }
+  if (cleAvion !== (cleAvion = C.sieges + '/' + C.vip + '/' + echelle)) fuselage = image(272, 152, echelle, peintAvion);
+  g = vif; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(calque, 0, 0); g.setTransform(s, 0, 0, s, dx, dy);
+  g.fillStyle = K.metalO; for (let x = 4, i = 0; x < P.L; x += 40, i++) if (visible(x - 3, x + 3)) boite(x - 2, 6, 4, 4, (i - (heure * 6 | 0)) % 6 === 0 ? K.pur : K.contour);
+  dessineConvoi(); dessinePostes();
   for (let k = 0; k < C.nbA; k++) {
-    const a = avions[k], x = k * MODULE + 180;
-    if (a.etat === 'arrive') { g.globalAlpha = Math.min(1, a.t * 2); dessineAvion(x - 180 * (1 - a.t) ** 2, 70, 1 + (1 - a.t) * .15, 0); }
-    else if (a.etat === 'part') { g.globalAlpha = 1 - a.t ** 3; dessineAvion(x + a.t * a.t * 260, 70, 1 + a.t * .35, a.montes, a.t); }
-    else { dessineAvion(x, 70, 1, a.montes); arrondi(x + 118, 8, 44, 17, 8, '#000000b0'); mot(`${a.abord}/${C.sieges}`, x + 140, 20, '#fff', 11, 'center'); }
+    const a = avions[k], x = k * MODULE + 180, x0 = k * MODULE;
+    boite(x0 + 268, 176, 8, 5, a.etat === 'porte' ? K.pur : K.neon); mot(`${salles[k].assis.length} sur 30`, x0 + 238, 175, K.doux, 13, 'right');
+    if (a.etat === 'arrive') { g.globalAlpha = Math.min(1, a.t * 2); dessineAvion(x - 180 * (1 - a.t) ** 2, 70, 1 + (1 - a.t) * .15); }
+    else if (a.etat === 'part') { g.globalAlpha = 1 - a.t ** 3; dessineAvion(x + a.t * a.t * 300, 70 - a.t ** 3 * 40, 1 + a.t * .35, a.montes, a.t); }
+    else { dessineAvion(x, 70, 1, a.montes); coupe(x + 88, 6, 76, 22, 6, K.noir); mot(`${a.abord} sur ${C.sieges}`, x + 126, 21, K.pur, 13, 'center'); }
     g.globalAlpha = 1;
   }
-  dessineGens();
+  /* un voyageur : son image, tournée dans le sens où il marche */
+  for (const p of gens) if (visible(p.x - 18, p.x + 18)) { const c = Math.cos(p.a) * s, q = Math.sin(p.a) * s; g.setTransform(c, q, -q, c, p.x * s + dx, p.y * s + dy); g.drawImage(p.vip ? voyageurs[LOOKS.length * 2] : voyageurs[p.c * 2 + (p.sac ? 0 : 1)], -18, -9, 36, 18); }
+  g.setTransform(s, 0, 0, s, dx, dy); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = K.noir;
   for (const t of gains) {
-    g.globalAlpha = 1 - (t.t / 1.2) ** 2; const y = t.y - t.t * 30, gros = t.v >= C.vol;
-    if (gros) lueur('or', t.x, y - 5, 44 * (1 - t.t / 2));
-    rond(t.x - (gros ? 30 : 17), y - 4, gros ? 6 : 3.5, '#ffd23f'); mot('+' + court(t.v), t.x + 4, y, '#ffe27a', gros ? 17 : 11, 'center');
+    const gros = t.mot || t.v >= C.vol || t.prime !== undefined, y = t.y - t.t * 30; g.globalAlpha = 1 - (t.t / 1.2) ** 2;
+    g.font = gros ? '900 30px "Big Shoulders Display",Impact,sans-serif' : '700 13px Saira,sans-serif'; g.lineWidth = gros ? 6 : 3; g.fillStyle = K.pur;
+    const texte = t.mot || '+' + court(t.v) + (t.prime ? `, série de ${t.prime}` : ''); g.strokeText(texte, t.x, y); g.fillText(texte, t.x, y);
   }
   g.globalAlpha = 1;
 }
@@ -477,31 +592,48 @@ function achete(a) { const c = coutDe(a, niv(), S.ville); if (n(a[0]) >= maxi(a,
 function menus() {
   C = chiffres(niv(), S.eq, S.ville); reco = conseil(niv(), S.eq, S.ville); fond = autres(S.nivs, S.eq, S.ville, S.ouvertes);
   const m = modele(niv(), S.eq, S.ville);
-  $('flux').innerHTML = m.etapes.map((r, i) => `<span class="${i === m.bloque ? 'bloque' : ''}">${ETAPES[i]}${i === m.bloque ? ' ⚠' : ''}<b>${Math.round(r * 60)}/min</b></span>`).join('');
-  $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${t}${reco && reco.a[1] === i ? ' ★' : ''}</button>`).join('');
-  boutons = [];
+  $('flux').innerHTML = m.etapes.map((r, i) => `<span class="${i === m.bloque ? 'bloque' : ''}">${i === m.bloque ? 'Bouchon' : ETAPES[i]}<b>${i === m.bloque ? ETAPES[i] + ' ' : ''}${Math.round(r * 60)}${i === m.bloque ? '' : ' / min'}</b></span>`).join('');
+  $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${i === 3 ? (VILLES[S.ville].bateau ? 'Port' : 'Gare') : t}</button>`).join('');
+  boutons = []; carnet();
   const liste = $('liste'), haut = liste.scrollTop; liste.textContent = '';
-  const ligne = (titre, detail, etat, agit, mieux) => {
+  const texte = (t, balise = 'p') => { const p = document.createElement(balise); p.textContent = t; liste.append(p); };
+  const ligne = (titre, detail, etat, agit, mieux, image = '') => {
     const d = document.createElement('div'); d.className = 'ligne' + (mieux ? ' mieux' : '');
-    d.innerHTML = `<div><b>${titre}</b><small>${detail}</small></div><button type="button"></button>`;
+    d.innerHTML = `${image}<div><b>${titre}</b><small>${detail.replace(/« /g, '«\u00a0').replace(/ ([»%?])/g, '\u00a0$1')}</small></div><button type="button"></button>`;
     const b = d.lastChild; boutons.push({ b, etat });
     b.addEventListener('click', () => { if (!etat()[1]) return; agit(); garde(); menus(); });
     liste.append(d);
   };
-  if (onglet < 3) for (const a of AMELIOS.filter((x) => x[1] === onglet)) {
-    const [id, , nom, effet] = a, max = maxi(a, S.ville), plusTard = a[6].findIndex((x, v) => v > S.ville && x > max);
-    const gain = n(id) < max ? modele({ ...niv(), [id]: n(id) + 1 }, S.eq, S.ville).rev - m.rev : 0;
-    const suite = max === 0 ? `disponible à ${VILLES[plusTard].nom}` : `niv. ${n(id)}/${max} · ${effet(n(id))}${n(id) >= max ? '' : gain > m.rev * .002 ? ` · +${court(gain * 60)}/min` : ' · peu utile pour l’instant'}`;
-    ligne((reco?.a === a ? '★ ' : '') + nom, suite, () => max === 0 ? ['Fermé', false] : n(id) >= max ? [plusTard < 0 ? 'Maximum' : 'Max ici', false] : [court(coutDe(a, niv(), S.ville)), S.argent >= coutDe(a, niv(), S.ville)], () => achete(a), reco?.a === a);
+  const V = VILLES[S.ville];
+  if (onglet === 3) {
+    if (!n('quai')) texte(`Ouvre ${V.quai} pour recevoir des ${V.objet}, puis livre des commandes.`);
+    S.com.forEach((c, i) => {
+      const veut = c.q.map((q, v) => q ? `${VILLES[v].objet} ${Math.min(Math.floor(S.stock[v] || 0), q)} sur ${q}` : '').filter(Boolean).join(', ');
+      ligne(CLIENTS[c.c][0], `${veut[0].toUpperCase() + veut.slice(1)}<br>Rapporte ${court(primeCom(c))} et ${c.e} étoiles<em>${CLIENTS[c.c][1]}</em>`, () => possible(c) ? ['Livrer', true] : ['Il en manque', false], () => livre(i), possible(c));
+    });
+    if (S.com.length) texte(`Renommée ${eq('renom')} : tous les gains +${eq('renom') * 3} %. Niveau suivant dans ${seuil(eq('renom') + 1) - S.livrees} livraison(s).`);
+    if (S.com.length) texte('En réserve : ' + VILLES.map((x, v) => S.nivs[v]?.quai ? `${Math.floor(S.stock[v] || 0)} ${x.objet}` : '').filter(Boolean).join(', '));
   }
-  if (onglet === 3) for (const [id, nom, effet] of EQUIPE) {
-    const prix = () => 12 * (eq(id) + 1);
-    ligne(nom, `niv. ${eq(id)}/10 · ${effet} par niveau, dans tous les aéroports`, () => eq(id) >= 10 ? ['Maximum', false] : [prix() + ' ★', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; });
+  if (onglet < 4) for (const a of AMELIOS.filter((x) => x[1] === onglet)) {
+    const [id, , nom, effet, , , , sert] = a, max = maxi(a, S.ville), plusTard = a[6].findIndex((x, v) => v > S.ville && x > max);
+    if (onglet === 3 && id !== 'quai' && !n('quai')) continue;
+    if (id === 'quai' && n('quai')) continue;
+    const gain = n(id) < max ? modele({ ...niv(), [id]: n(id) + 1 }, S.eq, S.ville).rev - m.rev : 0;
+    const suite = max === 0 ? `Disponible à ${VILLES[plusTard].nom}` : `Niveau ${n(id)} sur ${max}, ${effet(n(id))}${n(id) >= max || id === 'entrepot' ? '' : gain > m.rev * .002 ? `. Prochain : +${court(gain * 60)} par minute` : '. Peu utile pour l’instant'}`;
+    ligne(id === 'quai' ? `Ouvrir ${V.quai}` : nom, `${suite}<em>${sert}</em>`, () => max === 0 ? ['Fermé', false] : n(id) >= max ? [plusTard < 0 ? 'Au maximum' : 'Max ici', false] : [court(coutDe(a, niv(), S.ville)), S.argent >= coutDe(a, niv(), S.ville)], () => achete(a), reco?.a === a);
   }
   if (onglet === 4) {
-    VILLES.forEach((v, i) => ligne(v.nom, i <= S.ouvertes ? `rapporte ${court(modele(S.nivs[i] || {}, S.eq, i).rev * 60)}/min` : v.neuf,
-      () => i === S.ville ? ['Ici', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix), S.argent >= v.prix],
-      () => { const premiere = i > S.ouvertes; if (premiere) { S.ouvertes = i; S.argent -= v.prix; } S.ville = i; vide(); visite(); if (premiere) annonce(`Nouvel aéroport. ${v.neuf} Tes autres aéroports continuent de te rapporter.`, v.nom); }));
+    texte(`Tu as ${S.etoiles} étoile${S.etoiles > 1 ? 's' : ''}. Chaque vol en rapporte une, chaque commande plusieurs. L’équipe travaille dans toutes tes villes.`);
+    for (const [id, nom, metier, effet, fait, peau, cheveux, veste, signe] of EQUIPE) {
+      const prix = () => 10 * (eq(id) + 1);
+      ligne(`${nom}, ${metier}`, `Niveau ${eq(id)} sur 10, ${effet} par niveau<em>${fait}</em>`, () => eq(id) >= 10 ? ['Au maximum', false] : [prix() + ' étoiles', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; }, false,
+        `<svg class="tete" viewBox="0 0 48 48" aria-hidden="true"><path fill="#3a1822" d="M0 0h48v48H0z"/><path fill="${cheveux}" d="M13 9l4-4h14l4 4v14H13z"/><path fill="${veste}" d="M6 48V38l9-5h18l9 5v10z"/><path fill="${peau}" d="M20 26h8v9l-4 3-4-3zM15 12h18v13l-5 6h-8l-5-6z"/><path fill="${cheveux}" d="M13 8h22v6H13z"/><path fill="#0a0507" d="M18 18h3v4h-3zM27 18h3v4h-3z"/>${signe}</svg>`);
+    }
+  }
+  if (onglet === 5) {
+    VILLES.forEach((v, i) => ligne(`${v.nom}, ${v.theme[0].toLowerCase() + v.theme.slice(1)}`, i <= S.ouvertes ? `Rapporte ${court(modele(S.nivs[i] || {}, S.eq, i).rev * 60)} par minute<em>Spécialité : ${v.objet}</em>` : `${v.neuf}<em>Spécialité : ${v.objet}, par ${v.quai}</em>`,
+      () => i === S.ville ? ['Tu y es', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix), S.argent >= v.prix],
+      () => { const premiere = i > S.ouvertes; if (premiere) { if (S.argent < v.prix) return; S.ouvertes = i; S.argent -= v.prix; } S.ville = i; vide(); visite(); if (premiere) annonce(`${v.theme}. ${v.neuf} Tes autres villes continuent de te rapporter.`, v.nom); }));
     ligne('Tout effacer', 'Recommencer depuis Pau', () => ['Effacer', true], () => { if (confirm('Effacer toute ta partie ?')) { efface = true; try { localStorage.removeItem(CLE); } catch (e) { /* rien à effacer */ } S = neuf(); efface = false; vide(); visite(); } });
   }
   liste.scrollTop = haut;
@@ -509,18 +641,51 @@ function menus() {
 }
 $('onglets').addEventListener('click', (e) => { const o = e.target.dataset.o; if (o !== undefined) { onglet = +o; $('liste').scrollTop = 0; menus(); } });
 $('conseil').addEventListener('click', () => { if (!reco) return; onglet = reco.a[1]; menus(); $('liste').querySelector('.mieux')?.scrollIntoView({ block: 'nearest' }); });
-$('appel').addEventListener('click', () => { if (!repos) { rush = 10; repos = 90; affiche(); } });
+$('appel').addEventListener('click', () => { if (!repos) { rush = 10; repos = 60; affiche(); } });
+$('cap').addEventListener('click', () => { onglet = 5; menus(); $('liste').children[Math.min(S.ouvertes + 1, VILLES.length - 1)]?.scrollIntoView({ block: 'nearest' }); });
 const met = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const duree = (s) => s < 90 ? Math.ceil(s) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : Math.ceil(s / 3600) + ' h';
 function affiche() {
   const rev = modele(niv(), S.eq, S.ville).rev + fond;
-  met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol(s)`); met($('argent'), court(S.argent)); met($('etoiles'), '★ ' + S.etoiles); met($('debit'), court(rev * 60));
+  met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol${S.vols > 1 ? 's' : ''}, ${S.etoiles} étoile${S.etoiles > 1 ? 's' : ''}`); met($('argent'), court(S.argent)); met($('debit'), court(rev * 60));
   for (const { b, etat } of boutons) { const [t, ok] = etat(); met(b, t); b.disabled = !ok; }
   const suivante = VILLES[S.ouvertes + 1];
-  if (reco) met($('conseil'), `★ Conseil : ${reco.a[2]} (${court(reco.cout)}${S.argent >= reco.cout ? ', achetable' : ', dans ' + duree((reco.cout - S.argent) / rev)}), remboursé en ${duree(reco.retour)}`);
-  else met($('conseil'), suivante ? `★ Tout est au maximum : économise pour ${suivante.nom} (${court(suivante.prix)})` : '★ Tout est au maximum');
-  met($('appel'), rush > 0 ? `En cours ${Math.ceil(rush)} s` : repos > 0 ? `Appel dans ${Math.ceil(repos)} s` : 'Dernier appel ×2'); $('appel').disabled = repos > 0;
+  if (reco) met($('conseil'), `Conseil : ${reco.a[0] === 'quai' ? 'Ouvrir ' + VILLES[S.ville].quai : reco.a[2]}, ${court(reco.cout)}${S.argent >= reco.cout ? '. Tu peux l’acheter' : `, dans ${duree((reco.cout - S.argent) / rev)}`}`);
+  else met($('conseil'), suivante ? 'Tout est au maximum ici. Livre des commandes' : 'Tout est au maximum. Livre pour ta renommée');
+  /* la barre vers la prochaine ville */
+  const pret = suivante && S.argent >= suivante.prix, part = suivante ? Math.min(1, S.argent / suivante.prix) : 1;
+  $('cap').classList.toggle('pret', !!pret); $('cap').firstChild.style.transform = `scaleX(${part.toFixed(3)})`;
+  met($('cap').lastChild, !suivante ? 'Tous les aéroports sont ouverts' : pret ? `${suivante.nom} est prêt. Ouvrir la ville` : `${suivante.nom} : ${court(S.argent)} sur ${court(suivante.prix)}, dans ${duree((suivante.prix - S.argent) / rev)}`);
+  met($('appel'), rush > 0 ? `Vitesse ×2, ${Math.ceil(rush)} s` : repos > 0 ? `Appel dans ${Math.ceil(repos)} s` : 'Lancer le dernier appel'); $('appel').disabled = repos > 0;
 }
+
+/* ---- les imprévus : toutes les 25 à 45 secondes, quelque chose à toucher avant qu'il parte.
+   secondes : ce que ça rapporte, en secondes de gains. En attraper plusieurs de suite augmente la prime, jusqu'à +50 %. */
+const IMPREVUS = [
+  { nom: 'VIP pressé', dit: 'Fais-le passer', temps: 9, secondes: 8, dessin: '<path fill="#0a0507" d="M4 32V22l6-5h12l6 5v10z"/><path fill="#ff2140" d="M14 17h4l1 12-3 3-3-3z"/><path fill="#c98d66" d="M10 7h12v7l-6 4-6-4z"/><path fill="#0a0507" d="M9 9h14v3H9zM9 2h14v4H9z"/>' },
+  { nom: 'Bagage perdu', dit: 'Attrape-le', temps: 7, secondes: 10, roule: true, dessin: '<path fill="none" stroke="#0a0507" stroke-width="3" d="M11 9V3h10v6"/><path fill="#cf1a34" d="M2 9h28v18H2z"/><path fill="#94112a" d="M7 9h4v18H7zM21 9h4v18h-4z"/><path fill="#0a0507" d="M5 27h5v4H5zM22 27h5v4h-5z"/>' },
+  { nom: 'Vol charter', dit: 'Dernier appel offert', temps: 9, secondes: 10, appel: true, dessin: '<path fill="#8e92a3" d="M13 12h6l13 9v4l-13-4h-6L0 25v-4z"/><path fill="#cf1a34" d="M14 0h4l2 6v20l4 4v2H8v-2l4-4V6z"/><path fill="#0a0507" d="M13 5h6v3h-6z"/>' },
+];
+let imprevu = null, prochain = 20, serie = 0;
+const range = () => { imprevu = null; prochain = 25 + Math.random() * 20; $('evt').hidden = true; };
+function surprend(dt) {
+  if (imprevu) { if ((imprevu.reste -= dt) <= 0) { serie = 0; range(); } return; }
+  if ((prochain -= dt) > 0 || $('boite').open || film) return;
+  const i = IMPREVUS[Math.random() * IMPREVUS.length | 0], b = $('evt'), l = $('scene').clientWidth, h = $('scene').clientHeight;
+  imprevu = { i, reste: i.temps };
+  b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${i.dessin}</svg><span>${i.nom}<small>${i.dit}</small></span><i></i>`;
+  b.className = i.roule ? 'roule' : ''; b.hidden = false;
+  const place = Math.max(0, l - b.offsetWidth - 16), x = i.roule ? 8 : 8 + Math.random() * place;
+  b.style.cssText = `left:${x}px;top:${8 + Math.random() * Math.max(0, h - 140)}px;--duree:${i.temps}s;--trajet:${place}px`;
+}
+$('evt').addEventListener('click', () => {
+  if (!imprevu) return;
+  const { i } = imprevu, b = $('evt').getBoundingClientRect(), prime = 1 + .1 * Math.min(serie, 5);
+  const gain = (modele(niv(), S.eq, S.ville).rev + fond) * i.secondes * prime * (1 + eq('meteo') * .1), [x, y] = monde(ecran({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }));
+  S.argent += gain; serie++; gains.push({ v: gain, x, y, t: 0, prime: serie > 1 ? serie : 0 });
+  if (i.appel) rush += 10;
+  range(); affiche();
+});
 
 /* ---- la boucle : tout se compte en temps écoulé */
 let der = performance.now(), menu = 0, sauve = 0, redessine = 0;
@@ -528,10 +693,10 @@ function boucle(t) {
   const dt = Math.min(.1, Math.max(0, (t - der) / 1000)); der = t;
   if (film) {
     film.t = Math.min(1, film.t + dt / 3); const k = (1 - film.t) ** 2;
-    cam = { x: P.L / 2 + (guichetX(0) + 100 - P.L / 2) * k, y: P.H / 2 + (P.yG - P.H / 2) * k, z: 1 + 2 * k }; borne();
+    cam = { x: P.L / 2 + (guichetX(0) + 100 - P.L / 2) * k, y: (P.H + P.haut) / 2 * (1 - k) + P.yG * k, z: 1 + 2 * k }; borne();
     if (film.t === 1) film = null;
   }
-  avance(dt); dessine(dt);
+  avance(dt); surprend(dt); dessine(dt);
   if ((menu += dt) > .25) { menu = 0; affiche(); }
   if ((redessine += dt) > 3) { redessine = 0; if (!$('liste').matches(':active')) menus(); }
   if ((sauve += dt) > 5) { sauve = 0; garde(); }
@@ -541,6 +706,7 @@ function boucle(t) {
 function absence() {
   const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor((modele(niv(), S.eq, S.ville).rev + autres(S.nivs, S.eq, S.ville, S.ouvertes)) * s / 4);
   S.vu = Date.now();
+  for (let v = 0; v <= S.ouvertes; v++) { const c = chiffres(S.nivs[v] || {}, S.eq, v); if (c.caisses && s > 60) range1(v, c.parSeconde * s / 4, c.reserve); }
   if (s > 60 && S.vols > 0) { S.argent += gain; annonce('Pendant ton absence, l’aéroport a encaissé', court(gain) + ' pièces'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) garde(); else absence(); });

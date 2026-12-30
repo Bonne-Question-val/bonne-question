@@ -40,7 +40,7 @@ export const SOLO = [
   { id: 'particules', debout: true, nom: 'Particle World', phrase: 'Un bac à sable où le sable, l’eau et le feu réagissent entre eux.', regles: ['Choisis une matière.', 'Dessine avec.', 'Regarde ce qui brûle, fond ou explose.'] },
   { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
   { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
-  { id: 'appel', debout: true, nom: 'Dernier Appel', phrase: 'Fais tourner ton aéroport et remplis les avions.', regles: ['Les voyageurs passent au guichet, au contrôle, puis embarquent.', 'Chaque avion plein rapporte : améliore ce qui bouchonne.', 'Ouvre de nouvelles villes pour gagner plus.'] },
+  { id: 'appel', debout: true, nom: 'Dernier Appel', phrase: 'Fais tourner ton aéroport, sa gare ou son port, dans cinq villes.', regles: ['Remplis les avions et améliore ce qui bouchonne.', 'Vide les trains et les bateaux, puis livre des commandes.', 'Attrape les imprévus et ouvre la ville suivante.'] },
 ];
 /* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade.
    ici : une page du site ; adresse : chez NEON GAMES, où sont les salles à plusieurs téléphones. */
