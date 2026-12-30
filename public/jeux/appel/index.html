@@ -64,16 +64,16 @@ dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10p
 <script>
 (() => {
 'use strict';
-const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-2';
+const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-3';
 
 /* ECO : tout l'équilibre, sans rien d'affiché */
-/* g, p, portes : guichets, portiques et avions de départ + achats possibles. x : échelle des gains et des prix. */
+/* g, p, portes : guichets, portiques et avions de départ + achats possibles. x : échelle des gains. c : échelle des prix, plus haute car les autres aéroports continuent de payer. */
 const VILLES = [
-  { nom: 'Pau', prix: 0, x: 1, neuf: 'Un guichet, un portique, un avion.' },
-  { nom: 'Ajaccio', prix: 45e3, x: 4, neuf: 'Les boutiques : café, presse, parfumerie.' },
-  { nom: 'Marrakech', prix: 450e3, x: 14, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
-  { nom: 'Reykjavik', prix: 3.5e6, x: 45, neuf: 'Un deuxième avion et un restaurant.' },
-  { nom: 'Osaka', prix: 22e6, x: 140, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
+  { nom: 'Pau', prix: 0, x: 1, c: 1, neuf: 'Un guichet, un portique, un avion.' },
+  { nom: 'Ajaccio', prix: 60e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
+  { nom: 'Marrakech', prix: 600e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
+  { nom: 'Reykjavik', prix: 7e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
+  { nom: 'Osaka', prix: 70e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
 ];
 /* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes */
 const AMELIOS = [
@@ -121,7 +121,7 @@ function modele(N, E, v) {
   return { etapes, bloque: etapes.indexOf(Math.min(...etapes)), rev: flux * (c.frais + c.vol / c.sieges + c.boutique) };
 }
 const maxi = (a, v) => a[6][v];
-const coutDe = (a, N, v) => Math.round(a[4] * a[5] ** (N[a[0]] || 0) * VILLES[v].x);
+const coutDe = (a, N, v) => Math.round(a[4] * a[5] ** (N[a[0]] || 0) * VILLES[v].c);
 /* l'achat le plus vite remboursé */
 function conseil(N, E, v) {
   const base = modele(N, E, v).rev; let mieux = null;
@@ -132,6 +132,8 @@ function conseil(N, E, v) {
   }
   return mieux;
 }
+/* ce que rapportent, par seconde, les autres aéroports ouverts */
+const autres = (nivs, E, ici, ouvertes) => { let s = 0; for (let v = 0; v <= ouvertes; v++) if (v !== ici) s += modele(nivs[v] || {}, E, v).rev; return s; };
 /* FIN ECO */
 
 const ONGLETS = ['Hall', 'Avion', 'Boutiques', 'Équipage', 'Voyages'];
@@ -165,7 +167,8 @@ const place = (k, i) => [k * MODULE + 32 + i % 15 * 14, 190 + (i / 15 | 0) * 24]
 /* ---- la partie */
 let C, gens, postes, file, salles, avions, arrivee = 0, rush = 0, repos = 0, gains = [];
 const avionNeuf = () => ({ etat: 'arrive', t: 0, abord: 0, montes: 0, attente: 0 });
-function vide() { gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
+let fond = 0;   // gains par seconde des autres aéroports
+function vide() { fond = autres(S.nivs, S.eq, S.ville, S.ouvertes); gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
 function montre(v, x, y) { gains.push({ v, x, y, t: 0 }); if (gains.length > 30) gains.shift(); }
 /* un voyageur marche de point en point, puis fait « fin » */
 function va(p, pts, fin, vite = 120) { p.pts = pts; p.fin = fin; p.v = vite; }
@@ -209,6 +212,7 @@ function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
 }
 function avance(dt) {
   C = chiffres(niv(), S.eq, S.ville);
+  S.argent += fond * dt;
   const d = dt * (rush > 0 ? 2 : 1);
   rush = Math.max(0, rush - dt); repos = Math.max(0, repos - dt);
   arrivee -= d;
@@ -352,7 +356,7 @@ let onglet = 0, boutons = [], reco = null;
 const annonce = (texte, gros) => { $('boite-texte').textContent = texte; $('boite-gros').textContent = gros; if (!$('boite').open) $('boite').showModal(); };
 function achete(a) { const c = coutDe(a, niv(), S.ville); if (n(a[0]) >= maxi(a, S.ville) || S.argent < c) return; S.argent -= c; niv()[a[0]] = n(a[0]) + 1; }
 function menus() {
-  C = chiffres(niv(), S.eq, S.ville); reco = conseil(niv(), S.eq, S.ville);
+  C = chiffres(niv(), S.eq, S.ville); reco = conseil(niv(), S.eq, S.ville); fond = autres(S.nivs, S.eq, S.ville, S.ouvertes);
   const m = modele(niv(), S.eq, S.ville);
   $('flux').innerHTML = m.etapes.map((r, i) => `<span class="${i === m.bloque ? 'bloque' : ''}">${ETAPES[i]}${i === m.bloque ? ' ⚠' : ''}<b>${Math.round(r * 60)}/min</b></span>`).join('');
   $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${t}${reco && reco.a[1] === i ? ' ★' : ''}</button>`).join('');
@@ -376,9 +380,9 @@ function menus() {
     ligne(nom, `niv. ${eq(id)}/10 · ${effet} par niveau, dans tous les aéroports`, () => eq(id) >= 10 ? ['Maximum', false] : [prix() + ' ★', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; });
   }
   if (onglet === 4) {
-    VILLES.forEach((v, i) => ligne(v.nom, v.neuf,
+    VILLES.forEach((v, i) => ligne(v.nom, i <= S.ouvertes ? `rapporte ${court(modele(S.nivs[i] || {}, S.eq, i).rev * 60)}/min` : v.neuf,
       () => i === S.ville ? ['Ici', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix), S.argent >= v.prix],
-      () => { const premiere = i > S.ouvertes; if (premiere) { S.ouvertes = i; S.argent = 0; } S.ville = i; vide(); visite(); if (premiere) annonce(`Nouvel aéroport. ${v.neuf} La caisse repart de zéro, ton équipage te suit.`, v.nom); }));
+      () => { const premiere = i > S.ouvertes; if (premiere) { S.ouvertes = i; S.argent -= v.prix; } S.ville = i; vide(); visite(); if (premiere) annonce(`Nouvel aéroport. ${v.neuf} Tes autres aéroports continuent de te rapporter.`, v.nom); }));
     ligne('Tout effacer', 'Recommencer depuis Pau', () => ['Effacer', true], () => { if (confirm('Effacer toute ta partie ?')) { efface = true; try { localStorage.removeItem(CLE); } catch (e) { /* rien à effacer */ } S = neuf(); efface = false; vide(); visite(); } });
   }
   liste.scrollTop = haut;
@@ -390,7 +394,7 @@ $('appel').addEventListener('click', () => { if (!repos) { rush = 10; repos = 90
 const met = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const duree = (s) => s < 90 ? Math.ceil(s) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : Math.ceil(s / 3600) + ' h';
 function affiche() {
-  const rev = modele(niv(), S.eq, S.ville).rev;
+  const rev = modele(niv(), S.eq, S.ville).rev + fond;
   met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol(s)`); met($('argent'), court(S.argent)); met($('etoiles'), '★ ' + S.etoiles); met($('debit'), court(rev * 60));
   for (const { b, etat } of boutons) { const [t, ok] = etat(); met(b, t); b.disabled = !ok; }
   const suivante = VILLES[S.ouvertes + 1];
@@ -416,7 +420,7 @@ function boucle(t) {
 }
 /* au retour : un quart des gains habituels, deux heures au plus */
 function absence() {
-  const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor(modele(niv(), S.eq, S.ville).rev * s / 4);
+  const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor((modele(niv(), S.eq, S.ville).rev + autres(S.nivs, S.eq, S.ville, S.ouvertes)) * s / 4);
   S.vu = Date.now();
   if (s > 60 && S.vols > 0) { S.argent += gain; annonce('Pendant ton absence, l’aéroport a encaissé', court(gain) + ' pièces'); }
 }
