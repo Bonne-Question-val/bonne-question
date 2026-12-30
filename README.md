@@ -150,7 +150,11 @@ Identifiant `ferraille`, encore en `ouvert: 'essai'`. Jeu direct en 3D (three.js
 
 - `public/js/jeux/ferraille/commun.js` : carte, prix, armes, pièces de construction, collisions et tirs. Partagé par le serveur, la page et les robots.
 - `serveur/jeux/ferraille.js` : fait foi pour les stocks, la vie, les tirs et les bases ; vérifie les déplacements.
-- `ferraille/modeles.js` : les formes provisoires, à remplacer par les vrais modèles 3D.
+- `ferraille/kit.js` : les modèles 3D, écrits par `outils/ferraille/modeles.py` avec Blender (`pip install bpy`, puis `python outils/ferraille/modeles.py`). Arbres, rochers et fleurs : Nature Kit de Kenney (CC0). Armes, survivants, lit, sac : dessinés dans ce script.
+- `ferraille/modeles.js` : lit ces modèles, dessine les images de bois, pierre et métal, et tient la matière commune (lumière, ombre, brume).
+- `ferraille/decor.js` : ciel, collines, sol, forêt, herbe et éclats. Aucune règle ici.
+
+Fluidité : une seule matière, lumière calculée aux coins des triangles, creux déjà ombrés dans Blender, décor rangé par carrés, carte d'ombre refaite seulement quand le monde change. Si l'appareil reste sous 50 images par seconde, l'image devient moins fine, puis l'ombre et l'herbe lointaine s'en vont. Au doigt : pas d'ombre portée, moins d'herbe. Les modèles de `outils/feraille/Personnages` ne sont pas utilisés (12 Mo chacun, sans licence jointe).
 
 `npm run essai-ferraille` vérifie les règles.
 

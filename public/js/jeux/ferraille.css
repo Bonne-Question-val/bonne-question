@@ -25,3 +25,4 @@ body:has(.fe) :is(.entete,.version){display:none}.partie:has(.fe){height:100dvh;
 .fe-manche{position:absolute;left:1.25rem;bottom:8rem;width:7rem;height:7rem;border-radius:50%;background:rgba(10,5,7,.45);touch-action:none}.fe-manche i{position:absolute;left:2rem;top:2rem;width:3rem;height:3rem;border-radius:50%;background:#fff9;pointer-events:none}
 .fe.doigts .fe-main button,.fe.doigts .fe-pieces button{min-width:3.75rem;font-size:.75rem}.fe.doigts small{display:none}
 @media (max-height:520px){.fe-manche,.fe-pouces [data-t=frappe],.fe-pouces [data-t=saut]{bottom:4.5rem}.fe-pouces [data-t=porte]{bottom:10.5rem}.fe-pouces [data-t=recharge],.fe-pouces [data-t=ameliore]{bottom:9.5rem}}
+@media (max-width:600px){.fe.doigts .fe-actions{top:6.25rem}}
