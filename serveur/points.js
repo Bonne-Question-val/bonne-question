@@ -1,5 +1,5 @@
 /* Fin d'une partie : points, classement du mois, records et badges. Appelé par le serveur seulement, jamais par le navigateur. */
-import { BADGES, BORNES, POINTS, jeu as jeuDe } from '../public/js/catalogue.js';
+import { BADGES, POINTS, jeu as jeuDe } from '../public/js/catalogue.js';
 
 const paris = (t) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(t).map((x) => [x.type, x.value])); return { jour: `${p.year}-${p.month}-${p.day}`, heure: +p.hour }; };
 export const moisDe = (t = Date.now()) => paris(t).jour.slice(0, 7);
@@ -27,7 +27,7 @@ export async function finDePartie(DB, idJeu, resultats, t = Date.now()) {
     const [maj] = await DB.batch(suite);
     const serie = maj.results[0]?.defaites; if (serie === undefined) continue;   // compte supprimé pendant la partie
     const n = await avancement(DB, r.joueur), gagnes = BADGES.filter((b) => b.deLui ? b.deLui === idJeu && r.badges?.includes(b.id)
-      : { premiere: gagne, tous: n.tous >= BORNES.length, question: serie >= 5, soirees: n.soirees >= 10, tard: heure >= 3 && heure < 6 }[b.id]);
+      : { premiere: gagne, tous: n.tous >= BADGES.find((b) => b.id === 'tous').sur, question: serie >= 5, soirees: n.soirees >= 10, tard: heure >= 3 && heure < 6 }[b.id]);
     if (!gagnes.length) continue;
     const faits = await DB.batch(gagnes.map((b) => DB.prepare('INSERT OR IGNORE INTO badges (joueur, badge, le) VALUES (?, ?, ?) RETURNING badge').bind(r.joueur, b.id, t)));
     const neufs = faits.flatMap((f) => f.results.map((x) => x.badge)); if (neufs.length) nouveaux[r.joueur] = neufs;

@@ -25,6 +25,10 @@ export const JEUX = [
   { id: 'radeau', nom: 'Prout qui peut', joueurs: [1, 8], genre: 'Seul ou jusqu’à 8', duree: '2 à 15 minutes', ouvert: true,
     phrase: 'Des lamantins, un radeau, et un seul moteur : le vôtre. Pétez du bon côté, ensemble.', regles: ['Chacun a sa part du bord du radeau et s’y déplace.', 'Pète : le radeau part à l’opposé. Trop longtemps, et c’est l’accident.', 'Jusqu’à 4 par radeau. À plusieurs radeaux, c’est la course.'],
     records: [{ cle: 'bain', titre: 'La grande baignoire', unite: 'temps', petit: true }, { cle: 'riviere', titre: 'Rivière Haricot', unite: 'temps', petit: true }, { cle: 'egouts', titre: 'Les égouts', unite: 'temps', petit: true }, { cle: 'banquise', titre: 'La banquise', unite: 'temps', petit: true }, { cle: 'port', titre: 'Le port de nuit', unite: 'temps', petit: true }, { cle: 'volcan', titre: 'Le volcan', unite: 'temps', petit: true }] },
+  { id: 'ferraille', nom: 'Ferraille', joueurs: [2, 8], genre: '2 à 8 joueurs', duree: '10 à 30 minutes', ouvert: 'essai',
+    phrase: 'Survie et construction : récolte, bâtis ta base, arme-toi, et garde tout ça debout.', regles: ['Frappe les arbres, les rochers et les filons pour récolter.', 'Au marteau, construis ta base puis renforce-la en pierre ou en métal.', 'Fabrique des armes. Qui tombe laisse tout son butin par terre.'],
+    reglage: { titre: 'Durée', choix: [['courte', '10 minutes'], ['moyenne', '20 minutes'], ['longue', '30 minutes']], defaut: 'moyenne' },
+    records: [{ cle: 'eliminations', titre: 'Meilleur survivant', unite: 'éliminations' }] },
   { id: 'aim', nom: 'BQ Aim Trainer', enseigne: 'Aim Trainer', joueurs: [1, 1], genre: 'Seul', duree: 'parties courtes', ouvert: true, aPart: true, adresse: 'https://bq-aim-trainer.aimtrainer-fr.workers.dev/',
     phrase: 'Neuf modes de visée, ta sensibilité Valorant, tes skins.', regles: ['Choisis un mode de visée.', 'Touche les cibles, le centre rapporte le plus.', 'Débloque des skins en montant de niveau.'], records: [] },
 ];
@@ -73,7 +77,7 @@ export const tenuePermise = (id, points) => TENUES.some((t) => t.id === id && !t
 /* deLui : badge donné par le jeu lui-même. Les autres se calculent à partir de l'historique du joueur. */
 export const BADGES = [
   { id: 'premiere', nom: 'Première victoire', aide: 'Gagner une partie' },
-  { id: 'tous', nom: 'Tous les jeux essayés', aide: 'Une partie de chaque', sur: BORNES.length },
+  { id: 'tous', nom: 'Tous les jeux essayés', aide: 'Une partie de chaque', sur: BORNES.filter((j) => j.ouvert !== 'essai').length },   // un jeu encore à l'essai ne compte pas
   { id: 'mutin', nom: 'Mutin parfait', aide: 'Gagner sans être soupçonné', deLui: 'mutinerie' },
   { id: 'picasso', nom: 'Picasso', aide: 'Dessin reconnu du premier coup', deLui: 'gribouille' },
   { id: 'question', nom: 'Bonne question', aide: 'Perdre 5 parties d’affilée', sur: 5 },
