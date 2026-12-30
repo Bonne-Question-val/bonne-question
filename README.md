@@ -142,6 +142,8 @@ Identifiant `radeau`. Des lamantins dirigent un radeau en pétant, chacun sur sa
 
 Trois difficultés (`NIVEAUX` dans `cartes.js`) : planches, force d'un choc qui casse, vitesse des obstacles, prix d'un pet, temps pour sauter ensemble. « Moyen » est le réglage de départ, validé : ne pas le durcir. En « Facile », le temps n'entre pas au classement.
 
+`node tests/appel.mjs` (compris dans `npm run essai`) : l'attente avant chaque ville de Dernier Appel, puis une partie dans un navigateur.
+
 `npm run essai-radeau` : des robots finissent les six parcours, puis de vrais navigateurs jouent avec une connexion lente. `IMAGES=dossier` garde une image de chaque écran.
 
 ## Les jeux de NEON GAMES

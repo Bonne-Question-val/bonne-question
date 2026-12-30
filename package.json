@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "jouer": "node outils/essai.mjs --montre",
-    "essai": "node tests/site.mjs",
+    "essai": "node tests/appel.mjs && node tests/site.mjs",
     "essai-gribouille": "node tests/gribouille.mjs && node tests/gribouille-essai.mjs",
     "essai-apero": "node tests/apero-regles.mjs && node tests/apero.mjs",
     "essai-cable": "node tests/cable-regles.mjs && node tests/cable.mjs",
