@@ -86,10 +86,10 @@ const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-3';
 /* prix : réglés pour attendre environ 15 minutes une fois tout au maximum, en jouant normalement (tests/appel.mjs le vérifie). x : échelle des gains. c : échelle des prix, plus haute car les autres aéroports continuent de payer. */
 const VILLES = [
   { nom: 'Pau', theme: 'Au pied des Pyrénées', quai: 'la gare', bateau: false, objet: 'bérets',  prix: 0, x: 1, c: 1, neuf: 'Un guichet, un portique, un avion.' },
-  { nom: 'Ajaccio', theme: 'Entre mer et maquis', quai: 'le port', bateau: true, objet: 'fromages',  prix: 15e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
-  { nom: 'Marrakech', theme: 'Aux portes du désert', quai: 'la gare', bateau: false, objet: 'épices',  prix: 150e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
-  { nom: 'Reykjavik', theme: 'Sous les aurores', quai: 'le port', bateau: true, objet: 'pulls',  prix: 2e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
-  { nom: 'Osaka', theme: 'La ville néon', quai: 'la gare', bateau: false, objet: 'lanternes',  prix: 20e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
+  { nom: 'Ajaccio', theme: 'Entre mer et maquis', quai: 'le port', bateau: true, objet: 'fromages',  prix: 22e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
+  { nom: 'Marrakech', theme: 'Aux portes du désert', quai: 'la gare', bateau: false, objet: 'épices',  prix: 290e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
+  { nom: 'Reykjavik', theme: 'Sous les aurores', quai: 'le port', bateau: true, objet: 'pulls',  prix: 3.8e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
+  { nom: 'Osaka', theme: 'La ville néon', quai: 'la gare', bateau: false, objet: 'lanternes',  prix: 48e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
 ];
 /* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes, à quoi ça sert */
 const AMELIOS = [
@@ -146,7 +146,7 @@ function chiffres(N, E, v) {
   return c;
 }
 /* voyageurs par seconde que laisse passer chaque étape, puis ce que ça rapporte. L'étape la plus lente commande. MARCHE : le temps perdu à marcher, mesuré dans le jeu. */
-const MARCHE = [[.2, .2, 2], [.32, .3, 2], [.44, .4, 2], [.56, .5, 2], [.68, .6, 2]];
+const MARCHE = [[0, .45, 2], [.3, .3, 4], [.9, .75, 1], [.75, .6, 1], [.75, .75, 2]];
 function modele(N, E, v) {
   const c = chiffres(N, E, v), [mg, mp, ma] = MARCHE[v];
   const etapes = [1 / c.arrivee, c.nbG / (c.durG + mg), c.nbP / (c.durP + mp), c.nbA * c.sieges / (c.sieges * Math.max(c.porte, .05) + ma + 4.6 / c.vAvion)];
@@ -424,7 +424,7 @@ function peintDehors() {
   const { L, yG } = P, x0 = vu.x0 - 4, l = vu.x1 - vu.x0 + 8, ciel = g.createLinearGradient(0, -330, 0, 0);
   ciel.addColorStop(0, K.noir); ciel.addColorStop(1, THEMES[S.ville].ciel); g.fillStyle = ciel; g.fillRect(x0, -2000, l, 2002);
   for (let i = 0; i < 90; i++) { const x = i * 157 % 2200 - 600, y = -130 - i * 89 % 420; if (visible(x, x)) boite(x, y, 2, 2, K.eteint); }
-  rond(L - 60, -66, 13, K.rose);
+  if (S.ville !== 4) rond(L - 60, -66, 13, K.rose);
   g.save(); g.scale(.6, .6); for (let x = -1680; x < L / .6 + 1680; x += 420) if (visible(x * .6 - 60, x * .6 + 300)) HORIZONS[S.ville](x); g.restore();
   boite(x0, 0, l, 148, K.acierS); boite(x0, 0, l, 4, K.acier);
   for (let x = Math.floor(x0 / 36) * 36; x < x0 + l; x += 36) boite(x, 136, 18, 3, K.metalO);
