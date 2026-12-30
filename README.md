@@ -144,6 +144,16 @@ Trois difficultés (`NIVEAUX` dans `cartes.js`) : planches, force d'un choc qui 
 
 `npm run essai-radeau` : des robots finissent les six parcours, puis de vrais navigateurs jouent avec une connexion lente. `IMAGES=dossier` garde une image de chaque écran.
 
+## Ferraille (survie et construction)
+
+Identifiant `ferraille`, encore en `ouvert: 'essai'`. Jeu direct en 3D (three.js, celui de Mutinerie), de 2 à 8 joueurs.
+
+- `public/js/jeux/ferraille/commun.js` : carte, prix, armes, pièces de construction, collisions et tirs. Partagé par le serveur, la page et les robots.
+- `serveur/jeux/ferraille.js` : fait foi pour les stocks, la vie, les tirs et les bases ; vérifie les déplacements.
+- `ferraille/modeles.js` : les formes provisoires, à remplacer par les vrais modèles 3D.
+
+`npm run essai-ferraille` vérifie les règles.
+
 ## Les jeux de NEON GAMES
 
 - **Solo** (`SOLO` dans `catalogue.js`) : copiés dans `public/jeux/`, affichés dans un cadre. Leur accès à la base de leur auteur est vidé : sauvegardes et scores restent dans le navigateur, sans points. Seuls Bubble Merge et Ligne ont un classement : le meilleur score y entre si le joueur est connecté (`POST /score`). Pour les mettre à jour : `node outils/jeux.mjs <dossier de son site>`, puis relire avec `git diff`.
