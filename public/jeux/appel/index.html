@@ -93,38 +93,40 @@ const billet = () => 4 * (1 + n('billet') * .2) * (1 + eq('pilote') * .1) * X();
 const commerce = () => (n('cafe') + n('presse') * 2 + n('parfum') * 5) * (1 + eq('barista') * .2) * X();
 
 /* ---- la partie */
-const L = 360, H = 480, SOL = [430, 330, 232];   // hauteur du plancher : hall, contrôle, porte
+const L = 360, H = 480;   // plan vu du dessus : piste en haut, puis salle, contrôle, guichets et entrée
 let gens = [], postes = [[], []], file = [[], []], salle = [], avion = { etat: 'arrive', t: 0, abord: 0, montes: 0 };
 let arrivee = 0, porte = 0, rush = 0, repos = 0, gains = [], recents = [], temps = 0;
 
 function encaisse(v, x, y) { S.argent += v; recents.push([temps, v]); gains.push({ v, x, y, t: 0 }); if (gains.length > 24) gains.shift(); }
 /* un voyageur marche de point en point, puis fait « fin » */
 function va(p, pts, fin) { p.pts = pts; p.fin = fin; p.libre = false; }
-const HABITS = ['#ff2140', '#ffd23f', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d'];
+const HABITS = ['#ff5470', '#ffd23f', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d'];
 function nouveau() {
-  const p = { x: -10, y: SOL[0], c: HABITS[Math.random() * HABITS.length | 0], pts: [], fin: null, libre: true };
+  const p = { x: 366, y: 436, c: HABITS[Math.random() * HABITS.length | 0], pts: [], fin: null, libre: true };
   gens.push(p); file[0].push(p);
 }
-const posteX = [(i) => 140 + i * 46, (i) => 222 - i * 58];
+const posteX = [(i) => 70 + i * 62, (i) => 210 - i * 66], posteY = [398, 312];
+const attente = [(i) => [248 + i * 12, 436], (i) => [272 + i % 7 * 11, 348 + (i / 7 | 0) * 11]];
+const place = (i) => [32 + i % 15 * 14, 190 + (i / 15 | 0) * 24];
 function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
   const nb = 1 + n(e ? 'portiques' : 'guichets'), duree = (e ? 2.1 : 1.8) / (1 + n(e ? 'vPortique' : 'vGuichet') * .12);
   for (let i = 0; i < nb; i++) {
     let s = postes[e][i] || (postes[e][i] = { p: null, t: 0, d: duree });
     if (!s.p) {
-      if (file[e].length && !file[e][0].pts.length && !(e === 1 && salle.length >= 30)) { s.p = file[e].shift(); s.t = 0; va(s.p, [[posteX[e](i), SOL[e]]]); }
+      if (file[e].length && !file[e][0].pts.length && !(e === 1 && salle.length >= 30) && !(e === 0 && file[1].length >= 21)) { s.p = file[e].shift(); s.t = 0; va(s.p, [[posteX[e](i), posteY[e] + 20], [posteX[e](i), posteY[e]]]); }
       continue;
     }
     if (s.p.pts.length) continue;
     s.d = duree; s.t += dt;
     if (s.t < duree) continue;
     const p = s.p; s.p = null;
-    if (!e) { encaisse(2 * X(), posteX[0](i), SOL[0] - 40); va(p, [[336, SOL[0]], [336, SOL[1]]], () => file[1].push(p)); }
-    else va(p, [[22, SOL[1]], [22, SOL[2]]], () => { salle.push(p); if (commerce()) encaisse(commerce(), 110, SOL[2] - 40); });
+    if (!e) { encaisse(2 * X(), posteX[0](i), 370); va(p, [[posteX[0](i), 364], [262, 364], [272, 350]], () => file[1].push(p)); }
+    else va(p, [[posteX[1](i), 268], [24, 268], [24, 236]], () => { salle.push(p); if (commerce()) encaisse(commerce(), 319, 286); });
   }
   file[e].forEach((p, i) => {   // on avance dans la queue
     if (p.pts.length) return;
-    const x = e ? 270 + i * 9 : 108 - i * 11;
-    if (Math.abs(p.x - x) > 1) va(p, [[x, SOL[e]]]);
+    const [x, y] = attente[e](i);
+    if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]);
   });
 }
 function avance(dt) {
@@ -134,16 +136,16 @@ function avance(dt) {
   arrivee -= d;
   if (arrivee <= 0 && file[0].length < 9) { nouveau(); arrivee = 1.7 / (1 + n('affluence') * .1); }
   etage(0, d); etage(1, d);
-  salle.forEach((p, i) => { if (p.pts.length) return; const x = 300 - i % 15 * 15, y = SOL[2] - (i / 15 | 0) * 16; if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
+  salle.forEach((p, i) => { if (p.pts.length) return; const [x, y] = place(i); if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
   const vAvion = 1 + eq('piste') * .15;
   if (avion.etat === 'arrive') { avion.t += d * vAvion / 2.2; if (avion.t >= 1) avion = { etat: 'porte', t: 0, abord: 0, montes: 0 }; }
   else if (avion.etat === 'porte') {
     porte -= d;
     if (porte <= 0 && salle.length && avion.abord < sieges() && !salle[0].pts.length) {
       const p = salle.shift(); avion.abord++; porte = .55 / (1 + n('vPorte') * .12) / (1 + eq('chef') * .1);
-      va(p, [[334, SOL[2]], [334, 118], [262, 110]], () => { avion.montes++; gens.splice(gens.indexOf(p), 1); });
+      va(p, [[262, p.y], [262, 98]], () => { avion.montes++; gens.splice(gens.indexOf(p), 1); });
     }
-    if (avion.montes >= sieges()) { avion.etat = 'part'; avion.t = 0; encaisse(sieges() * billet(), 180, 90); S.vols++; S.etoiles++; }
+    if (avion.montes >= sieges()) { avion.etat = 'part'; avion.t = 0; encaisse(sieges() * billet(), 180, 80); S.vols++; S.etoiles++; }
   } else { avion.t += d * vAvion / 2.4; if (avion.t >= 1) avion = { etat: 'arrive', t: 0, abord: 0, montes: 0 }; }
   const pas = 120 * d;
   for (const p of gens) {
@@ -171,55 +173,57 @@ new ResizeObserver(taille).observe(cv);
 window.bqFinesse?.((k) => { finesse = k; taille(); });
 const boite = (x, y, l, h, c) => { g.fillStyle = c; g.fillRect(x, y, l, h); };
 const mot = (t, x, y, c = '#c9a9b0', s = 11, a = 'left') => { g.fillStyle = c; g.font = `700 ${s}px Saira,system-ui,sans-serif`; g.textAlign = a; g.fillText(t, x, y); };
-const ETOILES = Array.from({ length: 30 }, (_, i) => [(i * 97) % L, (i * 53) % 100]);
+const forme = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); };
+const rond = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const mur = (x, y, l, h) => { g.strokeStyle = '#6b3540'; g.lineWidth = 2; g.strokeRect(x, y, l, h); };
 
-function dessineAvion(x, y, a) {   // de profil, nez à droite
-  g.save(); g.translate(x, y); g.rotate(a);
-  g.fillStyle = '#ff2140'; g.beginPath(); g.moveTo(-92, -8); g.lineTo(-106, -48); g.lineTo(-84, -48); g.lineTo(-58, -12); g.fill();
-  g.fillStyle = '#f4eef0'; g.beginPath(); g.roundRect(-98, -18, 190, 36, [14, 30, 22, 14]); g.fill();
-  boite(-98, 4, 186, 5, '#ff2140');
-  boite(66, -11, 15, 8, '#1b2a44');
-  const places = Math.min(sieges(), 24);   // les hublots s'allument à mesure qu'on embarque
-  for (let i = 0; i < places; i++) boite(-70 + i * 126 / places, -9, 3, 6, i < avion.montes / sieges() * places ? '#ffb300' : '#6d7890');
-  g.fillStyle = '#b9aeb3'; g.beginPath(); g.moveTo(-20, 8); g.lineTo(22, 8); g.lineTo(-28, 36); g.lineTo(-44, 36); g.fill();
-  boite(-14, 20, 20, 9, '#43222a');
+function dessineAvion(x, y, k) {   // vu du dessus, nez à droite
+  g.save(); g.translate(x, y); g.scale(k, k);
+  forme('#b9aeb3', [[-18, -20], [24, -20], [-24, -66], [-42, -66]]); forme('#b9aeb3', [[-18, 20], [24, 20], [-24, 66], [-42, 66]]);
+  forme('#ff2140', [[-106, -10], [-84, -10], [-116, -40], [-130, -40]]); forme('#ff2140', [[-106, 10], [-84, 10], [-116, 40], [-130, 40]]);
+  g.fillStyle = '#f4eef0'; g.beginPath(); g.roundRect(-126, -25, 256, 50, [10, 26, 26, 10]); g.fill();
+  forme('#1b2a44', [[112, -16], [122, -9], [122, 9], [112, 16]]);
+  const places = sieges(), col = Math.ceil(places / 3), pas = 190 / col;   // chaque rond est un siège occupé
+  for (let i = 0; i < places; i++) rond(-96 + (col - 1 - (i / 3 | 0)) * pas + pas / 2, -14 + i % 3 * 14, Math.min(4.5, pas * .38), i < avion.montes ? '#ff2140' : '#c9bfc3');
   g.restore();
 }
 function dessine() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a0507'; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(echelle, 0, 0, echelle, ox, oy);
-  g.fillStyle = '#6d5a66'; for (const [x, y] of ETOILES) g.fillRect(x, y, 1.5, 1.5);
-  boite(0, 128, L, 7, '#43222a'); for (let x = 6; x < L; x += 32) boite(x, 130, 14, 2, '#ffd23f');
-  for (let e = 0; e < 3; e++) { boite(8, SOL[e] - 82, L - 16, 82, '#160b0e'); boite(4, SOL[e], L - 8, 5, '#ff2140'); }
-  boite(326, SOL[0] - 100, 20, 100, '#24131a'); boite(12, SOL[1] - 98, 20, 98, '#24131a'); boite(325, 110, 18, SOL[2] - 110, '#24131a');
-  mot('GUICHETS', 16, SOL[0] - 68); mot('CONTRÔLE', 316, SOL[1] - 68, '#c9a9b0', 11, 'right'); mot(`PORTE · salle ${salle.length}`, 16, SOL[2] - 68);
-  [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUMS']].forEach(([id, t], i) => {
-    const x = 36 + i * 62, ouvert = n(id) > 0;
-    boite(x, SOL[2] - 60, 54, 18, ouvert ? '#5a1622' : '#22141a'); mot(ouvert ? t : '· · ·', x + 27, SOL[2] - 47, ouvert ? '#ffd23f' : '#6d5a66', 10, 'center');
+  boite(0, 4, L, 140, '#130a0d'); for (let x = 8; x < L; x += 36) boite(x, 136, 18, 3, '#ffd23f');
+  boite(6, 150, L - 12, 304, '#160b0e'); mur(6, 150, L - 12, 304);
+  boite(14, 160, 232, 92, '#1f1015'); mur(14, 160, 232, 92); mot(`SALLE ${salle.length}/30`, 20, 173);
+  for (let i = 0; i < 30; i++) { const [x, y] = place(i); boite(x - 6, y - 6, 12, 12, '#3a2229'); }
+  boite(14, 278, 232, 2, '#6b3540'); boite(56, 376, 192, 2, '#6b3540');
+  mot('CONTRÔLE', 20, 294); mot('GUICHETS', 14, 444); mot('ENTRÉE →', 344, 450, '#c9a9b0', 10, 'right');
+  [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUM']].forEach(([id, t], i) => {
+    const y = 160 + i * 32, ouvert = n(id) > 0;
+    boite(290, y, 58, 27, ouvert ? '#5a1622' : '#22141a'); mot(ouvert ? t : '· · ·', 319, y + 17, ouvert ? '#ffd23f' : '#6d5a66', 10, 'center');
   });
+  boite(252, 96, 20, 82, '#43222a'); mot('PORTE', 270, 192, '#fff', 10, 'center');
   for (let e = 0; e < 2; e++) {
     const nb = 1 + n(e ? 'portiques' : 'guichets');
     for (let i = 0; i < nb; i++) {
-      const x = posteX[e](i), y = SOL[e], s = postes[e][i];
-      if (e) { boite(x - 16, y - 44, 4, 44, '#8d93a8'); boite(x + 12, y - 44, 4, 44, '#8d93a8'); boite(x - 16, y - 48, 32, 5, '#8d93a8'); }
-      else { boite(x - 17, y - 40, 34, 4, '#ff2140'); boite(x + 9, y - 22, 9, 22, '#8d93a8'); }
-      if (s?.p && !s.p.pts.length) { boite(x - 14, y - 55, 28, 4, '#43222a'); boite(x - 14, y - 55, 28 * Math.min(1, s.t / s.d), 4, '#5ee08a'); }
+      const x = posteX[e](i), y = posteY[e], s = postes[e][i];
+      if (e) { boite(x - 17, y - 14, 6, 28, '#8d93a8'); boite(x + 11, y - 14, 6, 28, '#8d93a8'); boite(x + 20, y - 18, 10, 36, '#43222a'); }
+      else { boite(x - 18, y - 19, 36, 9, '#ff2140'); rond(x, y - 26, 6, '#8d93a8'); }
+      if (s?.p && !s.p.pts.length) { g.strokeStyle = '#5ee08a'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 9, -1.57, -1.57 + 6.29 * Math.min(1, s.t / s.d)); g.stroke(); }
     }
   }
   const a = avion.t;
-  if (avion.etat === 'arrive') dessineAvion(-130 + 310 * (1 - (1 - a) * (1 - a)), 92 - 60 * (1 - a), .12 * (1 - a));
-  else if (avion.etat === 'part') dessineAvion(180 + a * a * 330, 92 - a * a * 130, -.3 * a);
-  else { dessineAvion(180, 92, 0); mot(`${avion.abord}/${sieges()}`, 180, 52, '#fff', 14, 'center'); }
-  for (const p of gens) { boite(p.x - 4, p.y - 14, 8, 14, p.c); boite(p.x - 3, p.y - 21, 6, 6, '#f1c9a5'); boite(p.x + 5, p.y - 6, 4, 6, '#8d93a8'); }
+  if (avion.etat === 'arrive') dessineAvion(-140 + 320 * (1 - (1 - a) * (1 - a)), 70, 1);
+  else if (avion.etat === 'part') dessineAvion(180 + a * a * 340, 70, 1 + a * .25);
+  else { dessineAvion(180, 70, 1); mot(`${avion.abord}/${sieges()}`, 345, 20, '#fff', 13, 'right'); }
+  for (const p of gens) rond(p.x, p.y, 5.5, p.c);
   for (const t of gains) { g.globalAlpha = 1 - t.t / 1.2; mot('+' + court(t.v), t.x, t.y - t.t * 26, '#ffd23f', 13, 'center'); }
   g.globalAlpha = 1;
-  if (rush > 0) mot('DERNIER APPEL ×2', 180, 462, '#ff2140', 16, 'center'); else mot('Touche un poste pour le presser', 8, 462, '#6d5a66', 10);
+  if (rush > 0) mot('DERNIER APPEL ×2', 8, 470, '#ff2140', 15); else mot('Touche un poste pour le presser', 8, 470, '#6d5a66', 10);
 }
 /* un doigt sur un poste le fait aller plus vite */
 cv.addEventListener('pointerdown', (ev) => {
   const r = cv.getBoundingClientRect(), k = cv.width / r.width;
   const x = ((ev.clientX - r.left) * k - ox) / echelle, y = ((ev.clientY - r.top) * k - oy) / echelle;
-  for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - posteX[e](i)) < 24 && y > SOL[e] - 60 && y < SOL[e] + 8) s.t += .35; });
+  for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - posteX[e](i)) < 24 && Math.abs(y - posteY[e]) < 32) s.t += .35; });
 });
 
 /* ---- les menus */
