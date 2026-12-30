@@ -41,6 +41,7 @@ export const SOLO = [
   { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
   { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
   { id: 'appel', debout: true, nom: 'Dernier Appel', phrase: 'Fais tourner ton aéroport et remplis les avions.', regles: ['Les voyageurs passent au guichet, au contrôle, puis embarquent.', 'Chaque avion plein rapporte : améliore ce qui bouchonne.', 'Ouvre de nouvelles villes pour gagner plus.'] },
+  { id: 'zoo', nom: 'Le zoo de Titou', phrase: 'Cultive, élève, construis ton zoo. Et surveille Titou, le sale gosse.', regles: ['Récolte et nourris tes animaux : les bulles disent ce qui manque.', 'Vends, livre, fais naître des couleurs rares.', 'Ouvre la forêt, la savane, la banquise et la jungle.'] },
 ];
 /* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade.
    ici : une page du site ; adresse : chez NEON GAMES, où sont les salles à plusieurs téléphones. */
