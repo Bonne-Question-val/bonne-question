@@ -28,7 +28,7 @@ export const JEUX = [
   { id: 'aim', nom: 'BQ Aim Trainer', enseigne: 'Aim Trainer', joueurs: [1, 1], genre: 'Seul', duree: 'parties courtes', ouvert: true, aPart: true, adresse: 'https://bq-aim-trainer.aimtrainer-fr.workers.dev/',
     phrase: 'Neuf modes de visée, ta sensibilité Valorant, tes skins.', regles: ['Choisis un mode de visée.', 'Touche les cibles, le centre rapporte le plus.', 'Débloque des skins en montant de niveau.'], records: [] },
 ];
-/* Les jeux solo de NEON GAMES, repris par outils/jeux.mjs : un dossier dans jeux/ et une image dans jeux/images/ chacun. Ni salon, ni points.
+/* Les jeux solo, ceux de NEON GAMES repris par outils/jeux.mjs et ceux écrits ici : un dossier dans jeux/ et une image dans jeux/images/ chacun. Ni salon, ni points.
    classe : le jeu a un classement, qui mêle les anciens scores du site NEON GAMES et ceux faits ici. */
 export const SOLO = [
   { id: 'gelee', debout: true, nom: 'Bubble Merge', classe: true, phrase: 'Lâche les gelées et fusionne les jumelles jusqu’à 2048.', regles: ['Glisse pour viser, relâche pour lâcher.', 'Deux gelées du même nombre fusionnent.', 'Ne laisse pas la pile dépasser la ligne.'] },
@@ -40,6 +40,7 @@ export const SOLO = [
   { id: 'particules', debout: true, nom: 'Particle World', phrase: 'Un bac à sable où le sable, l’eau et le feu réagissent entre eux.', regles: ['Choisis une matière.', 'Dessine avec.', 'Regarde ce qui brûle, fond ou explose.'] },
   { id: 'nuance', nom: 'Nuance', phrase: 'Mémorise une couleur, puis retrouve-la.', regles: ['Une couleur s’affiche quelques secondes.', 'Retrouve-la de mémoire.', 'Plus tu es proche, plus tu marques.'] },
   { id: 'decharge', nom: 'Vider la décharge', phrase: 'Débarrasse-toi de tout. Enfin, essaie.', regles: ['Clique sur un objet pour le jeter.', 'Lis bien ce qu’on te répond.', 'Va jusqu’au bout.'] },
+  { id: 'appel', debout: true, nom: 'Dernier Appel', phrase: 'Fais tourner ton aéroport et remplis les avions.', regles: ['Les voyageurs passent au guichet, au contrôle, puis embarquent.', 'Chaque avion plein rapporte : améliore ce qui bouchonne.', 'Ouvre de nouvelles villes pour gagner plus.'] },
 ];
 /* La salle Soirée : jeux d'alcool et de casino seulement, jamais les jeux de l'arcade.
    ici : une page du site ; adresse : chez NEON GAMES, où sont les salles à plusieurs téléphones. */

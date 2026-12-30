@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../pont.js"></script>
+<title>Dernier Appel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Saira:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0a0507;color:#fff;font:500 14px/1.3 Saira,system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:auto}
+#ville,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+button{font-family:Saira,system-ui,sans-serif;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:3px solid #ff2140;gap:8px}
+#ville{font-size:22px;line-height:1}
+header small{display:block;color:#c9a9b0;font-size:11px}
+header b{font-size:17px;font-variant-numeric:tabular-nums}
+#flux{display:flex;gap:3px;padding:3px}
+#flux span{flex:1;background:#160b0e;border:1px solid #43222a;text-align:center;font-size:10px;color:#c9a9b0;padding:2px}
+#flux b{display:block;color:#fff;font-size:12px}
+#flux span.bloque{background:#ff2140;border-color:#fff;color:#fff}
+#scene{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#zoom{position:absolute;left:6px;bottom:6px;display:flex;gap:4px}
+#zoom button{width:34px;height:34px;background:#160b0e;color:#fff;border:2px solid #6b3540;font-size:18px;font-weight:700}
+#appel{position:absolute;right:6px;bottom:6px;background:#ff2140;color:#fff;border:2px solid #fff;font:800 15px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;padding:7px 10px}
+#appel:disabled{background:#2a1a1e;border-color:#5a3a42;color:#c9a9b0;cursor:default}
+#conseil{display:block;width:100%;background:#2a1d05;color:#ffd23f;border:0;border-top:2px solid #ffd23f;padding:5px 8px;font-size:12px;font-weight:700;text-align:left}
+nav{display:flex;border-top:3px solid #ff2140}
+nav button{flex:1;background:#160b0e;color:#c9a9b0;border:0;padding:8px 1px;font-size:12px;font-weight:700}
+nav button[aria-selected=true]{background:#ff2140;color:#fff}
+#liste{height:158px;overflow-y:auto;padding:5px;display:flex;flex-direction:column;gap:5px}
+.ligne{display:flex;align-items:center;gap:8px;background:#160b0e;border:1px solid #43222a;padding:5px 8px}
+.ligne.mieux{border:2px solid #ffd23f}
+.ligne div{flex:1;min-width:0}
+.ligne small{display:block;color:#c9a9b0;font-size:11px}
+.ligne button{min-width:96px;background:#ff2140;color:#fff;border:0;padding:8px 6px;font-size:12px;font-weight:700}
+.ligne button:disabled{background:#2a1a1e;color:#8d6d74;cursor:default}
+dialog{margin:auto;max-width:300px;background:#160b0e;color:#fff;border:3px solid #ff2140;padding:18px;text-align:center}
+dialog::backdrop{background:#000b}
+dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10px 24px;font-weight:700;font-size:14px}
+.gros{font-size:28px;color:#ffd23f}
+@media (min-aspect-ratio:1/1){#app{max-width:1200px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto auto auto auto 1fr}header,#flux{grid-column:1/-1}#scene{grid-column:1;grid-row:3/6}#conseil,nav,#liste{grid-column:2}#liste{height:auto;min-height:0}nav button{font-size:11px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div><div id="ville"></div><small id="vols"></small></div>
+  <div><small>Caisse</small><b id="argent"></b></div>
+  <div><small>Étoiles</small><b id="etoiles"></b></div>
+  <div><small>Par minute</small><b id="debit"></b></div>
+</header>
+<div id="flux"></div>
+<div id="scene"><canvas id="c" aria-label="Plan de l'aéroport vu du dessus"></canvas>
+<div id="zoom"><button data-z="1.4" aria-label="Zoomer">+</button><button data-z="0.7" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Voir tout l'aéroport">⤢</button></div>
+<button id="appel"></button></div>
+<button id="conseil" type="button"></button>
+<nav id="onglets"></nav>
+<div id="liste"></div>
+</div>
+<dialog id="boite"><p id="boite-texte"></p><p class="gros" id="boite-gros"></p><form method="dialog"><button>Continuer</button></form></dialog>
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-3';
+
+/* ECO : tout l'équilibre, sans rien d'affiché */
+/* g, p, portes : guichets, portiques et avions de départ + achats possibles. x : échelle des gains. c : échelle des prix, plus haute car les autres aéroports continuent de payer. */
+const VILLES = [
+  { nom: 'Pau', prix: 0, x: 1, c: 1, neuf: 'Un guichet, un portique, un avion.' },
+  { nom: 'Ajaccio', prix: 60e3, x: 4, c: 5, neuf: 'Les boutiques : café, presse, parfumerie.' },
+  { nom: 'Marrakech', prix: 600e3, x: 14, c: 17, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
+  { nom: 'Reykjavik', prix: 7e6, x: 45, c: 60, neuf: 'Un deuxième avion et un restaurant.' },
+  { nom: 'Osaka', prix: 70e6, x: 140, c: 230, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
+];
+/* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes */
+const AMELIOS = [
+  ['guichets', 0, 'Nouveau guichet', (n) => `${1 + n} guichet(s)`, 400, 3, [1, 1, 5, 5, 7]],
+  ['vGuichet', 0, 'Tampons rapides', (n) => `guichets +${n * 10} %`, 50, 1.25, [8, 10, 16, 20, 22]],
+  ['portiques', 0, 'Nouveau portique', (n) => `${1 + n} portique(s)`, 800, 3, [0, 0, 3, 3, 5]],
+  ['vPortique', 0, 'Scanner neuf', (n) => `contrôle +${n * 10} %`, 55, 1.25, [8, 10, 16, 20, 22]],
+  ['affluence', 0, 'Publicité', (n) => `voyageurs +${n * 10} %`, 60, 1.27, [8, 10, 18, 24, 30]],
+  ['portes', 1, 'Nouvelle porte et son avion', (n) => `${1 + n} avion(s)`, 7000, 5, [0, 0, 0, 1, 2]],
+  ['sieges', 1, 'Plus de sièges', (n) => `${12 + n * 3} places`, 220, 1.6, [4, 6, 10, 12, 12]],
+  ['vip', 1, 'Sièges VIP à l’avant', (n) => `${n * 2} VIP, billet ×4`, 350, 2, [2, 3, 4, 5, 6]],
+  ['billet', 1, 'Prix du billet', (n) => `billet +${n * 15} %`, 70, 1.26, [12, 16, 22, 26, 30]],
+  ['vPorte', 1, 'Passerelle large', (n) => `embarquement +${n * 12} %`, 60, 1.27, [6, 8, 14, 16, 18]],
+  ['cafe', 2, 'Café', (n) => `+${n * .5} par voyageur`, 350, 1.42, [0, 8, 10, 12, 15]],
+  ['presse', 2, 'Kiosque à journaux', (n) => `+${n} par voyageur`, 1100, 1.44, [0, 6, 8, 11, 13]],
+  ['parfum', 2, 'Parfumerie', (n) => `+${n * 2} par voyageur`, 2800, 1.46, [0, 4, 6, 9, 11]],
+  ['resto', 2, 'Restaurant', (n) => `+${n * 4} par voyageur`, 8000, 1.48, [0, 0, 0, 8, 11]],
+];
+const EQUIPE = [
+  ['chef', 'Nadia, cheffe de cabine', 'embarquement +5 %'], ['pilote', 'Commandant Arrieta', 'billets +5 %'],
+  ['piste', 'Léon, agent de piste', 'avions +8 % plus rapides'], ['barista', 'Inès, barista', 'boutiques +10 %'],
+];
+/* les chiffres d'un aéroport, pour des niveaux N, une équipe E et une ville v */
+function chiffres(N, E, v) {
+  const n = (id) => N[id] || 0, e = (id) => E[id] || 0, x = VILLES[v].x;
+  const c = {
+    nbG: 1 + n('guichets'), nbP: 1 + n('portiques'), nbA: 1 + n('portes'),
+    durG: 2.4 / (1 + n('vGuichet') * .1), durP: 2.8 / (1 + n('vPortique') * .1),
+    arrivee: 2.3 / (1 + n('affluence') * .1) / [1, 1, 1.3, 1.8, 2.6][v],
+    sieges: 12 + n('sieges') * 3, vip: n('vip') * 2,
+    billet: 5 * (1 + n('billet') * .15) * (1 + e('pilote') * .05) * x, frais: 2 * x,
+    boutique: (n('cafe') * .5 + n('presse') + n('parfum') * 2 + n('resto') * 4) * (1 + e('barista') * .1) * x,
+    porte: .8 / (1 + n('vPorte') * .12) / (1 + e('chef') * .05),
+    vAvion: 1 + e('piste') * .08,
+  };
+  c.vip = Math.min(c.vip, c.sieges);
+  c.vol = (c.sieges + c.vip * 3) * c.billet;
+  return c;
+}
+/* voyageurs par seconde que laisse passer chaque étape, puis ce que ça rapporte. L'étape la plus lente commande. */
+function modele(N, E, v) {
+  const c = chiffres(N, E, v);
+  const etapes = [1 / c.arrivee, c.nbG / (c.durG + .2 + v * .12), c.nbP / (c.durP + .2 + v * .1), c.nbA * c.sieges / (c.sieges * Math.max(c.porte, .05) + 2 + 4.6 / c.vAvion)];
+  const flux = etapes.reduce((s, r) => s + r ** -8, 0) ** -.125;   // un minimum adouci : deux étapes à égalité comptent toutes les deux
+  return { etapes, bloque: etapes.indexOf(Math.min(...etapes)), rev: flux * (c.frais + c.vol / c.sieges + c.boutique) };
+}
+const maxi = (a, v) => a[6][v];
+const coutDe = (a, N, v) => Math.round(a[4] * a[5] ** (N[a[0]] || 0) * VILLES[v].c);
+/* l'achat le plus vite remboursé */
+function conseil(N, E, v) {
+  const base = modele(N, E, v).rev; let mieux = null;
+  for (const a of AMELIOS) {
+    const n = N[a[0]] || 0; if (n >= maxi(a, v)) continue;
+    const gain = modele({ ...N, [a[0]]: n + 1 }, E, v).rev - base, cout = coutDe(a, N, v), retour = cout / Math.max(gain, 1e-9);
+    if (gain > 0 && (!mieux || retour < mieux.retour)) mieux = { a, gain, cout, retour };
+  }
+  return mieux;
+}
+/* ce que rapportent, par seconde, les autres aéroports ouverts */
+const autres = (nivs, E, ici, ouvertes) => { let s = 0; for (let v = 0; v <= ouvertes; v++) if (v !== ici) s += modele(nivs[v] || {}, E, v).rev; return s; };
+/* FIN ECO */
+
+const ONGLETS = ['Hall', 'Avion', 'Boutiques', 'Équipage', 'Voyages'];
+const ETAPES = ['Entrée', 'Guichets', 'Contrôle', 'Avions'];
+const BOUTIQUES = [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUMS'], ['resto', 'RESTO']];
+
+/* ---- sauvegarde : les améliorations restent dans leur aéroport */
+const neuf = () => ({ argent: 0, etoiles: 0, ville: 0, ouvertes: 0, nivs: [{}, {}, {}, {}, {}], eq: {}, vols: 0, vu: Date.now() });
+let S = neuf();
+try { const d = JSON.parse(localStorage.getItem(CLE)); if (d && typeof d === 'object') for (const k in S) if (typeof d[k] === typeof S[k] && d[k] !== null) S[k] = d[k]; } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
+S.ville = Math.min(Math.max(S.ville | 0, 0), VILLES.length - 1);
+let efface = false;
+const garde = () => { if (efface) return; S.vu = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) { /* stockage fermé */ } };
+const niv = () => S.nivs[S.ville] || (S.nivs[S.ville] = {});
+const n = (id) => niv()[id] || 0, eq = (id) => S.eq[id] || 0;
+const court = (v) => { for (const [s, u] of [[1e9, ' Md'], [1e6, ' M'], [1e3, ' k']]) if (v >= s) return (v / s).toFixed(v < s * 100 ? 1 : 0).replace('.', ',') + u; return String(Math.floor(v)); };
+
+/* ---- le plan : il grandit avec la ville */
+const MODULE = 340;   // largeur d'une porte : piste, salle et passerelle
+let P;
+function plan() {
+  const v = S.ville, maxG = 1 + AMELIOS[0][6][v], maxP = 1 + AMELIOS[2][6][v], maxA = 1 + AMELIOS[5][6][v];
+  const L = Math.max(360, maxA * MODULE, maxG * 62 + 230), boutiques = v >= 1 ? 84 : 0;
+  const yP = 310 + boutiques, yG = yP + 90 + (v >= 2 ? 30 : 0);
+  P = { L, H: yG + 118, maxG, maxP, maxA, boutiques, yP, yG, qx: maxG * 62 + 34 };
+}
+const guichetX = (i) => 46 + i * 62, portiqueX = (i) => 56 + i * 64;
+const attente = [(i) => [P.qx + i * 12, P.yG + 40], (i) => [P.qx + i % 10 * 11, P.yP + 34 + (i / 10 | 0) * 11]];
+const place = (k, i) => [k * MODULE + 32 + i % 15 * 14, 190 + (i / 15 | 0) * 24];
+
+/* ---- la partie */
+let C, gens, postes, file, salles, avions, arrivee = 0, rush = 0, repos = 0, gains = [];
+const avionNeuf = () => ({ etat: 'arrive', t: 0, abord: 0, montes: 0, attente: 0 });
+let fond = 0;   // gains par seconde des autres aéroports
+function vide() { fond = autres(S.nivs, S.eq, S.ville, S.ouvertes); gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
+function montre(v, x, y) { gains.push({ v, x, y, t: 0 }); if (gains.length > 30) gains.shift(); }
+/* un voyageur marche de point en point, puis fait « fin » */
+function va(p, pts, fin, vite = 120) { p.pts = pts; p.fin = fin; p.v = vite; }
+const HABITS = ['#ff5470', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d', '#f4eef0'];
+function nouveau() {
+  const p = { x: P.L + 6, y: P.yG + 40, c: HABITS[Math.random() * HABITS.length | 0], pts: [] };
+  gens.push(p); file[0].push(p);
+}
+/* la porte la moins remplie, s'il reste une place assise */
+function porteLibre() { let k = -1; for (let i = 0; i < C.nbA; i++) if (salles[i].prevus < 30 && (k < 0 || salles[i].prevus < salles[k].prevus)) k = i; return k; }
+function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
+  const nb = e ? C.nbP : C.nbG, duree = e ? C.durP : C.durG, y = e ? P.yP : P.yG, px = e ? portiqueX : guichetX;
+  for (let i = 0; i < nb; i++) {
+    const s = postes[e][i] || (postes[e][i] = { p: null, t: 0, d: duree });
+    if (!s.p) {
+      const q = file[e][0];
+      if (q && !q.pts.length && !(e === 0 && file[1].length >= 20) && !(e === 1 && porteLibre() < 0)) {
+        s.p = file[e].shift(); s.t = 0; if (e) { s.p.porte = porteLibre(); salles[s.p.porte].prevus++; }
+        va(s.p, [[px(i), y + 20], [px(i), y]], null, 320);
+      }
+      continue;
+    }
+    if (s.p.pts.length) continue;
+    s.d = duree; s.t += dt;
+    if (s.t < duree) continue;
+    const p = s.p; s.p = null;
+    if (!e) { S.argent += C.frais; montre(C.frais, px(i), y - 28); va(p, [[px(i), y - 36], [P.qx - 6, y - 36], attente[1](0)], null, 200); file[1].push(p); }
+    else {
+      const k = p.porte, x0 = k * MODULE;
+      va(p, [[px(i), P.yP - 40], [x0 + 24, P.yP - 40], [x0 + 24, 236]], () => {
+        salles[k].assis.push(p);
+        if (C.boutique) { S.argent += C.boutique; montre(C.boutique, x0 + 130, 262); }
+      }, 200);
+    }
+  }
+  file[e].forEach((p, i) => {   // on avance dans la queue
+    if (p.pts.length) return;
+    const [x, yq] = attente[e](i);
+    if (Math.abs(p.x - x) > 1 || Math.abs(p.y - yq) > 1) va(p, [[x, yq]]);
+  });
+}
+function avance(dt) {
+  C = chiffres(niv(), S.eq, S.ville);
+  S.argent += fond * dt;
+  const d = dt * (rush > 0 ? 2 : 1);
+  rush = Math.max(0, rush - dt); repos = Math.max(0, repos - dt);
+  arrivee -= d;
+  if (arrivee <= 0 && file[0].length < 9) { nouveau(); arrivee = C.arrivee; }
+  etage(0, d); etage(1, d);
+  for (let k = 0; k < C.nbA; k++) {
+    const salle = salles[k], a = avions[k];
+    salle.assis.forEach((p, i) => { if (p.pts.length) return; const [x, y] = place(k, i); if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
+    if (a.etat === 'arrive') { a.t += d * C.vAvion / 2.2; if (a.t >= 1) { a.etat = 'porte'; a.t = 0; } }
+    else if (a.etat === 'porte') {
+      a.attente -= d;
+      const p = salle.assis[0];
+      if (a.attente <= 0 && p && a.abord < C.sieges && !p.pts.length) {
+        salle.assis.shift(); salle.prevus--; if (a.abord < C.vip) p.c = '#ffd23f'; a.abord++; a.attente = C.porte;
+        va(p, [[k * MODULE + 272, p.y], [k * MODULE + 272, 98]], () => { a.montes++; gens.splice(gens.indexOf(p), 1); }, 200);
+      }
+      if (a.montes >= C.sieges) { a.etat = 'part'; a.t = 0; S.argent += C.vol; montre(C.vol, k * MODULE + 180, 80); S.vols++; S.etoiles++; }
+    } else { a.t += d * C.vAvion / 2.4; if (a.t >= 1) avions[k] = avionNeuf(); }
+  }
+  for (const p of gens) {
+    let reste = p.v * d;
+    while (p.pts.length && reste > 0) {
+      const [x, y] = p.pts[0], dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy);
+      if (l <= reste) { p.x = x; p.y = y; reste -= l; p.pts.shift(); } else { p.x += dx / l * reste; p.y += dy / l * reste; reste = 0; }
+    }
+    if (!p.pts.length && p.fin) { const f = p.fin; p.fin = null; f(); }
+  }
+  for (const g of gains) g.t += dt;
+  gains = gains.filter((g) => g.t < 1.2);
+}
+
+/* ---- la caméra : z = 1 montre tout l'aéroport */
+const cv = $('c'), g = cv.getContext('2d');
+let finesse = 1, dense = 1, cam = { x: 0, y: 0, z: 1 }, film = null;
+const ajuste = () => Math.min(cv.width / P.L, cv.height / P.H);
+function borne() {
+  cam.z = Math.min(Math.max(cam.z, 1), Math.max(2.5, 1.6 / (ajuste() / dense)));
+  const s = ajuste() * cam.z;
+  for (const [a, t, vue] of [['x', P.L, cv.width / s], ['y', P.H, cv.height / s]]) cam[a] = vue >= t ? t / 2 : Math.min(Math.max(cam[a], vue / 2), t - vue / 2);
+}
+const toutVoir = () => { cam = { x: P.L / 2, y: P.H / 2, z: 1 }; borne(); };
+function taille() {
+  const r = cv.getBoundingClientRect(); dense = Math.min(devicePixelRatio || 1, 2) * finesse;
+  cv.width = Math.max(1, r.width * dense); cv.height = Math.max(1, r.height * dense); borne();
+}
+const ecran = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; };
+const monde = ([x, y]) => { const s = ajuste() * cam.z; return [(x - cv.width / 2) / s + cam.x, (y - cv.height / 2) / s + cam.y]; };
+/* zoome sans que le point sous le doigt bouge */
+function zoome(facteur, point = [cv.width / 2, cv.height / 2]) {
+  film = null; const avant = monde(point); cam.z *= facteur; borne();
+  const apres = monde(point); cam.x += avant[0] - apres[0]; cam.y += avant[1] - apres[1]; borne();
+}
+const doigts = new Map(); let chemin = 0;
+cv.addEventListener('pointerdown', (ev) => { cv.setPointerCapture(ev.pointerId); if (!doigts.size) chemin = 0; doigts.set(ev.pointerId, ecran(ev)); film = null; });
+cv.addEventListener('pointermove', (ev) => {
+  const avant = doigts.get(ev.pointerId); if (!avant) return;
+  const ici = ecran(ev), autre = [...doigts].find(([id]) => id !== ev.pointerId)?.[1];
+  doigts.set(ev.pointerId, ici); chemin += Math.hypot(ici[0] - avant[0], ici[1] - avant[1]);
+  const s = ajuste() * cam.z, part = autre ? .5 : 1;
+  cam.x -= (ici[0] - avant[0]) * part / s; cam.y -= (ici[1] - avant[1]) * part / s; borne();
+  if (autre) { chemin += 99; const d0 = Math.hypot(avant[0] - autre[0], avant[1] - autre[1]); if (d0 > 10) zoome(Math.hypot(ici[0] - autre[0], ici[1] - autre[1]) / d0, [(ici[0] + autre[0]) / 2, (ici[1] + autre[1]) / 2]); }
+});
+/* un appui sans glisser sur un poste le fait aller plus vite */
+cv.addEventListener('pointerup', (ev) => {
+  doigts.delete(ev.pointerId); if (doigts.size || chemin > 8 * dense) return;
+  const [x, y] = monde(ecran(ev));
+  for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - (e ? portiqueX : guichetX)(i)) < 28 && Math.abs(y - (e ? P.yP : P.yG)) < 32) s.t += .3; });
+});
+cv.addEventListener('pointercancel', (ev) => doigts.delete(ev.pointerId));
+cv.addEventListener('wheel', (ev) => { ev.preventDefault(); zoome(Math.exp(-ev.deltaY * .0015), ecran(ev)); }, { passive: false });
+$('zoom').addEventListener('click', (ev) => { const z = ev.target.dataset.z; if (z === undefined) return; if (+z) zoome(+z); else { film = null; toutVoir(); } });
+new ResizeObserver(taille).observe(cv);
+window.bqFinesse?.((k) => { finesse = k; taille(); });
+/* à l'arrivée dans un aéroport : on part de près, puis on recule pour le découvrir */
+function visite() { toutVoir(); film = { t: 0 }; }
+
+/* ---- dessin. Les tracés d'une même couleur partent ensemble ; les halos sont préparés une fois. */
+const boite = (x, y, l, h, c) => { g.fillStyle = c; g.fillRect(x, y, l, h); };
+const arrondi = (x, y, l, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, l, h, r); g.fill(); };
+const mot = (t, x, y, c = '#c9a9b0', s = 11, a = 'left') => { g.fillStyle = c; g.font = `700 ${s}px Saira,system-ui,sans-serif`; g.textAlign = a; g.fillText(t, x, y); };
+const forme = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); };
+const rond = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const mur = (x, y, l, h, c = '#6b3540', e = 2, r = 6) => { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.roundRect(x, y, l, h, r); g.stroke(); };
+const halo = (rvb) => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), d = k.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, `rgba(${rvb},.75)`); d.addColorStop(1, `rgba(${rvb},0)`); k.fillStyle = d; k.fillRect(0, 0, 64, 64); return c; };
+const HALOS = { rouge: halo('255,33,64'), or: halo('255,210,63'), vert: halo('94,224,138'), bleu: halo('63,208,255'), blanc: halo('255,255,255') };
+const lueur = (c, x, y, r) => g.drawImage(HALOS[c], x - r, y - r, r * 2, r * 2);
+let heure = 0, vu = { x0: 0, x1: 1e4 };
+const visible = (x0, x1) => x1 >= vu.x0 && x0 <= vu.x1;
+
+function dessinePiste() {
+  const { L } = P;
+  boite(-600, -400, L + 1200, 550, '#0d080c');
+  g.fillStyle = '#6d5a66'; for (let i = 0; i < 70; i++) { const x = (i * 157) % (L + 500) - 250, y = -((i * 89) % 320) - 6; if (visible(x, x)) g.fillRect(x, y, 1.6, 1.6); }
+  boite(0, 2, L, 140, '#181216');
+  g.strokeStyle = '#221a20'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= L; x += 46) { g.moveTo(x, 2); g.lineTo(x, 142); } g.moveTo(0, 48); g.lineTo(L, 48); g.moveTo(0, 96); g.lineTo(L, 96); g.stroke();
+  g.fillStyle = '#ffd23f'; for (let x = 8; x < L; x += 36) g.fillRect(x, 136, 18, 3);
+  for (let x = 4, i = 0; x < L; x += 40, i++) { if (!visible(x - 8, x + 8)) continue; const on = (i - (heure * 6 | 0)) % 6 === 0; if (on) lueur('bleu', x, 4, 9); rond(x, 4, 1.8, on ? '#bff0ff' : '#2a6b80'); }
+}
+function dessineRoute() {
+  const { L, yG } = P, y = yG + 80;
+  boite(-600, y - 4, L + 1200, 4, '#2a1c22'); boite(-600, y, L + 1200, 34, '#151015'); boite(-600, y + 34, L + 1200, 300, '#0d080c');
+  g.fillStyle = '#6d5a66'; for (let x = 0; x < L; x += 34) g.fillRect(x, y + 16, 16, 2);
+  g.fillStyle = '#d8ccd0'; for (let i = 0; i < 5; i++) g.fillRect(L - 46, y + 3 + i * 6.4, 30, 3);
+  for (let i = 0; i < 2 + (L / 320 | 0); i++) {   // les taxis passent, deux sens
+    const sens = i % 2 ? -1 : 1, x = ((heure * (38 + i * 7) * sens + i * 263) % (L + 160) + L + 160) % (L + 160) - 80, yy = y + (sens > 0 ? 19 : 3);
+    if (!visible(x - 30, x + 30)) continue;
+    g.globalAlpha = .5; lueur(sens > 0 ? 'or' : 'blanc', x + 17 * sens, yy + 6, 13); g.globalAlpha = 1;
+    arrondi(x - 15, yy, 30, 12, 4, ['#ffd23f', '#ff2140', '#d8ccd0'][i % 3]); arrondi(x - 6, yy + 2, 12, 8, 2, '#1b2a44');
+  }
+}
+function dessineTerminal() {
+  const { L, H, yG } = P, bas = yG + 76;
+  arrondi(10, 156, L - 12, bas - 150, 12, '#00000080');
+  arrondi(6, 150, L - 12, bas - 150, 12, '#1a0f13');
+  g.strokeStyle = '#24151a'; g.lineWidth = 1; g.beginPath();
+  for (let x = 30; x < L - 8; x += 24) { g.moveTo(x, 152); g.lineTo(x, bas - 2); }
+  for (let y = 174; y < bas; y += 24) { g.moveTo(8, y); g.lineTo(L - 8, y); }
+  g.stroke();
+  mur(6, 150, L - 12, bas - 150, '#8a3a48', 3, 12); mur(10, 154, L - 20, bas - 158, '#3d1d25', 1, 9);
+  boite(L - 40, bas - 3, 34, 5, '#3fd0ff'); boite(L - 23, bas - 3, 1, 5, '#0d080c');   // la porte d'entrée
+}
+function plante(x, y) { if (!visible(x - 10, x + 10)) return; arrondi(x - 6, y, 12, 10, 3, '#8a3a48'); rond(x - 4, y - 3, 5, '#2f7d4f'); rond(x + 4, y - 3, 5, '#3b9a62'); rond(x, y - 8, 5, '#4fb877'); }
+
+function dessinePorte(k) {
+  const x0 = k * MODULE, ouverte = k < C.nbA, a = avions[k];
+  if (!visible(x0, x0 + MODULE)) return;
+  arrondi(x0 + 14, 160, 232, 92, 8, ouverte ? '#26131a' : '#130a0d'); mur(x0 + 14, 160, 232, 92, ouverte ? '#8a3a48' : '#33191f', 2, 8);
+  const x = x0 + 262;   // la passerelle
+  boite(x + 3, 100, 20, 80, '#00000066'); boite(x, 96, 20, 82, ouverte ? '#5c2c37' : '#22141a');
+  boite(x, 96, 2.5, 82, ouverte ? '#8a3a48' : '#33191f'); boite(x + 17.5, 96, 2.5, 82, ouverte ? '#8a3a48' : '#33191f');
+  if (!ouverte) {
+    g.strokeStyle = '#33191f'; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.roundRect(x0 + 54, 46, 256, 50, 24); g.stroke(); g.setLineDash([]);
+    mot('PORTE ' + 'ABC'[k] + ' À CONSTRUIRE', x0 + 130, 212, '#6d5a66', 12, 'center'); return;
+  }
+  g.fillStyle = '#8a3a48'; for (let y = 108; y < 174; y += 12) g.fillRect(x + 4, y, 12, 1.5);
+  const embarque = a.etat === 'porte';
+  lueur(embarque ? 'vert' : 'rouge', x + 10, 180, 11); rond(x + 10, 180, 3, embarque ? '#5ee08a' : '#ff2140');
+  mot(`PORTE ${'ABC'[k]} · salle ${salles[k].assis.length}/30`, x0 + 22, 173, '#e8d5da', 10);
+  g.fillStyle = '#4a2a33'; g.beginPath(); for (let i = 0; i < 30; i++) { const [px, py] = place(k, i); g.roundRect(px - 6, py - 6, 12, 12, 3); } g.fill();
+  g.fillStyle = '#6b3b47'; g.beginPath(); for (let i = 0; i < 30; i++) { const [px, py] = place(k, i); g.roundRect(px - 6, py - 9, 12, 3.5, 1.5); } g.fill();
+}
+/* le dessin de chaque boutique */
+const ENSEIGNES = {
+  cafe: (x, y) => { arrondi(x - 6, y - 3, 10, 9, [1, 1, 4, 4], '#fff'); mur(x + 3, y - 1, 4, 4, '#fff', 1.5, 2); g.strokeStyle = '#ffffff90'; g.lineWidth = 1.2; g.beginPath(); for (const d of [-3, 1]) { const s = Math.sin(heure * 3 + d) * 1.5; g.moveTo(x + d, y - 5); g.quadraticCurveTo(x + d + s, y - 8, x + d, y - 11); } g.stroke(); },
+  presse: (x, y) => { boite(x - 7, y - 8, 14, 15, '#f4eef0'); boite(x - 5, y - 6, 10, 3, '#ff2140'); for (let i = 0; i < 3; i++) boite(x - 5, y - 1 + i * 2.6, 10, 1.2, '#6d7890'); },
+  parfum: (x, y) => { arrondi(x - 6, y - 3, 12, 11, 4, '#ffa8c8'); boite(x - 2, y - 7, 4, 4, '#f4eef0'); boite(x - 3, y - 9, 6, 2.5, '#ffd23f'); },
+  resto: (x, y) => { rond(x, y, 8, '#f4eef0'); rond(x, y, 4.5, '#ff8a3d'); boite(x - 13, y - 8, 1.8, 16, '#d8ccd0'); boite(x + 11, y - 8, 1.8, 16, '#d8ccd0'); },
+};
+function dessineBoutiques() {
+  if (!P.boutiques) return;
+  BOUTIQUES.forEach(([id, t], i) => {
+    if (id === 'resto' && S.ville < 3) return;
+    const x = 16 + i * 84, ouvert = n(id) > 0;
+    if (!visible(x, x + 76)) return;
+    arrondi(x, 266, 76, 56, 6, ouvert ? '#3a1520' : '#190e12'); mur(x, 266, 76, 56, ouvert ? '#ff2140' : '#43222a', 1.5);
+    if (!ouvert) { mot('à ouvrir', x + 38, 298, '#6d5a66', 11, 'center'); return; }
+    for (let j = 0; j < 8; j++) { g.fillStyle = j % 2 ? '#f4eef0' : '#ff2140'; g.beginPath(); g.rect(x + 2 + j * 9, 267, 9, 8); g.arc(x + 6.5 + j * 9, 275, 4.5, 0, 3.15); g.fill(); }
+    ENSEIGNES[id](x + 38, 295);
+    mot(t, x + 38, 313, '#ffd23f', 9, 'center');
+    for (let j = 0; j < Math.min(n(id), 10); j++) boite(x + 4 + j * 7, 317, 5, 2.5, '#ffd23f');
+  });
+}
+function dessinePostes() {
+  const { yP, yG } = P;
+  for (let e = 0; e < 2; e++) {
+    const nb = e ? C.nbP : C.nbG, total = e ? P.maxP : P.maxG, y = e ? yP : yG;
+    for (let i = 0; i < total; i++) {
+      const x = (e ? portiqueX : guichetX)(i), s = postes[e][i], occupe = s?.p && !s.p.pts.length;
+      if (!visible(x - 32, x + 32)) continue;
+      if (i >= nb) { g.setLineDash([4, 4]); mur(x - 19, y - 30, 38, 40, '#43222a', 1.5); g.setLineDash([]); mot('+', x, y - 5, '#6d5a66', 18, 'center'); continue; }
+      if (e) {   // le tapis à bagages, puis l'arche
+        boite(x + 17, y - 26, 13, 52, '#2b2329'); g.fillStyle = '#4a3f46'; const d = occupe ? heure * 30 % 8 : 0; for (let k = 0; k < 6; k++) g.fillRect(x + 18, y - 26 + k * 8 + d, 11, 2);
+        if (occupe) arrondi(x + 19, y - 22 + (s.t / s.d) * 36, 9, 8, 2, s.p.c);
+        arrondi(x + 16, y - 6, 15, 13, 3, '#8d93a8'); boite(x + 20, y - 2, 7, 4, '#1b2a44');
+        arrondi(x - 19, y - 15, 7, 30, 3, '#aeb4c6'); arrondi(x + 8, y - 15, 7, 30, 3, '#aeb4c6');
+        if (occupe) { g.globalAlpha = .7; boite(x - 12, y - 10 + (heure * 42 % 20), 20, 2, '#5ee08a'); g.globalAlpha = 1; }
+        rond(x - 15.5, y - 10, 2, occupe ? '#5ee08a' : '#ff2140');
+      } else {   // le comptoir et son agent
+        rond(x, y - 30, 6.5, '#3a5a9a'); rond(x, y - 31, 4, '#f1c9a5'); boite(x - 5, y - 36, 10, 2.5, '#1b2a44');
+        arrondi(x - 21, y - 23, 42, 12, 3, '#ff2140'); boite(x - 21, y - 14, 42, 3, '#a8132b');
+        boite(x + 8, y - 27, 11, 8, '#1b2a44'); boite(x + 9.5, y - 25.5, 8, 5, occupe ? '#5ee08a' : '#3fd0ff');
+        boite(x - 23, y - 11, 3, 22, '#8d93a8'); rond(x - 21.5, y + 11, 2.5, '#ffd23f');
+        mot(String(i + 1), x - 14, y - 14, '#fff', 8, 'center');
+      }
+      if (occupe) { g.lineWidth = 3; g.strokeStyle = '#ffffff25'; g.beginPath(); g.arc(x, y, 9.5, 0, 7); g.stroke(); g.strokeStyle = '#5ee08a'; g.beginPath(); g.arc(x, y, 9.5, -1.57, -1.57 + 6.29 * Math.min(1, s.t / s.d)); g.stroke(); }
+    }
+  }
+}
+function dessineAvion(x, y, k, montes, vitesse = 0) {   // vu du dessus, nez à droite ; VIP à l'avant, en doré
+  if (!visible(x - 170, x + 170)) return;
+  g.save(); g.translate(x, y);
+  const h = 6 + vitesse * 26;   // l'ombre s'éloigne au décollage
+  g.fillStyle = '#00000070'; g.beginPath(); g.roundRect(-126 * k + h, -25 * k + h, 256 * k, 50 * k, 24); g.moveTo(-18 * k + h, -20 * k + h); g.lineTo(-42 * k + h, -66 * k + h); g.lineTo(-24 * k + h, -66 * k + h); g.lineTo(24 * k + h, -20 * k + h); g.fill();
+  g.scale(k, k);
+  if (vitesse > 0) { g.fillStyle = '#ffffff22'; for (const d of [-44, 44]) { forme('#ffffff22', [[-30, d - 4], [-30, d + 4], [-30 - 190 * vitesse, d]]); } lueur('or', -34, -44, 12 + Math.sin(heure * 40) * 3); lueur('or', -34, 44, 12 + Math.sin(heure * 40) * 3); }
+  for (const s of [-1, 1]) {
+    forme('#cfc4c9', [[-18, 20 * s], [24, 20 * s], [-24, 68 * s], [-42, 68 * s]]); forme('#9d9298', [[-18, 20 * s], [-26, 20 * s], [-46, 68 * s], [-42, 68 * s]]);
+    forme('#ff2140', [[-42, 68 * s], [-24, 68 * s], [-30, 61 * s], [-40, 61 * s]]);
+    arrondi(-30, 44 * s - 7, 34, 14, 6, '#8a7f86'); boite(0, 44 * s - 5, 3, 10, '#2b2329');
+    forme('#ff2140', [[-106, 10 * s], [-82, 10 * s], [-116, 40 * s], [-132, 40 * s]]);
+  }
+  arrondi(-128, -25, 258, 50, [12, 26, 26, 12], '#f4eef0');
+  boite(-122, 17, 226, 4, '#d5cacf'); boite(-122, -21, 226, 3, '#ffffff'); boite(-126, -2.5, 34, 5, '#ff2140');
+  forme('#1b2a44', [[108, -18], [122, -10], [124, 0], [122, 10], [108, 18], [114, 0]]); boite(115, -9, 2, 6, '#7fb4ff');
+  g.fillStyle = '#1b2a4466'; for (let i = -88; i < 90; i += 13) { g.fillRect(i, -23.5, 5, 2.5); g.fillRect(i, 21, 5, 2.5); }
+  const col = Math.ceil(C.sieges / 3), pas = 192 / col, colVip = Math.ceil(C.vip / 3), r = Math.min(4.6, pas * .42);
+  if (C.vip) { arrondi(96 - colVip * pas - 1, -21, colVip * pas + 4, 42, 5, '#3d2c08'); mur(96 - colVip * pas - 1, -21, colVip * pas + 4, 42, '#ffd23f', 1, 5); }
+  for (const [couleur, debut, fin] of [['#ffb300', 0, Math.min(montes, C.vip)], ['#ff2140', C.vip, montes], ['#ffe9a8', Math.min(montes, C.vip), C.vip], ['#c9bfc3', Math.max(montes, C.vip), C.sieges]]) {
+    g.fillStyle = couleur; g.beginPath();
+    for (let i = debut; i < fin; i++) { const cx = 96 - (i / 3 | 0) * pas - pas / 2, cy = -13 + i % 3 * 13; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 7); }
+    g.fill();
+  }
+  const clignote = heure * 1.4 % 1 < .18;
+  if (clignote) { lueur('rouge', -38, -68, 11); lueur('vert', -38, 68, 11); }
+  rond(-38, -68, 2, '#ff2140'); rond(-38, 68, 2, '#5ee08a');
+  g.restore();
+}
+/* chaque voyageur est un rond : ombre, liseré, reflet ; les VIP portent un anneau doré */
+function dessineGens() {
+  const vus = gens.filter((p) => visible(p.x - 8, p.x + 8));
+  g.fillStyle = '#00000070'; g.beginPath(); for (const p of vus) { g.moveTo(p.x + 8, p.y + 2.5); g.arc(p.x + 1.5, p.y + 2.5, 6, 0, 7); } g.fill();
+  const groupes = new Map(); for (const p of vus) (groupes.get(p.c) || groupes.set(p.c, []).get(p.c)).push(p);
+  g.strokeStyle = '#0a0507'; g.lineWidth = 1.4;
+  for (const [c, l] of groupes) { g.fillStyle = c; g.beginPath(); for (const p of l) { g.moveTo(p.x + 6, p.y); g.arc(p.x, p.y, 6, 0, 7); } g.fill(); g.stroke(); }
+  g.fillStyle = '#ffffffb0'; g.beginPath(); for (const p of vus) { g.moveTo(p.x - .2, p.y - 2.2); g.arc(p.x - 2, p.y - 2.2, 1.8, 0, 7); } g.fill();
+  for (const p of groupes.get('#ffd23f') || []) { g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, 8.5, 0, 7); g.stroke(); }
+}
+function dessine(dt) {
+  heure += dt;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d080c'; g.fillRect(0, 0, cv.width, cv.height);
+  const s = ajuste() * cam.z;
+  g.setTransform(s, 0, 0, s, cv.width / 2 - cam.x * s, cv.height / 2 - cam.y * s);
+  vu = { x0: cam.x - cv.width / 2 / s, x1: cam.x + cv.width / 2 / s };
+  const { L, yP, yG } = P;
+  dessinePiste(); dessineRoute(); dessineTerminal();
+  for (let k = 0; k < P.maxA; k++) dessinePorte(k);
+  dessineBoutiques();
+  g.fillStyle = '#ffffff0a'; g.fillRect(12, yP - 38, L - 24, 16); g.fillRect(12, yG - 55, L - 24, 16);
+  mot('CONTRÔLE DE SÛRETÉ', 18, yP - 27, '#e8d5da', 10); mot('ENREGISTREMENT', 18, yG - 43, '#e8d5da', 10); mot('ENTRÉE ▸', L - 46, yG + 61, '#7fdcff', 10, 'right');
+  plante(L - 24, 270); plante(L - 24, yP + 6); plante(L - 24, yG - 4);
+  dessinePostes();
+  for (let k = 0; k < C.nbA; k++) {
+    const a = avions[k], x = k * MODULE + 180;
+    if (a.etat === 'arrive') { g.globalAlpha = Math.min(1, a.t * 2); dessineAvion(x - 180 * (1 - a.t) ** 2, 70, 1 + (1 - a.t) * .15, 0); }
+    else if (a.etat === 'part') { g.globalAlpha = 1 - a.t ** 3; dessineAvion(x + a.t * a.t * 260, 70, 1 + a.t * .35, a.montes, a.t); }
+    else { dessineAvion(x, 70, 1, a.montes); arrondi(x + 118, 8, 44, 17, 8, '#000000b0'); mot(`${a.abord}/${C.sieges}`, x + 140, 20, '#fff', 11, 'center'); }
+    g.globalAlpha = 1;
+  }
+  dessineGens();
+  for (const t of gains) {
+    g.globalAlpha = 1 - (t.t / 1.2) ** 2; const y = t.y - t.t * 30, gros = t.v >= C.vol;
+    if (gros) lueur('or', t.x, y - 5, 44 * (1 - t.t / 2));
+    rond(t.x - (gros ? 30 : 17), y - 4, gros ? 6 : 3.5, '#ffd23f'); mot('+' + court(t.v), t.x + 4, y, '#ffe27a', gros ? 17 : 11, 'center');
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---- les menus */
+let onglet = 0, boutons = [], reco = null;
+const annonce = (texte, gros) => { $('boite-texte').textContent = texte; $('boite-gros').textContent = gros; if (!$('boite').open) $('boite').showModal(); };
+function achete(a) { const c = coutDe(a, niv(), S.ville); if (n(a[0]) >= maxi(a, S.ville) || S.argent < c) return; S.argent -= c; niv()[a[0]] = n(a[0]) + 1; }
+function menus() {
+  C = chiffres(niv(), S.eq, S.ville); reco = conseil(niv(), S.eq, S.ville); fond = autres(S.nivs, S.eq, S.ville, S.ouvertes);
+  const m = modele(niv(), S.eq, S.ville);
+  $('flux').innerHTML = m.etapes.map((r, i) => `<span class="${i === m.bloque ? 'bloque' : ''}">${ETAPES[i]}${i === m.bloque ? ' ⚠' : ''}<b>${Math.round(r * 60)}/min</b></span>`).join('');
+  $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${t}${reco && reco.a[1] === i ? ' ★' : ''}</button>`).join('');
+  boutons = [];
+  const liste = $('liste'), haut = liste.scrollTop; liste.textContent = '';
+  const ligne = (titre, detail, etat, agit, mieux) => {
+    const d = document.createElement('div'); d.className = 'ligne' + (mieux ? ' mieux' : '');
+    d.innerHTML = `<div><b>${titre}</b><small>${detail}</small></div><button type="button"></button>`;
+    const b = d.lastChild; boutons.push({ b, etat });
+    b.addEventListener('click', () => { if (!etat()[1]) return; agit(); garde(); menus(); });
+    liste.append(d);
+  };
+  if (onglet < 3) for (const a of AMELIOS.filter((x) => x[1] === onglet)) {
+    const [id, , nom, effet] = a, max = maxi(a, S.ville), plusTard = a[6].findIndex((x, v) => v > S.ville && x > max);
+    const gain = n(id) < max ? modele({ ...niv(), [id]: n(id) + 1 }, S.eq, S.ville).rev - m.rev : 0;
+    const suite = max === 0 ? `disponible à ${VILLES[plusTard].nom}` : `niv. ${n(id)}/${max} · ${effet(n(id))}${n(id) >= max ? '' : gain > m.rev * .002 ? ` · +${court(gain * 60)}/min` : ' · peu utile pour l’instant'}`;
+    ligne((reco?.a === a ? '★ ' : '') + nom, suite, () => max === 0 ? ['Fermé', false] : n(id) >= max ? [plusTard < 0 ? 'Maximum' : 'Max ici', false] : [court(coutDe(a, niv(), S.ville)), S.argent >= coutDe(a, niv(), S.ville)], () => achete(a), reco?.a === a);
+  }
+  if (onglet === 3) for (const [id, nom, effet] of EQUIPE) {
+    const prix = () => 12 * (eq(id) + 1);
+    ligne(nom, `niv. ${eq(id)}/10 · ${effet} par niveau, dans tous les aéroports`, () => eq(id) >= 10 ? ['Maximum', false] : [prix() + ' ★', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; });
+  }
+  if (onglet === 4) {
+    VILLES.forEach((v, i) => ligne(v.nom, i <= S.ouvertes ? `rapporte ${court(modele(S.nivs[i] || {}, S.eq, i).rev * 60)}/min` : v.neuf,
+      () => i === S.ville ? ['Ici', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix), S.argent >= v.prix],
+      () => { const premiere = i > S.ouvertes; if (premiere) { S.ouvertes = i; S.argent -= v.prix; } S.ville = i; vide(); visite(); if (premiere) annonce(`Nouvel aéroport. ${v.neuf} Tes autres aéroports continuent de te rapporter.`, v.nom); }));
+    ligne('Tout effacer', 'Recommencer depuis Pau', () => ['Effacer', true], () => { if (confirm('Effacer toute ta partie ?')) { efface = true; try { localStorage.removeItem(CLE); } catch (e) { /* rien à effacer */ } S = neuf(); efface = false; vide(); visite(); } });
+  }
+  liste.scrollTop = haut;
+  affiche();
+}
+$('onglets').addEventListener('click', (e) => { const o = e.target.dataset.o; if (o !== undefined) { onglet = +o; $('liste').scrollTop = 0; menus(); } });
+$('conseil').addEventListener('click', () => { if (!reco) return; onglet = reco.a[1]; menus(); $('liste').querySelector('.mieux')?.scrollIntoView({ block: 'nearest' }); });
+$('appel').addEventListener('click', () => { if (!repos) { rush = 10; repos = 90; affiche(); } });
+const met = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const duree = (s) => s < 90 ? Math.ceil(s) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : Math.ceil(s / 3600) + ' h';
+function affiche() {
+  const rev = modele(niv(), S.eq, S.ville).rev + fond;
+  met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol(s)`); met($('argent'), court(S.argent)); met($('etoiles'), '★ ' + S.etoiles); met($('debit'), court(rev * 60));
+  for (const { b, etat } of boutons) { const [t, ok] = etat(); met(b, t); b.disabled = !ok; }
+  const suivante = VILLES[S.ouvertes + 1];
+  if (reco) met($('conseil'), `★ Conseil : ${reco.a[2]} (${court(reco.cout)}${S.argent >= reco.cout ? ', achetable' : ', dans ' + duree((reco.cout - S.argent) / rev)}), remboursé en ${duree(reco.retour)}`);
+  else met($('conseil'), suivante ? `★ Tout est au maximum : économise pour ${suivante.nom} (${court(suivante.prix)})` : '★ Tout est au maximum');
+  met($('appel'), rush > 0 ? `En cours ${Math.ceil(rush)} s` : repos > 0 ? `Appel dans ${Math.ceil(repos)} s` : 'Dernier appel ×2'); $('appel').disabled = repos > 0;
+}
+
+/* ---- la boucle : tout se compte en temps écoulé */
+let der = performance.now(), menu = 0, sauve = 0, redessine = 0;
+function boucle(t) {
+  const dt = Math.min(.1, Math.max(0, (t - der) / 1000)); der = t;
+  if (film) {
+    film.t = Math.min(1, film.t + dt / 3); const k = (1 - film.t) ** 2;
+    cam = { x: P.L / 2 + (guichetX(0) + 100 - P.L / 2) * k, y: P.H / 2 + (P.yG - P.H / 2) * k, z: 1 + 2 * k }; borne();
+    if (film.t === 1) film = null;
+  }
+  avance(dt); dessine(dt);
+  if ((menu += dt) > .25) { menu = 0; affiche(); }
+  if ((redessine += dt) > 3) { redessine = 0; if (!$('liste').matches(':active')) menus(); }
+  if ((sauve += dt) > 5) { sauve = 0; garde(); }
+  requestAnimationFrame(boucle);
+}
+/* au retour : un quart des gains habituels, deux heures au plus */
+function absence() {
+  const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor((modele(niv(), S.eq, S.ville).rev + autres(S.nivs, S.eq, S.ville, S.ouvertes)) * s / 4);
+  S.vu = Date.now();
+  if (s > 60 && S.vols > 0) { S.argent += gain; annonce('Pendant ton absence, l’aéroport a encaissé', court(gain) + ' pièces'); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) garde(); else absence(); });
+addEventListener('pagehide', garde);
+vide(); taille(); toutVoir(); absence(); menus(); requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>
