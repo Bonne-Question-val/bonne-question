@@ -38,7 +38,8 @@ node tests/gribouille-essai.mjs   # Gribouille contre les robots, en validant to
 | `public/js/jeux/` | La page de chaque jeu à plusieurs. |
 | `public/js/jeux/gribouille*` | Gribouille : écrans, feuille de dessin, textes et réglages communs avec le serveur (`-commun.js`), robots de la version d'essai. |
 | `public/js/jeux/cable*`, `serveur/jeux/cable.js` | Câble rouge : la machine et la notice, les règles. Les phrases de la notice et leur sens sont dans `cable-commun.js`. La notice est tirée au hasard à chaque partie. Essais : `npm run essai-cable`. |
-| `public/jeux/` | Les jeux de NEON GAMES, repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
+| `public/jeux/` | Les jeux de NEON GAMES (sauf `zoo/`), repris par `outils/jeux.mjs`. Ne pas les modifier à la main : ils seraient écrasés à la prochaine reprise. |
+| `public/jeux/zoo/` | Le zoo de Titou, fait maison : l'équilibre (`donnees.js`), les règles (`moteur.js`), l'image (`rendu.js`), l'écran (`interface.js`). Les images `.webp` et `planches.js` sortent des modèles 3D de `outils/zoo/` : `node outils/zoo/photo.mjs`. Essais : `npm run essai-zoo` ; `node tests/zoo-joueur.mjs 90` joue 90 minutes tout seul et montre le rythme. |
 | `outils/fluidite.mjs` | Ce qui rend les jeux de NEON GAMES plus fluides, appliqué par `outils/jeux.mjs`. |
 | `ami/` | Ce que le site NEON GAMES doit ajouter pour lier un ancien pseudo. |
 

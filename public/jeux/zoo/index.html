@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<script src="../pont.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Le zoo de Titou</title>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="donnees.js"><link rel="modulepreload" href="moteur.js"><link rel="modulepreload" href="planches.js"><link rel="modulepreload" href="rendu.js"><link rel="modulepreload" href="sons.js">
+<link rel="preload" as="image" href="base.webp"><link rel="preload" as="image" href="batiments.webp"><link rel="preload" as="image" href="batiments1.webp"><link rel="preload" as="image" href="batiments2.webp"><link rel="preload" as="image" href="animaux.webp">
+</head>
+<body>
+<canvas id="zoo" aria-label="Le zoo, vu de haut"></canvas>
+<div id="attente"><p class="enseigne">Le zoo de Titou</p><p>Titou cherche les clés du portail…</p><div class="barre"><i id="avance"></i></div></div>
+<div id="hud" hidden>
+  <header>
+    <button class="niv" data-a="ouvre:mission" aria-label="Niveau et mission"><b id="niv">1</b><span class="barre"><i id="xp"></i></span></button>
+    <button class="compte" data-a="ouvre:accueil"><span id="i-piece"></span><b id="pieces">0</b></button>
+    <button class="compte" data-a="ouvre:coeurs"><span id="i-coeur"></span><b id="coeurs">0</b></button>
+    <span class="vide"></span>
+    <button class="ciel" data-a="ouvre:accueil"><b id="etoiles"></b><small id="moment"></small></button>
+    <button class="rond" data-a="ouvre:reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="mission"></div>
+  <div id="avis" role="status"></div>
+  <div id="zoom"><button class="rond" data-a="zoom:1.3" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="rond" data-a="zoom:.77" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+  <div id="titou" role="status" hidden><span id="i-titou"></span><p></p></div>
+  <nav id="outils"></nav>
+  <div id="tiroir" hidden></div>
+</div>
+<aside id="feuille" hidden><div class="titre"><h2></h2><button class="rond" data-a="ferme" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="corps"></div></aside>
+<div id="carte" role="status" hidden></div>
+<script type="module" src="interface.js"></script>
+</body>
+</html>

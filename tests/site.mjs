@@ -138,7 +138,7 @@ ok('pseudo déjà lié refusé', (await api(c, 'POST', 'lien', { pseudo: 'Gelati
   await p.context().close(); }
 
 const solo = await neuf(), dehors = []; await solo.route((u) => u.hostname !== 'localhost', (r) => { dehors.push(r.request().url()); return r.abort(); });
-for (const [id, attendu] of Object.entries({ gelee: 'Gelée', genesis: 'Laboratoire', ligne: '', slime: 'Boutique', ruban: 'Jouer', brasier: 'SOUFFLER', particules: 'Sable', nuance: 'Mémorise', appel: 'Caisse', decharge: 'Vider' })) {
+for (const [id, attendu] of Object.entries({ gelee: 'Gelée', genesis: 'Laboratoire', ligne: '', slime: 'Boutique', ruban: 'Jouer', brasier: 'SOUFFLER', particules: 'Sable', nuance: 'Mémorise', appel: 'Caisse', decharge: 'Vider', zoo: 'Récolte le foin' })) {
   await va(solo, '#borne-' + id); await solo.click('#volet a'); const f = solo.frameLocator('#ecran'); let t = ''; for (let i = 0; i < 40 && !(t && t.includes(attendu)); i++) { await dort(100); t = await f.locator('body').innerText().catch(() => '') || (id === 'ligne' && await f.locator('canvas').count() ? 'dessin' : ''); } ok('jeu solo ' + id, t.includes(attendu) && t, t.slice(0, 80)); await dort(500);
 }
 ok('jeux solo : rien ne sort, sauf les polices', dehors.every((u) => u.startsWith('https://fonts.googleapis.com/')), dehors);
