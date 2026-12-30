@@ -9,30 +9,39 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0a0507;color:#fff;font:500 14px/1.3 Saira,system-ui,sans-serif}
-#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:auto}
-h1,#ville,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
-header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:3px solid #ff2140;gap:8px}
-#ville{font-size:24px;line-height:1}
+#app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:auto}
+#ville,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+button{font-family:Saira,system-ui,sans-serif;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:3px solid #ff2140;gap:8px}
+#ville{font-size:22px;line-height:1}
 header small{display:block;color:#c9a9b0;font-size:11px}
-header b{font-size:18px;font-variant-numeric:tabular-nums}
-#scene{flex:1;min-height:0;position:relative}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-#appel{position:absolute;right:8px;bottom:8px;background:#ff2140;color:#fff;border:2px solid #fff;font:800 16px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;padding:8px 12px;cursor:pointer}
+header b{font-size:17px;font-variant-numeric:tabular-nums}
+#flux{display:flex;gap:3px;padding:3px}
+#flux span{flex:1;background:#160b0e;border:1px solid #43222a;text-align:center;font-size:10px;color:#c9a9b0;padding:2px}
+#flux b{display:block;color:#fff;font-size:12px}
+#flux span.bloque{background:#ff2140;border-color:#fff;color:#fff}
+#scene{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#zoom{position:absolute;left:6px;bottom:6px;display:flex;gap:4px}
+#zoom button{width:34px;height:34px;background:#160b0e;color:#fff;border:2px solid #6b3540;font-size:18px;font-weight:700}
+#appel{position:absolute;right:6px;bottom:6px;background:#ff2140;color:#fff;border:2px solid #fff;font:800 15px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;padding:7px 10px}
 #appel:disabled{background:#2a1a1e;border-color:#5a3a42;color:#c9a9b0;cursor:default}
+#conseil{display:block;width:100%;background:#2a1d05;color:#ffd23f;border:0;border-top:2px solid #ffd23f;padding:5px 8px;font-size:12px;font-weight:700;text-align:left}
 nav{display:flex;border-top:3px solid #ff2140}
-nav button{flex:1;background:#160b0e;color:#c9a9b0;border:0;padding:9px 2px;font:700 13px Saira,system-ui,sans-serif;cursor:pointer}
+nav button{flex:1;background:#160b0e;color:#c9a9b0;border:0;padding:8px 1px;font-size:12px;font-weight:700}
 nav button[aria-selected=true]{background:#ff2140;color:#fff}
-#liste{height:176px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px}
-.ligne{display:flex;align-items:center;gap:8px;background:#160b0e;border:1px solid #43222a;padding:6px 8px}
+#liste{height:158px;overflow-y:auto;padding:5px;display:flex;flex-direction:column;gap:5px}
+.ligne{display:flex;align-items:center;gap:8px;background:#160b0e;border:1px solid #43222a;padding:5px 8px}
+.ligne.mieux{border:2px solid #ffd23f}
 .ligne div{flex:1;min-width:0}
-.ligne small{display:block;color:#c9a9b0;font-size:12px}
-.ligne button{min-width:96px;background:#ff2140;color:#fff;border:0;padding:9px 6px;font:700 13px Saira,system-ui,sans-serif;cursor:pointer}
+.ligne small{display:block;color:#c9a9b0;font-size:11px}
+.ligne button{min-width:96px;background:#ff2140;color:#fff;border:0;padding:8px 6px;font-size:12px;font-weight:700}
 .ligne button:disabled{background:#2a1a1e;color:#8d6d74;cursor:default}
 dialog{margin:auto;max-width:300px;background:#160b0e;color:#fff;border:3px solid #ff2140;padding:18px;text-align:center}
 dialog::backdrop{background:#000b}
-dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10px 24px;font:700 14px Saira,system-ui,sans-serif}
-.gros{font-size:30px;color:#ffd23f}
-@media (min-aspect-ratio:1/1){#app{max-width:960px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto auto 1fr}header{grid-column:1/-1}#scene{grid-column:1;grid-row:2/4}nav{grid-column:2}#liste{grid-column:2;height:auto;min-height:0}nav button{font-size:12px}}
+dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10px 24px;font-weight:700;font-size:14px}
+.gros{font-size:28px;color:#ffd23f}
+@media (min-aspect-ratio:1/1){#app{max-width:1200px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto auto auto auto 1fr}header,#flux{grid-column:1/-1}#scene{grid-column:1;grid-row:3/6}#conseil,nav,#liste{grid-column:2}#liste{height:auto;min-height:0}nav button{font-size:11px}}
 </style>
 </head>
 <body>
@@ -43,114 +52,184 @@ dialog button{margin-top:12px;background:#ff2140;color:#fff;border:0;padding:10p
   <div><small>Étoiles</small><b id="etoiles"></b></div>
   <div><small>Par minute</small><b id="debit"></b></div>
 </header>
-<div id="scene"><canvas id="c" aria-label="Aéroport vu en coupe"></canvas><button id="appel"></button></div>
+<div id="flux"></div>
+<div id="scene"><canvas id="c" aria-label="Plan de l'aéroport vu du dessus"></canvas>
+<div id="zoom"><button data-z="1.4" aria-label="Zoomer">+</button><button data-z="0.7" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Voir tout l'aéroport">⤢</button></div>
+<button id="appel"></button></div>
+<button id="conseil" type="button"></button>
 <nav id="onglets"></nav>
 <div id="liste"></div>
 </div>
-<dialog id="retour"><p>Pendant ton absence, l'aéroport a encaissé</p><p class="gros" id="gain"></p><form method="dialog"><button>Encaisser</button></form></dialog>
+<dialog id="boite"><p id="boite-texte"></p><p class="gros" id="boite-gros"></p><form method="dialog"><button>Continuer</button></form></dialog>
 <script>
 (() => {
 'use strict';
-const $ = (id) => document.getElementById(id), CLE = 'dernier-appel';
+const $ = (id) => document.getElementById(id), CLE = 'dernier-appel-2';
 
-/* ---- réglages : tout l'équilibre est ici */
+/* ECO : tout l'équilibre, sans rien d'affiché */
+/* g, p, portes : guichets, portiques et avions de départ + achats possibles. x : échelle des gains et des prix. */
 const VILLES = [
-  { nom: 'Pau', prix: 0, x: 1 }, { nom: 'Ajaccio', prix: 8e3, x: 3 }, { nom: 'Marrakech', prix: 9e4, x: 9 },
-  { nom: 'Reykjavik', prix: 1e6, x: 27 }, { nom: 'Osaka', prix: 12e6, x: 81 },
+  { nom: 'Pau', prix: 0, x: 1, neuf: 'Un guichet, un portique, un avion.' },
+  { nom: 'Ajaccio', prix: 45e3, x: 4, neuf: 'Les boutiques : café, presse, parfumerie.' },
+  { nom: 'Marrakech', prix: 450e3, x: 14, neuf: 'Un grand hall : jusqu’à 6 guichets et 4 portiques.' },
+  { nom: 'Reykjavik', prix: 3.5e6, x: 45, neuf: 'Un deuxième avion et un restaurant.' },
+  { nom: 'Osaka', prix: 22e6, x: 140, neuf: 'Trois avions, 8 guichets, 6 portiques.' },
 ];
-/* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal */
+/* id, onglet, nom, effet, coût de départ, hausse du coût, niveau maximal dans chacune des cinq villes */
 const AMELIOS = [
-  ['guichets', 0, 'Nouveau guichet', (n) => `${1 + n} guichet(s)`, 120, 5, 3],
-  ['vGuichet', 0, 'Tampons rapides', (n) => `guichets +${n * 12} %`, 25, 1.22, 25],
-  ['portiques', 0, 'Nouveau portique', (n) => `${1 + n} portique(s)`, 200, 6, 2],
-  ['vPortique', 0, 'Scanner neuf', (n) => `contrôle +${n * 12} %`, 30, 1.22, 25],
-  ['affluence', 0, 'Publicité', (n) => `voyageurs +${n * 10} %`, 40, 1.24, 25],
-  ['sieges', 1, 'Plus de sièges', (n) => `${12 + n * 3} places`, 90, 1.45, 12],
-  ['billet', 1, 'Prix du billet', (n) => `billet +${n * 20} %`, 50, 1.21, 60],
-  ['vPorte', 1, 'Passerelle large', (n) => `embarquement +${n * 12} %`, 35, 1.22, 25],
-  ['cafe', 2, 'Café', (n) => `${n * 1} pièce(s) par voyageur`, 150, 1.4, 20],
-  ['presse', 2, 'Kiosque à journaux', (n) => `${n * 2} pièces par voyageur`, 900, 1.42, 20],
-  ['parfum', 2, 'Parfumerie', (n) => `${n * 5} pièces par voyageur`, 5000, 1.45, 20],
+  ['guichets', 0, 'Nouveau guichet', (n) => `${1 + n} guichet(s)`, 400, 3, [1, 1, 5, 5, 7]],
+  ['vGuichet', 0, 'Tampons rapides', (n) => `guichets +${n * 10} %`, 50, 1.25, [8, 10, 16, 20, 22]],
+  ['portiques', 0, 'Nouveau portique', (n) => `${1 + n} portique(s)`, 800, 3, [0, 0, 3, 3, 5]],
+  ['vPortique', 0, 'Scanner neuf', (n) => `contrôle +${n * 10} %`, 55, 1.25, [8, 10, 16, 20, 22]],
+  ['affluence', 0, 'Publicité', (n) => `voyageurs +${n * 10} %`, 60, 1.27, [8, 10, 18, 24, 30]],
+  ['portes', 1, 'Nouvelle porte et son avion', (n) => `${1 + n} avion(s)`, 7000, 5, [0, 0, 0, 1, 2]],
+  ['sieges', 1, 'Plus de sièges', (n) => `${12 + n * 3} places`, 220, 1.6, [4, 6, 10, 12, 12]],
+  ['vip', 1, 'Sièges VIP à l’avant', (n) => `${n * 2} VIP, billet ×4`, 350, 2, [2, 3, 4, 5, 6]],
+  ['billet', 1, 'Prix du billet', (n) => `billet +${n * 15} %`, 70, 1.26, [12, 16, 22, 26, 30]],
+  ['vPorte', 1, 'Passerelle large', (n) => `embarquement +${n * 12} %`, 60, 1.27, [6, 8, 14, 16, 18]],
+  ['cafe', 2, 'Café', (n) => `+${n * .5} par voyageur`, 350, 1.42, [0, 8, 10, 12, 15]],
+  ['presse', 2, 'Kiosque à journaux', (n) => `+${n} par voyageur`, 1100, 1.44, [0, 6, 8, 11, 13]],
+  ['parfum', 2, 'Parfumerie', (n) => `+${n * 2} par voyageur`, 2800, 1.46, [0, 4, 6, 9, 11]],
+  ['resto', 2, 'Restaurant', (n) => `+${n * 4} par voyageur`, 8000, 1.48, [0, 0, 0, 8, 11]],
 ];
 const EQUIPE = [
-  ['chef', 'Nadia, cheffe de cabine', 'embarquement +10 %'], ['pilote', 'Commandant Arrieta', 'billets +10 %'],
-  ['piste', 'Léon, agent de piste', 'avions +15 % plus rapides'], ['barista', 'Inès, barista', 'commerces +20 %'],
+  ['chef', 'Nadia, cheffe de cabine', 'embarquement +5 %'], ['pilote', 'Commandant Arrieta', 'billets +5 %'],
+  ['piste', 'Léon, agent de piste', 'avions +8 % plus rapides'], ['barista', 'Inès, barista', 'boutiques +10 %'],
 ];
-const ONGLETS = ['Hall', 'Avion', 'Commerces', 'Équipage', 'Voyages'];
+/* les chiffres d'un aéroport, pour des niveaux N, une équipe E et une ville v */
+function chiffres(N, E, v) {
+  const n = (id) => N[id] || 0, e = (id) => E[id] || 0, x = VILLES[v].x;
+  const c = {
+    nbG: 1 + n('guichets'), nbP: 1 + n('portiques'), nbA: 1 + n('portes'),
+    durG: 2.4 / (1 + n('vGuichet') * .1), durP: 2.8 / (1 + n('vPortique') * .1),
+    arrivee: 2.3 / (1 + n('affluence') * .1) / [1, 1, 1.3, 1.8, 2.6][v],
+    sieges: 12 + n('sieges') * 3, vip: n('vip') * 2,
+    billet: 5 * (1 + n('billet') * .15) * (1 + e('pilote') * .05) * x, frais: 2 * x,
+    boutique: (n('cafe') * .5 + n('presse') + n('parfum') * 2 + n('resto') * 4) * (1 + e('barista') * .1) * x,
+    porte: .8 / (1 + n('vPorte') * .12) / (1 + e('chef') * .05),
+    vAvion: 1 + e('piste') * .08,
+  };
+  c.vip = Math.min(c.vip, c.sieges);
+  c.vol = (c.sieges + c.vip * 3) * c.billet;
+  return c;
+}
+/* voyageurs par seconde que laisse passer chaque étape, puis ce que ça rapporte. L'étape la plus lente commande. */
+function modele(N, E, v) {
+  const c = chiffres(N, E, v);
+  const etapes = [1 / c.arrivee, c.nbG / (c.durG + .2 + v * .12), c.nbP / (c.durP + .2 + v * .1), c.nbA * c.sieges / (c.sieges * Math.max(c.porte, .05) + 2 + 4.6 / c.vAvion)];
+  const flux = etapes.reduce((s, r) => s + r ** -8, 0) ** -.125;   // un minimum adouci : deux étapes à égalité comptent toutes les deux
+  return { etapes, bloque: etapes.indexOf(Math.min(...etapes)), rev: flux * (c.frais + c.vol / c.sieges + c.boutique) };
+}
+const maxi = (a, v) => a[6][v];
+const coutDe = (a, N, v) => Math.round(a[4] * a[5] ** (N[a[0]] || 0) * VILLES[v].x);
+/* l'achat le plus vite remboursé */
+function conseil(N, E, v) {
+  const base = modele(N, E, v).rev; let mieux = null;
+  for (const a of AMELIOS) {
+    const n = N[a[0]] || 0; if (n >= maxi(a, v)) continue;
+    const gain = modele({ ...N, [a[0]]: n + 1 }, E, v).rev - base, cout = coutDe(a, N, v), retour = cout / Math.max(gain, 1e-9);
+    if (gain > 0 && (!mieux || retour < mieux.retour)) mieux = { a, gain, cout, retour };
+  }
+  return mieux;
+}
+/* FIN ECO */
 
-/* ---- sauvegarde */
-const neuf = () => ({ argent: 0, etoiles: 0, ville: 0, ouvertes: 0, niv: {}, eq: {}, vols: 0, debit: 0, vu: Date.now() });
+const ONGLETS = ['Hall', 'Avion', 'Boutiques', 'Équipage', 'Voyages'];
+const ETAPES = ['Entrée', 'Guichets', 'Contrôle', 'Avions'];
+const BOUTIQUES = [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUMS'], ['resto', 'RESTO']];
+
+/* ---- sauvegarde : les améliorations restent dans leur aéroport */
+const neuf = () => ({ argent: 0, etoiles: 0, ville: 0, ouvertes: 0, nivs: [{}, {}, {}, {}, {}], eq: {}, vols: 0, vu: Date.now() });
 let S = neuf();
 try { const d = JSON.parse(localStorage.getItem(CLE)); if (d && typeof d === 'object') for (const k in S) if (typeof d[k] === typeof S[k] && d[k] !== null) S[k] = d[k]; } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 S.ville = Math.min(Math.max(S.ville | 0, 0), VILLES.length - 1);
 let efface = false;
 const garde = () => { if (efface) return; S.vu = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) { /* stockage fermé */ } };
+const niv = () => S.nivs[S.ville] || (S.nivs[S.ville] = {});
+const n = (id) => niv()[id] || 0, eq = (id) => S.eq[id] || 0;
+const court = (v) => { for (const [s, u] of [[1e9, ' Md'], [1e6, ' M'], [1e3, ' k']]) if (v >= s) return (v / s).toFixed(v < s * 100 ? 1 : 0).replace('.', ',') + u; return String(Math.floor(v)); };
 
-const n = (id) => S.niv[id] || 0, eq = (id) => S.eq[id] || 0, X = () => VILLES[S.ville].x;
-const court = (v) => { v = Math.floor(v); for (const [s, u] of [[1e9, ' Md'], [1e6, ' M'], [1e3, ' k']]) if (v >= s) return (v / s).toFixed(v < s * 100 ? 1 : 0).replace('.', ',') + u; return String(v); };
-const sieges = () => 12 + n('sieges') * 3;
-const billet = () => 4 * (1 + n('billet') * .2) * (1 + eq('pilote') * .1) * X();
-const commerce = () => (n('cafe') + n('presse') * 2 + n('parfum') * 5) * (1 + eq('barista') * .2) * X();
+/* ---- le plan : il grandit avec la ville */
+const MODULE = 340;   // largeur d'une porte : piste, salle et passerelle
+let P;
+function plan() {
+  const v = S.ville, maxG = 1 + AMELIOS[0][6][v], maxP = 1 + AMELIOS[2][6][v], maxA = 1 + AMELIOS[5][6][v];
+  const L = Math.max(360, maxA * MODULE, maxG * 62 + 230), boutiques = v >= 1 ? 84 : 0;
+  const yP = 310 + boutiques, yG = yP + 90 + (v >= 2 ? 30 : 0);
+  P = { L, H: yG + 74, maxG, maxP, maxA, boutiques, yP, yG, qx: maxG * 62 + 34 };
+}
+const guichetX = (i) => 46 + i * 62, portiqueX = (i) => 56 + i * 64;
+const attente = [(i) => [P.qx + i * 12, P.yG + 40], (i) => [P.qx + i % 10 * 11, P.yP + 34 + (i / 10 | 0) * 11]];
+const place = (k, i) => [k * MODULE + 32 + i % 15 * 14, 190 + (i / 15 | 0) * 24];
 
 /* ---- la partie */
-const L = 360, H = 480;   // plan vu du dessus : piste en haut, puis salle, contrôle, guichets et entrée
-let gens = [], postes = [[], []], file = [[], []], salle = [], avion = { etat: 'arrive', t: 0, abord: 0, montes: 0 };
-let arrivee = 0, porte = 0, rush = 0, repos = 0, gains = [], recents = [], temps = 0;
-
-function encaisse(v, x, y) { S.argent += v; recents.push([temps, v]); gains.push({ v, x, y, t: 0 }); if (gains.length > 24) gains.shift(); }
+let C, gens, postes, file, salles, avions, arrivee = 0, rush = 0, repos = 0, gains = [];
+const avionNeuf = () => ({ etat: 'arrive', t: 0, abord: 0, montes: 0, attente: 0 });
+function vide() { gens = []; postes = [[], []]; file = [[], []]; salles = [0, 1, 2].map(() => ({ assis: [], prevus: 0 })); avions = [0, 1, 2].map(avionNeuf); gains = []; arrivee = 0; rush = 0; plan(); }
+function montre(v, x, y) { gains.push({ v, x, y, t: 0 }); if (gains.length > 30) gains.shift(); }
 /* un voyageur marche de point en point, puis fait « fin » */
-function va(p, pts, fin) { p.pts = pts; p.fin = fin; p.libre = false; }
-const HABITS = ['#ff5470', '#ffd23f', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d'];
+function va(p, pts, fin, vite = 120) { p.pts = pts; p.fin = fin; p.v = vite; }
+const HABITS = ['#ff5470', '#3fd0ff', '#b98cff', '#5ee08a', '#ff8a3d', '#f4eef0'];
 function nouveau() {
-  const p = { x: 366, y: 436, c: HABITS[Math.random() * HABITS.length | 0], pts: [], fin: null, libre: true };
+  const p = { x: P.L + 6, y: P.yG + 40, c: HABITS[Math.random() * HABITS.length | 0], pts: [] };
   gens.push(p); file[0].push(p);
 }
-const posteX = [(i) => 70 + i * 62, (i) => 210 - i * 66], posteY = [398, 312];
-const attente = [(i) => [248 + i * 12, 436], (i) => [272 + i % 7 * 11, 348 + (i / 7 | 0) * 11]];
-const place = (i) => [32 + i % 15 * 14, 190 + (i / 15 | 0) * 24];
+/* la porte la moins remplie, s'il reste une place assise */
+function porteLibre() { let k = -1; for (let i = 0; i < C.nbA; i++) if (salles[i].prevus < 30 && (k < 0 || salles[i].prevus < salles[k].prevus)) k = i; return k; }
 function etage(e, dt) {   // e = 0 : guichets ; e = 1 : portiques
-  const nb = 1 + n(e ? 'portiques' : 'guichets'), duree = (e ? 2.1 : 1.8) / (1 + n(e ? 'vPortique' : 'vGuichet') * .12);
+  const nb = e ? C.nbP : C.nbG, duree = e ? C.durP : C.durG, y = e ? P.yP : P.yG, px = e ? portiqueX : guichetX;
   for (let i = 0; i < nb; i++) {
-    let s = postes[e][i] || (postes[e][i] = { p: null, t: 0, d: duree });
+    const s = postes[e][i] || (postes[e][i] = { p: null, t: 0, d: duree });
     if (!s.p) {
-      if (file[e].length && !file[e][0].pts.length && !(e === 1 && salle.length >= 30) && !(e === 0 && file[1].length >= 21)) { s.p = file[e].shift(); s.t = 0; va(s.p, [[posteX[e](i), posteY[e] + 20], [posteX[e](i), posteY[e]]]); }
+      const q = file[e][0];
+      if (q && !q.pts.length && !(e === 0 && file[1].length >= 20) && !(e === 1 && porteLibre() < 0)) {
+        s.p = file[e].shift(); s.t = 0; if (e) { s.p.porte = porteLibre(); salles[s.p.porte].prevus++; }
+        va(s.p, [[px(i), y + 20], [px(i), y]], null, 320);
+      }
       continue;
     }
     if (s.p.pts.length) continue;
     s.d = duree; s.t += dt;
     if (s.t < duree) continue;
     const p = s.p; s.p = null;
-    if (!e) { encaisse(2 * X(), posteX[0](i), 370); va(p, [[posteX[0](i), 364], [262, 364], [272, 350]], () => file[1].push(p)); }
-    else va(p, [[posteX[1](i), 268], [24, 268], [24, 236]], () => { salle.push(p); if (commerce()) encaisse(commerce(), 319, 286); });
+    if (!e) { S.argent += C.frais; montre(C.frais, px(i), y - 28); va(p, [[px(i), y - 36], [P.qx - 6, y - 36], attente[1](0)], null, 200); file[1].push(p); }
+    else {
+      const k = p.porte, x0 = k * MODULE;
+      va(p, [[px(i), P.yP - 40], [x0 + 24, P.yP - 40], [x0 + 24, 236]], () => {
+        salles[k].assis.push(p);
+        if (C.boutique) { S.argent += C.boutique; montre(C.boutique, x0 + 130, 262); }
+      }, 200);
+    }
   }
   file[e].forEach((p, i) => {   // on avance dans la queue
     if (p.pts.length) return;
-    const [x, y] = attente[e](i);
-    if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]);
+    const [x, yq] = attente[e](i);
+    if (Math.abs(p.x - x) > 1 || Math.abs(p.y - yq) > 1) va(p, [[x, yq]]);
   });
 }
 function avance(dt) {
-  temps += dt;
-  const v = rush > 0 ? 2 : 1, d = dt * v;
+  C = chiffres(niv(), S.eq, S.ville);
+  const d = dt * (rush > 0 ? 2 : 1);
   rush = Math.max(0, rush - dt); repos = Math.max(0, repos - dt);
   arrivee -= d;
-  if (arrivee <= 0 && file[0].length < 9) { nouveau(); arrivee = 1.7 / (1 + n('affluence') * .1); }
+  if (arrivee <= 0 && file[0].length < 9) { nouveau(); arrivee = C.arrivee; }
   etage(0, d); etage(1, d);
-  salle.forEach((p, i) => { if (p.pts.length) return; const [x, y] = place(i); if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
-  const vAvion = 1 + eq('piste') * .15;
-  if (avion.etat === 'arrive') { avion.t += d * vAvion / 2.2; if (avion.t >= 1) avion = { etat: 'porte', t: 0, abord: 0, montes: 0 }; }
-  else if (avion.etat === 'porte') {
-    porte -= d;
-    if (porte <= 0 && salle.length && avion.abord < sieges() && !salle[0].pts.length) {
-      const p = salle.shift(); avion.abord++; porte = .55 / (1 + n('vPorte') * .12) / (1 + eq('chef') * .1);
-      va(p, [[262, p.y], [262, 98]], () => { avion.montes++; gens.splice(gens.indexOf(p), 1); });
-    }
-    if (avion.montes >= sieges()) { avion.etat = 'part'; avion.t = 0; encaisse(sieges() * billet(), 180, 80); S.vols++; S.etoiles++; }
-  } else { avion.t += d * vAvion / 2.4; if (avion.t >= 1) avion = { etat: 'arrive', t: 0, abord: 0, montes: 0 }; }
-  const pas = 120 * d;
+  for (let k = 0; k < C.nbA; k++) {
+    const salle = salles[k], a = avions[k];
+    salle.assis.forEach((p, i) => { if (p.pts.length) return; const [x, y] = place(k, i); if (Math.abs(p.x - x) > 1 || Math.abs(p.y - y) > 1) va(p, [[x, y]]); });
+    if (a.etat === 'arrive') { a.t += d * C.vAvion / 2.2; if (a.t >= 1) { a.etat = 'porte'; a.t = 0; } }
+    else if (a.etat === 'porte') {
+      a.attente -= d;
+      const p = salle.assis[0];
+      if (a.attente <= 0 && p && a.abord < C.sieges && !p.pts.length) {
+        salle.assis.shift(); salle.prevus--; if (a.abord < C.vip) p.c = '#ffd23f'; a.abord++; a.attente = C.porte;
+        va(p, [[k * MODULE + 272, p.y], [k * MODULE + 272, 98]], () => { a.montes++; gens.splice(gens.indexOf(p), 1); }, 200);
+      }
+      if (a.montes >= C.sieges) { a.etat = 'part'; a.t = 0; S.argent += C.vol; montre(C.vol, k * MODULE + 180, 80); S.vols++; S.etoiles++; }
+    } else { a.t += d * C.vAvion / 2.4; if (a.t >= 1) avions[k] = avionNeuf(); }
+  }
   for (const p of gens) {
-    if (!p.pts.length) continue;
-    let reste = pas;
+    let reste = p.v * d;
     while (p.pts.length && reste > 0) {
       const [x, y] = p.pts[0], dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy);
       if (l <= reste) { p.x = x; p.y = y; reste -= l; p.pts.shift(); } else { p.x += dx / l * reste; p.y += dy / l * reste; reste = 0; }
@@ -161,134 +240,189 @@ function avance(dt) {
   gains = gains.filter((g) => g.t < 1.2);
 }
 
-/* ---- dessin */
+/* ---- la caméra : z = 1 montre tout l'aéroport */
 const cv = $('c'), g = cv.getContext('2d');
-let echelle = 1, ox = 0, oy = 0, finesse = 1;
-function taille() {
-  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2) * finesse;
-  cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
-  echelle = Math.min(cv.width / L, cv.height / H); ox = (cv.width - L * echelle) / 2; oy = (cv.height - H * echelle) / 2;
+let finesse = 1, dense = 1, cam = { x: 0, y: 0, z: 1 }, film = null;
+const ajuste = () => Math.min(cv.width / P.L, cv.height / P.H);
+function borne() {
+  cam.z = Math.min(Math.max(cam.z, 1), Math.max(2.5, 1.6 / (ajuste() / dense)));
+  const s = ajuste() * cam.z;
+  for (const [a, t, vue] of [['x', P.L, cv.width / s], ['y', P.H, cv.height / s]]) cam[a] = vue >= t ? t / 2 : Math.min(Math.max(cam[a], vue / 2), t - vue / 2);
 }
+const toutVoir = () => { cam = { x: P.L / 2, y: P.H / 2, z: 1 }; borne(); };
+function taille() {
+  const r = cv.getBoundingClientRect(); dense = Math.min(devicePixelRatio || 1, 2) * finesse;
+  cv.width = Math.max(1, r.width * dense); cv.height = Math.max(1, r.height * dense); borne();
+}
+const ecran = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; };
+const monde = ([x, y]) => { const s = ajuste() * cam.z; return [(x - cv.width / 2) / s + cam.x, (y - cv.height / 2) / s + cam.y]; };
+/* zoome sans que le point sous le doigt bouge */
+function zoome(facteur, point = [cv.width / 2, cv.height / 2]) {
+  film = null; const avant = monde(point); cam.z *= facteur; borne();
+  const apres = monde(point); cam.x += avant[0] - apres[0]; cam.y += avant[1] - apres[1]; borne();
+}
+const doigts = new Map(); let chemin = 0;
+cv.addEventListener('pointerdown', (ev) => { cv.setPointerCapture(ev.pointerId); if (!doigts.size) chemin = 0; doigts.set(ev.pointerId, ecran(ev)); film = null; });
+cv.addEventListener('pointermove', (ev) => {
+  const avant = doigts.get(ev.pointerId); if (!avant) return;
+  const ici = ecran(ev), autre = [...doigts].find(([id]) => id !== ev.pointerId)?.[1];
+  doigts.set(ev.pointerId, ici); chemin += Math.hypot(ici[0] - avant[0], ici[1] - avant[1]);
+  const s = ajuste() * cam.z, part = autre ? .5 : 1;
+  cam.x -= (ici[0] - avant[0]) * part / s; cam.y -= (ici[1] - avant[1]) * part / s; borne();
+  if (autre) { chemin += 99; const d0 = Math.hypot(avant[0] - autre[0], avant[1] - autre[1]); if (d0 > 10) zoome(Math.hypot(ici[0] - autre[0], ici[1] - autre[1]) / d0, [(ici[0] + autre[0]) / 2, (ici[1] + autre[1]) / 2]); }
+});
+/* un appui sans glisser sur un poste le fait aller plus vite */
+cv.addEventListener('pointerup', (ev) => {
+  doigts.delete(ev.pointerId); if (doigts.size || chemin > 8 * dense) return;
+  const [x, y] = monde(ecran(ev));
+  for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - (e ? portiqueX : guichetX)(i)) < 28 && Math.abs(y - (e ? P.yP : P.yG)) < 32) s.t += .3; });
+});
+cv.addEventListener('pointercancel', (ev) => doigts.delete(ev.pointerId));
+cv.addEventListener('wheel', (ev) => { ev.preventDefault(); zoome(Math.exp(-ev.deltaY * .0015), ecran(ev)); }, { passive: false });
+$('zoom').addEventListener('click', (ev) => { const z = ev.target.dataset.z; if (z === undefined) return; if (+z) zoome(+z); else { film = null; toutVoir(); } });
 new ResizeObserver(taille).observe(cv);
 window.bqFinesse?.((k) => { finesse = k; taille(); });
+/* à l'arrivée dans un aéroport : on part de près, puis on recule pour le découvrir */
+function visite() { toutVoir(); film = { t: 0 }; }
+
+/* ---- dessin */
 const boite = (x, y, l, h, c) => { g.fillStyle = c; g.fillRect(x, y, l, h); };
 const mot = (t, x, y, c = '#c9a9b0', s = 11, a = 'left') => { g.fillStyle = c; g.font = `700 ${s}px Saira,system-ui,sans-serif`; g.textAlign = a; g.fillText(t, x, y); };
 const forme = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); };
 const rond = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-const mur = (x, y, l, h) => { g.strokeStyle = '#6b3540'; g.lineWidth = 2; g.strokeRect(x, y, l, h); };
-
-function dessineAvion(x, y, k) {   // vu du dessus, nez à droite
+const mur = (x, y, l, h, c = '#6b3540') => { g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(x, y, l, h); };
+function dessineAvion(x, y, k, montes) {   // vu du dessus, nez à droite ; VIP à l'avant, en doré
   g.save(); g.translate(x, y); g.scale(k, k);
   forme('#b9aeb3', [[-18, -20], [24, -20], [-24, -66], [-42, -66]]); forme('#b9aeb3', [[-18, 20], [24, 20], [-24, 66], [-42, 66]]);
   forme('#ff2140', [[-106, -10], [-84, -10], [-116, -40], [-130, -40]]); forme('#ff2140', [[-106, 10], [-84, 10], [-116, 40], [-130, 40]]);
   g.fillStyle = '#f4eef0'; g.beginPath(); g.roundRect(-126, -25, 256, 50, [10, 26, 26, 10]); g.fill();
   forme('#1b2a44', [[112, -16], [122, -9], [122, 9], [112, 16]]);
-  const places = sieges(), col = Math.ceil(places / 3), pas = 190 / col;   // chaque rond est un siège occupé
-  for (let i = 0; i < places; i++) rond(-96 + (col - 1 - (i / 3 | 0)) * pas + pas / 2, -14 + i % 3 * 14, Math.min(4.5, pas * .38), i < avion.montes ? '#ff2140' : '#c9bfc3');
+  const col = Math.ceil(C.sieges / 3), pas = 192 / col, colVip = Math.ceil(C.vip / 3);
+  if (C.vip) { boite(96 - colVip * pas, -22, colVip * pas + 3, 44, '#5a4310'); }
+  for (let i = 0; i < C.sieges; i++) rond(96 - (i / 3 | 0) * pas - pas / 2, -14 + i % 3 * 14, Math.min(4.5, pas * .4), i < montes ? (i < C.vip ? '#ffb300' : '#ff2140') : (i < C.vip ? '#ffe9a8' : '#c9bfc3'));
   g.restore();
 }
 function dessine() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a0507'; g.fillRect(0, 0, cv.width, cv.height);
-  g.setTransform(echelle, 0, 0, echelle, ox, oy);
+  const s = ajuste() * cam.z;
+  g.setTransform(s, 0, 0, s, cv.width / 2 - cam.x * s, cv.height / 2 - cam.y * s);
+  const { L, H, yP, yG } = P;
   boite(0, 4, L, 140, '#130a0d'); for (let x = 8; x < L; x += 36) boite(x, 136, 18, 3, '#ffd23f');
-  boite(6, 150, L - 12, 304, '#160b0e'); mur(6, 150, L - 12, 304);
-  boite(14, 160, 232, 92, '#1f1015'); mur(14, 160, 232, 92); mot(`SALLE ${salle.length}/30`, 20, 173);
-  for (let i = 0; i < 30; i++) { const [x, y] = place(i); boite(x - 6, y - 6, 12, 12, '#3a2229'); }
-  boite(14, 278, 232, 2, '#6b3540'); boite(56, 376, 192, 2, '#6b3540');
-  mot('CONTRÔLE', 20, 294); mot('GUICHETS', 14, 444); mot('ENTRÉE →', 344, 450, '#c9a9b0', 10, 'right');
-  [['cafe', 'CAFÉ'], ['presse', 'PRESSE'], ['parfum', 'PARFUM']].forEach(([id, t], i) => {
-    const y = 160 + i * 32, ouvert = n(id) > 0;
-    boite(290, y, 58, 27, ouvert ? '#5a1622' : '#22141a'); mot(ouvert ? t : '· · ·', 319, y + 17, ouvert ? '#ffd23f' : '#6d5a66', 10, 'center');
+  boite(6, 150, L - 12, H - 156, '#160b0e'); mur(6, 150, L - 12, H - 156);
+  for (let k = 0; k < P.maxA; k++) {
+    const x0 = k * MODULE, ouverte = k < C.nbA;
+    boite(x0 + 14, 160, 232, 92, ouverte ? '#1f1015' : '#100809'); mur(x0 + 14, 160, 232, 92, ouverte ? '#6b3540' : '#33191f');
+    boite(x0 + 262, 96, 20, 82, ouverte ? '#43222a' : '#22141a');
+    if (!ouverte) { mot('PORTE ' + 'ABC'[k] + ' À CONSTRUIRE', x0 + 130, 212, '#6d5a66', 12, 'center'); continue; }
+    mot(`PORTE ${'ABC'[k]} · salle ${salles[k].assis.length}/30`, x0 + 20, 173);
+    for (let i = 0; i < 30; i++) { const [x, y] = place(k, i); boite(x - 6, y - 6, 12, 12, '#3a2229'); }
+  }
+  if (P.boutiques) BOUTIQUES.forEach(([id, t], i) => {
+    if (id === 'resto' && S.ville < 3) return;
+    const x = 16 + i * 84, ouvert = n(id) > 0;
+    boite(x, 270, 76, 50, ouvert ? '#5a1622' : '#22141a'); mur(x, 270, 76, 50, ouvert ? '#ff2140' : '#43222a');
+    mot(ouvert ? t : 'à ouvrir', x + 38, 299, ouvert ? '#ffd23f' : '#6d5a66', 11, 'center');
+    for (let j = 0; j < Math.min(n(id), 10); j++) boite(x + 6 + j * 7, 309, 4, 5, '#ffd23f');
   });
-  boite(252, 96, 20, 82, '#43222a'); mot('PORTE', 270, 192, '#fff', 10, 'center');
+  mot('CONTRÔLE', 16, yP - 26); mot('GUICHETS', 16, yG + 46); mot('ENTRÉE →', L - 16, yG + 62, '#c9a9b0', 10, 'right');
   for (let e = 0; e < 2; e++) {
-    const nb = 1 + n(e ? 'portiques' : 'guichets');
-    for (let i = 0; i < nb; i++) {
-      const x = posteX[e](i), y = posteY[e], s = postes[e][i];
-      if (e) { boite(x - 17, y - 14, 6, 28, '#8d93a8'); boite(x + 11, y - 14, 6, 28, '#8d93a8'); boite(x + 20, y - 18, 10, 36, '#43222a'); }
+    const nb = e ? C.nbP : C.nbG, total = e ? P.maxP : P.maxG, y = e ? yP : yG;
+    for (let i = 0; i < total; i++) {
+      const x = (e ? portiqueX : guichetX)(i), s = postes[e][i];
+      if (i >= nb) { mur(x - 17, y - 22, 34, 30, '#33191f'); mot('+', x, y - 2, '#6d5a66', 16, 'center'); continue; }
+      if (e) { boite(x - 17, y - 14, 6, 28, '#8d93a8'); boite(x + 11, y - 14, 6, 28, '#8d93a8'); boite(x + 20, y - 18, 8, 36, '#43222a'); }
       else { boite(x - 18, y - 19, 36, 9, '#ff2140'); rond(x, y - 26, 6, '#8d93a8'); }
       if (s?.p && !s.p.pts.length) { g.strokeStyle = '#5ee08a'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 9, -1.57, -1.57 + 6.29 * Math.min(1, s.t / s.d)); g.stroke(); }
     }
   }
-  const a = avion.t;
-  if (avion.etat === 'arrive') dessineAvion(-140 + 320 * (1 - (1 - a) * (1 - a)), 70, 1);
-  else if (avion.etat === 'part') dessineAvion(180 + a * a * 340, 70, 1 + a * .25);
-  else { dessineAvion(180, 70, 1); mot(`${avion.abord}/${sieges()}`, 345, 20, '#fff', 13, 'right'); }
+  for (let k = 0; k < C.nbA; k++) {
+    const a = avions[k], x = k * MODULE + 180;
+    if (a.etat === 'arrive') { g.globalAlpha = a.t; dessineAvion(x - 120 * (1 - a.t) ** 2, 70, 1, 0); }
+    else if (a.etat === 'part') { g.globalAlpha = 1 - a.t; dessineAvion(x + a.t * a.t * 220, 70, 1 + a.t * .3, a.montes); }
+    else { dessineAvion(x, 70, 1, a.montes); mot(`${a.abord}/${C.sieges}`, x + 160, 20, '#fff', 13, 'right'); }
+    g.globalAlpha = 1;
+  }
   for (const p of gens) rond(p.x, p.y, 5.5, p.c);
   for (const t of gains) { g.globalAlpha = 1 - t.t / 1.2; mot('+' + court(t.v), t.x, t.y - t.t * 26, '#ffd23f', 13, 'center'); }
   g.globalAlpha = 1;
-  if (rush > 0) mot('DERNIER APPEL ×2', 8, 470, '#ff2140', 15); else mot('Touche un poste pour le presser', 8, 470, '#6d5a66', 10);
 }
-/* un doigt sur un poste le fait aller plus vite */
-cv.addEventListener('pointerdown', (ev) => {
-  const r = cv.getBoundingClientRect(), k = cv.width / r.width;
-  const x = ((ev.clientX - r.left) * k - ox) / echelle, y = ((ev.clientY - r.top) * k - oy) / echelle;
-  for (let e = 0; e < 2; e++) postes[e].forEach((s, i) => { if (s.p && !s.p.pts.length && Math.abs(x - posteX[e](i)) < 24 && Math.abs(y - posteY[e]) < 32) s.t += .35; });
-});
 
 /* ---- les menus */
-let onglet = 0, boutons = [];
-const coutAm = (a) => Math.round(a[4] * a[5] ** n(a[0]) * Math.max(1, X() * .8));
+let onglet = 0, boutons = [], reco = null;
+const annonce = (texte, gros) => { $('boite-texte').textContent = texte; $('boite-gros').textContent = gros; if (!$('boite').open) $('boite').showModal(); };
+function achete(a) { const c = coutDe(a, niv(), S.ville); if (n(a[0]) >= maxi(a, S.ville) || S.argent < c) return; S.argent -= c; niv()[a[0]] = n(a[0]) + 1; }
 function menus() {
-  $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${t}</button>`).join('');
+  C = chiffres(niv(), S.eq, S.ville); reco = conseil(niv(), S.eq, S.ville);
+  const m = modele(niv(), S.eq, S.ville);
+  $('flux').innerHTML = m.etapes.map((r, i) => `<span class="${i === m.bloque ? 'bloque' : ''}">${ETAPES[i]}${i === m.bloque ? ' ⚠' : ''}<b>${Math.round(r * 60)}/min</b></span>`).join('');
+  $('onglets').innerHTML = ONGLETS.map((t, i) => `<button data-o="${i}" aria-selected="${i === onglet}">${t}${reco && reco.a[1] === i ? ' ★' : ''}</button>`).join('');
   boutons = [];
-  const liste = $('liste'); liste.textContent = '';
-  const ligne = (titre, detail, etat, agit) => {
-    const d = document.createElement('div'); d.className = 'ligne';
+  const liste = $('liste'), haut = liste.scrollTop; liste.textContent = '';
+  const ligne = (titre, detail, etat, agit, mieux) => {
+    const d = document.createElement('div'); d.className = 'ligne' + (mieux ? ' mieux' : '');
     d.innerHTML = `<div><b>${titre}</b><small>${detail}</small></div><button type="button"></button>`;
     const b = d.lastChild; boutons.push({ b, etat });
     b.addEventListener('click', () => { if (!etat()[1]) return; agit(); garde(); menus(); });
     liste.append(d);
   };
   if (onglet < 3) for (const a of AMELIOS.filter((x) => x[1] === onglet)) {
-    const [id, , nom, effet, , , max] = a;
-    ligne(nom, `niv. ${n(id)} · ${effet(n(id))}`, () => n(id) >= max ? ['Maximum', false] : [court(coutAm(a)) + ' pièces', S.argent >= coutAm(a)], () => { S.argent -= coutAm(a); S.niv[id] = n(id) + 1; });
+    const [id, , nom, effet] = a, max = maxi(a, S.ville), plusTard = a[6].findIndex((x, v) => v > S.ville && x > max);
+    const gain = n(id) < max ? modele({ ...niv(), [id]: n(id) + 1 }, S.eq, S.ville).rev - m.rev : 0;
+    const suite = max === 0 ? `disponible à ${VILLES[plusTard].nom}` : `niv. ${n(id)}/${max} · ${effet(n(id))}${n(id) >= max ? '' : gain > m.rev * .002 ? ` · +${court(gain * 60)}/min` : ' · peu utile pour l’instant'}`;
+    ligne((reco?.a === a ? '★ ' : '') + nom, suite, () => max === 0 ? ['Fermé', false] : n(id) >= max ? [plusTard < 0 ? 'Maximum' : 'Max ici', false] : [court(coutDe(a, niv(), S.ville)), S.argent >= coutDe(a, niv(), S.ville)], () => achete(a), reco?.a === a);
   }
   if (onglet === 3) for (const [id, nom, effet] of EQUIPE) {
-    const prix = () => 4 * (eq(id) + 1);
-    ligne(nom, `niv. ${eq(id)} · ${effet} par niveau`, () => eq(id) >= 10 ? ['Maximum', false] : [prix() + ' étoiles', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; });
+    const prix = () => 12 * (eq(id) + 1);
+    ligne(nom, `niv. ${eq(id)}/10 · ${effet} par niveau, dans tous les aéroports`, () => eq(id) >= 10 ? ['Maximum', false] : [prix() + ' ★', S.etoiles >= prix()], () => { S.etoiles -= prix(); S.eq[id] = eq(id) + 1; });
   }
   if (onglet === 4) {
-    VILLES.forEach((v, i) => ligne(v.nom, `gains ×${v.x}${i > S.ouvertes ? ' · hall remis à neuf' : ''}`,
-      () => i === S.ville ? ['Ici', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix) + ' pièces', S.argent >= v.prix],
-      () => { if (i > S.ouvertes) { S.ouvertes = i; S.argent = 0; } S.ville = i; S.niv = {}; S.debit = 0; vide(); }));
-    ligne('Tout effacer', 'Recommencer depuis Pau', () => ['Effacer', true], () => { if (confirm('Effacer toute ta partie ?')) { efface = true; try { localStorage.removeItem(CLE); } catch (e) { /* rien à effacer */ } S = neuf(); efface = false; vide(); } });
+    VILLES.forEach((v, i) => ligne(v.nom, v.neuf,
+      () => i === S.ville ? ['Ici', false] : i <= S.ouvertes ? ['Y aller', true] : i > S.ouvertes + 1 ? ['Fermé', false] : [court(v.prix), S.argent >= v.prix],
+      () => { const premiere = i > S.ouvertes; if (premiere) { S.ouvertes = i; S.argent = 0; } S.ville = i; vide(); visite(); if (premiere) annonce(`Nouvel aéroport. ${v.neuf} La caisse repart de zéro, ton équipage te suit.`, v.nom); }));
+    ligne('Tout effacer', 'Recommencer depuis Pau', () => ['Effacer', true], () => { if (confirm('Effacer toute ta partie ?')) { efface = true; try { localStorage.removeItem(CLE); } catch (e) { /* rien à effacer */ } S = neuf(); efface = false; vide(); visite(); } });
   }
+  liste.scrollTop = haut;
   affiche();
 }
-function vide() { gens = []; postes = [[], []]; file = [[], []]; salle = []; recents = []; gains = []; avion = { etat: 'arrive', t: 0, abord: 0, montes: 0 }; rush = 0; }
-$('onglets').addEventListener('click', (e) => { const o = e.target.dataset.o; if (o !== undefined) { onglet = +o; menus(); } });
-$('appel').addEventListener('click', () => { if (!repos) { rush = 12; repos = 60; affiche(); } });
+$('onglets').addEventListener('click', (e) => { const o = e.target.dataset.o; if (o !== undefined) { onglet = +o; $('liste').scrollTop = 0; menus(); } });
+$('conseil').addEventListener('click', () => { if (!reco) return; onglet = reco.a[1]; menus(); $('liste').querySelector('.mieux')?.scrollIntoView({ block: 'nearest' }); });
+$('appel').addEventListener('click', () => { if (!repos) { rush = 10; repos = 90; affiche(); } });
 const met = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const duree = (s) => s < 90 ? Math.ceil(s) + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : Math.ceil(s / 3600) + ' h';
 function affiche() {
-  met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol(s)`); met($('argent'), court(S.argent)); met($('etoiles'), '★ ' + S.etoiles); met($('debit'), court(S.debit));
+  const rev = modele(niv(), S.eq, S.ville).rev;
+  met($('ville'), VILLES[S.ville].nom); met($('vols'), `${S.vols} vol(s)`); met($('argent'), court(S.argent)); met($('etoiles'), '★ ' + S.etoiles); met($('debit'), court(rev * 60));
   for (const { b, etat } of boutons) { const [t, ok] = etat(); met(b, t); b.disabled = !ok; }
+  const suivante = VILLES[S.ouvertes + 1];
+  if (reco) met($('conseil'), `★ Conseil : ${reco.a[2]} (${court(reco.cout)}${S.argent >= reco.cout ? ', achetable' : ', dans ' + duree((reco.cout - S.argent) / rev)}), remboursé en ${duree(reco.retour)}`);
+  else met($('conseil'), suivante ? `★ Tout est au maximum : économise pour ${suivante.nom} (${court(suivante.prix)})` : '★ Tout est au maximum');
   met($('appel'), rush > 0 ? `En cours ${Math.ceil(rush)} s` : repos > 0 ? `Appel dans ${Math.ceil(repos)} s` : 'Dernier appel ×2'); $('appel').disabled = repos > 0;
 }
 
 /* ---- la boucle : tout se compte en temps écoulé */
-let der = performance.now(), menu = 0, sauve = 0, debut = 0;
+let der = performance.now(), menu = 0, sauve = 0, redessine = 0;
 function boucle(t) {
   const dt = Math.min(.1, Math.max(0, (t - der) / 1000)); der = t;
-  avance(dt); dessine();
-  if ((menu += dt) > .2) {
-    menu = 0;
-    recents = recents.filter(([q]) => temps - q < 60);
-    if (temps - debut > 30) S.debit = recents.reduce((s, [, v]) => s + v, 0) * 60 / Math.min(60, temps - debut);
-    affiche();
+  if (film) {
+    film.t = Math.min(1, film.t + dt / 3); const k = (1 - film.t) ** 2;
+    cam = { x: P.L / 2 + (guichetX(0) + 100 - P.L / 2) * k, y: P.H / 2 + (P.yG - P.H / 2) * k, z: 1 + 2 * k }; borne();
+    if (film.t === 1) film = null;
   }
+  avance(dt); dessine();
+  if ((menu += dt) > .25) { menu = 0; affiche(); }
+  if ((redessine += dt) > 3) { redessine = 0; if (!$('liste').matches(':active')) menus(); }
   if ((sauve += dt) > 5) { sauve = 0; garde(); }
   requestAnimationFrame(boucle);
 }
-/* au retour : la moitié des gains habituels, deux heures au plus */
+/* au retour : un quart des gains habituels, deux heures au plus */
 function absence() {
-  const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor(S.debit * s / 120);
+  const s = Math.min(7200, (Date.now() - S.vu) / 1000), gain = Math.floor(modele(niv(), S.eq, S.ville).rev * s / 4);
   S.vu = Date.now();
-  if (s > 60 && gain > 0) { S.argent += gain; $('gain').textContent = court(gain) + ' pièces'; if (!$('retour').open) $('retour').showModal(); }
+  if (s > 60 && S.vols > 0) { S.argent += gain; annonce('Pendant ton absence, l’aéroport a encaissé', court(gain) + ' pièces'); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) garde(); else { absence(); debut = temps; recents = []; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) garde(); else absence(); });
 addEventListener('pagehide', garde);
-absence(); menus(); requestAnimationFrame(boucle);
+vide(); taille(); toutVoir(); absence(); menus(); requestAnimationFrame(boucle);
 })();
 </script>
 </body>
